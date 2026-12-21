@@ -49,11 +49,11 @@ local STANCE = {
 	-- hand at the hip a little forward, elbow soft, blade up and ~27 deg out to the side
 	idle = { shoulder = Vector3.new(18, 0, 12), elbow = Vector3.new(28, 0, 0), grip = Vector3.new(128, -38, 0) },
 	-- walking: same carry, blade leaning back a touch so it trails the stride (the swing is added on top)
-	walk = { shoulder = Vector3.new(12, 0, 14), elbow = Vector3.new(24, 0, 0), grip = Vector3.new(150, -35, 0) },
+	walk = { shoulder = Vector3.new(12, 0, 14), elbow = Vector3.new(24, 0, 0), grip = Vector3.new(158, -35, 0) },
 	-- running: arm swept back, blade trailing behind and ~20 deg up, out to the side (clear of legs and ground)
-	run = { shoulder = Vector3.new(-35, 0, 14), elbow = Vector3.new(10, 0, 0), grip = Vector3.new(-80, -18, 0) },
+	run = { shoulder = Vector3.new(-35, 0, 14), elbow = Vector3.new(10, 0, 0), grip = Vector3.new(280, -18, 0) }, -- 280 not -80: the springs then turn the blade over the top, never through the ground
 	-- in the air: arm out, blade level and back like a wing
-	air = { shoulder = Vector3.new(-15, 0, 40), elbow = Vector3.new(20, 0, 0), grip = Vector3.new(-70, -20, 0) },
+	air = { shoulder = Vector3.new(-15, 0, 40), elbow = Vector3.new(20, 0, 0), grip = Vector3.new(290, -20, 0) },
 }
 -- Whole-body touches on top of the idle animation, only while standing (so it doesn't read as one stiff arm on a
 -- mannequin): chest turned a little to the sword side, head back toward the camera, off hand loose and slightly out.
@@ -359,9 +359,20 @@ local function updateSway(char, s, dt, now)
 		s.weld, s.lastLook = nil, nil
 		return
 	end
-	if weld ~= s.weld or weld.C0 ~= s.written then -- new grip, or someone else changed it: take it as the base
-		s.weld, s.baseC0 = weld, weld.C0
+	-- base = the hand's grip attachment (where Roblox puts a fresh tool weld). Rebasing on weld.C0 compounded our own
+	-- turn into the base (the sword ended up pointing backwards). If another script writes the weld (cutscene), back off.
+	if weld ~= s.weld then
+		s.weld, s.written = weld, nil
 	end
+	local att = hand:FindFirstChild("RightGripAttachment")
+	if s.written and weld.C0 ~= s.written then
+		s.external = now + 0.5
+	end
+	if s.external and now < s.external then
+		s.written = weld.C0
+		return
+	end
+	s.baseC0 = att and att.CFrame or s.baseC0 or weld.C0
 	local look = root.CFrame.LookVector
 	local vel = root.AssemblyLinearVelocity
 	local target = Vector3.zero
