@@ -2,8 +2,8 @@
 -- Sky Sword (Element = Ice) skill "Ice Lotus: Thousand Blades" (冰莲·千刃绽), key V (mobile: its own button).
 -- The server only checks the cast, picks the dash length (stops at walls), deals damage on the beats and tells every
 -- client to play it. Motion + effects are drawn by StarterPlayerScripts.IceLotusClient on each client.
--- Beats (seconds after the cast): 1.06 the dash cut lands along the path, 1.78 the ice lotus blooms where the sword
--- is driven into the ground (freeze), 2.62 the lotus shatters (big hit + knockback).
+-- Beats (IceLotus.EVENTS, seconds after the cast): cutLand 2.36 the dash cut lands along the path, bloom 3.42 the ice
+-- lotus blooms where the sword is driven into the ground (freeze), shatter 4.47 the lotus shatters (big hit + knockback).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Core = require(game:GetService("ServerScriptService"):WaitForChild("CombatCore"))
@@ -19,10 +19,11 @@ if not Remote then
 end
 
 local DMG_MULT = 1.1 -- Ice sword stat, same as WeaponSkills STATS.Ice
+local EV = IceLotus.EVENTS -- hit times follow the clip's beats
 local HIT = {
-	cut = { at = 1.06, dmg = 26 },
-	bloom = { at = 1.78, dmg = 34, radius = 14, freeze = 1.0 },
-	shatter = { at = 2.62, dmg = 52, radius = 17, kb = 45 },
+	cut = { at = EV.cutLand, dmg = 26 },
+	bloom = { at = EV.bloom, dmg = 34, radius = 14, freeze = 1.0 },
+	shatter = { at = EV.shatter, dmg = 52, radius = 17, kb = 45 },
 }
 
 local busy, nextAt = {}, {}
@@ -76,7 +77,7 @@ Remote.OnServerEvent:Connect(function(plr, what, look)
 	local scale = dash / IceLotus.DASH
 
 	-- caster can't be hurt while leaping/landing (same guard the ultimates use)
-	char:SetAttribute("UltGuardUntil", math.max(char:GetAttribute("UltGuardUntil") or 0, os.clock() + 1.9))
+	char:SetAttribute("UltGuardUntil", math.max(char:GetAttribute("UltGuardUntil") or 0, os.clock() + EV.bloom + 0.2))
 	Remote:FireAllClients("play", plr, origin, scale)
 
 	local cutLen = 20 * scale

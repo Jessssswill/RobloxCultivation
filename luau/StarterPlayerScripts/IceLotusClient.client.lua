@@ -1,14 +1,15 @@
 -- LocalScript: StarterPlayerScripts.IceLotusClient
 -- Sky Sword (Element = Ice) skill "Ice Lotus: Thousand Blades" 冰莲·千刃绽. Key V, gamepad ButtonY, mobile button.
--- Donghua beat sheet (seconds):
+-- Donghua beat sheet (seconds, v2 timing; the real numbers live in IceLotus.EVENTS):
 --   0.00 charge   dark "domain" falls over the world, ice formation opens under the feet, frost is sucked into the blade
---   0.20 wipe     two fingers wipe the blade from guard to tip, frost runs along it, a glint pops at the tip (0.55)
---   0.80 dash     blink forward ~20 studs, ice afterimages + frost spikes sprout along the path
---   0.92 cut      one draw-cut, impact frame, hit-stop; the cut is held past the enemy...
---   1.06 cutLand  ...and lands a beat later: a line of ice bursts along the path
---   1.18 leap     spin up with an ice spiral, 1.50 star: light spears burst from the apex
---   1.78 bloom    sword driven into the ground: an ice lotus of crystals blooms, shockwave, freeze
---   2.42 creak    the lotus flashes white, 2.62 shatter: everything breaks into shards, the domain lifts
+--   0.55 wipe     two fingers wipe the blade from guard to tip (until 1.40), frost runs along it, a glint pops at the tip
+--                 (caster only: a ~1.85 s cut-in: stance -> close-up of the wipe -> face, then back to the game camera)
+--   1.90 dash     blink forward ~20 studs, ice afterimages + frost spikes sprout along the path
+--   2.02 cut      one draw-cut, impact frame, hit-stop; the cut is held past the enemy (zanshin)...
+--   2.36 cutLand  ...and lands a beat later: a line of ice bursts along the path
+--   2.62 leap     spin up with an ice spiral, 3.05 star: light spears burst from the apex
+--   3.42 bloom    sword driven into the ground: an ice lotus of crystals blooms, shockwave, freeze (kneel ~1 s)
+--   4.27 creak    the lotus flashes white, 4.47 shatter: everything breaks into shards, the domain lifts
 -- Effects are textured meshes (ReplicatedStorage.IceLotusAssets) + particles; no Neon blocks or flat cards except the
 -- ground formation. Quality tiers from SwordFX (phone = 1): fewer crystals/particles, no outlines, no inner glow.
 local Players = game:GetService("Players")
@@ -363,11 +364,13 @@ end
 local SFX = {
 	qi = { 9119467693, 0.45, 0.9 }, -- spirit pass-bys: qi gathering as the domain falls
 	domain = { 1839901334, 0.3, 1, 1.6 }, -- space chimes (APM): cold shimmer under the domain
-	wipe = { 9119749145, 0.6, 1.1 }, -- metal shing as two fingers wipe the blade
+	wipe = { 9119742466, 0.7, 1 }, -- sword draw: steel scraping as two fingers wipe the blade
+	wipe2 = { 9119749145, 0.45, 1.15 }, -- metal shing at the end of the wipe
 	glint = { 9116163448, 0.3, 1.7, 0.7 }, -- tiny chime on the tip glint
 	dash = { 9114373678, 0.9, 1 }, -- airy fast pass-by
 	cut = { 9126013644, 1, 1 }, -- sharp swish
 	cut2 = { 9119749263, 0.75, 0.9 }, -- sword shing
+	cutHit = { 9119747120, 0.7, 1.05 }, -- sword impact: the blade landing on the targets
 	crackle = { 9114858583, 0.75, 1.1, 1.3 }, -- ice cracking along the path
 	leap = { 9125442175, 0.6, 1.1 }, -- cloth whoosh, the spin up
 	star = { 9116163448, 0.35, 2.1, 0.6 },
@@ -376,6 +379,7 @@ local SFX = {
 	creak = { 9114858761, 0.7, 1.2, 0.45 },
 	shatter = { 9114856215, 1, 1 },
 	shatter2 = { 9119913393, 0.55, 0.85 },
+	flick = { 9119742690, 0.5, 1.1, 1.1 }, -- sword clang as the frost is shaken off the blade
 }
 local function sfx(name, parent)
 	local d = SFX[name]
@@ -392,7 +396,7 @@ local function sfx(name, parent)
 	Debris:AddItem(s, (d[4] or 6) + 0.4)
 end
 
--- ---------------------------------------------------------------- cut-in (caster only, ~0.75 s)
+-- ---------------------------------------------------------------- cut-in (caster only, until the dash)
 -- A short donghua cut-in on the caster's own screen while the blade is wiped; the game never pauses and
 -- nobody else's camera moves. Players can turn it off with the same attribute as the ult cutscenes.
 local letterbox
@@ -519,46 +523,72 @@ local function play(caster, origin, scale)
 	-- body motion (every client animates every caster)
 	SwordCombo.Play(char, "IceLotus", {}, nil)
 
-	-- cut-in: 0.00 low front shot of the stance, 0.20 tracking close-up along the blade as it is wiped,
-	-- 0.62 face close-up, hard cut back to the gameplay camera at 0.76 so the dash reads clearly
+	-- cut-in: low front shot of the stance, tracking close-up along the blade as it is wiped, a medium shot of
+	-- the face and the readied blade, then the gameplay camera for the dash itself. Right after the cut one more
+	-- short shot from ahead: he stands still past the enemies with the blade out (zanshin), then back to the game.
 	local cutIn = isMe and cam and cutInWanted()
 	if cutIn then
-		local CUT_END = 0.76
+		local CUT_END = EV.dash - 0.05
+		local S1, S2 = EV.wipe, EV.wipeEnd + 0.05 -- shot 1 until the wipe starts, shot 2 while it runs, then the face
+		local Z0, Z1 = EV.cut + 0.03, EV.leap - 0.04 -- the zanshin shot
 		local head = char:FindFirstChild("Head")
 		local camCF
 		local active = true
+		local inGame = false
 		bars(true)
 		RunService:BindToRenderStep("IceLotusCutIn", Enum.RenderPriority.Camera.Value + 1, function()
 			local t = os.clock() - t0
-			if t >= CUT_END or not root.Parent then
+			if t >= Z1 or not root.Parent then
 				active = false
 				RunService:UnbindFromRenderStep("IceLotusCutIn")
 				cam.CameraType = Enum.CameraType.Custom
-				cam.FieldOfView = 60
+				cam.FieldOfView = 72
 				bars(false)
 				return
+			end
+			if t >= CUT_END and t < Z0 then
+				-- the dash plays on the normal camera
+				if not inGame then
+					inGame = true
+					cam.CameraType = Enum.CameraType.Custom
+					cam.FieldOfView = 60
+					bars(false)
+				end
+				return
+			end
+			if inGame then
+				inGame = false
+				bars(true)
 			end
 			cam.CameraType = Enum.CameraType.Scriptable
 			local rcf = root.CFrame
 			local want, f
-			if t < 0.2 then
-				local u = t / 0.2
+			if t >= Z0 then
+				-- from ahead and to the side, low: him in front, blade held out, the cut enemies behind him
+				local u = math.clamp((t - Z0) / (Z1 - Z0), 0, 1)
+				local look = rcf.Position - rcf.LookVector * 5 + Vector3.new(0, 0.4, 0)
+				want = CFrame.lookAt(rcf:PointToWorldSpace(Vector3.new(7.5 - 0.8 * u, -0.9, -10 + 1.2 * u)), look)
+				f = 42
+			elseif t < S1 then
+				local u = t / S1
 				want = CFrame.lookAt(rcf:PointToWorldSpace(Vector3.new(3.4 - 0.6 * u, -0.7, -10 + 1.5 * u)), rcf.Position + Vector3.new(0, 0.6, 0))
 				f = 46
-			elseif t < 0.62 and blade then
-				local u = math.clamp((t - 0.2) / 0.36, 0, 1)
+			elseif t < S2 and blade then
+				local u = math.clamp((t - EV.wipe) / (EV.wipeEnd - EV.wipe), 0, 1)
 				u = u * u * (3 - 2 * u)
 				local p = blade.CFrame:PointToWorldSpace(axis * half * (-0.8 + 1.75 * u))
 				-- telephoto from the front-right: a tight close-up without the camera entering the body, hair or a big blade
 				want = CFrame.lookAt(rcf:PointToWorldSpace(Vector3.new(4.2 - 1.2 * u, 0.4, -8.5)), p)
 				f = 30
 			else
+				-- medium shot: face and the readied blade together, slightly from below
 				local hp = head and head.Position or rcf.Position + Vector3.new(0, 1.6, 0)
-				want = CFrame.lookAt(hp + rcf.LookVector * 6.5 + rcf.RightVector * 1.4 + Vector3.new(0, 0.1, 0), hp + Vector3.new(0, 0.05, 0))
-				f = 22
+				local u = math.clamp((t - S2) / (CUT_END - S2), 0, 1)
+				want = CFrame.lookAt(hp + rcf.LookVector * (8.5 - 1.2 * u) + rcf.RightVector * 2.6 - Vector3.new(0, 0.9, 0), hp - Vector3.new(0, 0.7, 0))
+				f = 34
 			end
 			-- hard cuts between shots, smooth follow inside a shot
-			local shot = t < 0.2 and 1 or (t < 0.62 and blade) and 2 or 3
+			local shot = t >= Z0 and 4 or t < S1 and 1 or (t < S2 and blade) and 2 or 3
 			if camCF and camCF.shot == shot then
 				camCF.cf = camCF.cf:Lerp(want, 0.45)
 			else
@@ -568,7 +598,7 @@ local function play(caster, origin, scale)
 			cam.CFrame = camCF.cf * CFrame.new(hum2 and hum2.CameraOffset or Vector3.zero)
 			cam.FieldOfView = f
 		end)
-		task.delay(CUT_END + 1, function()
+		task.delay(Z1 + 1, function()
 			-- safety: never leave the camera stuck if the skill was interrupted
 			-- (only if our cut-in never finished: never touch another system's cutscene camera)
 			if not active then return end
@@ -599,7 +629,7 @@ local function play(caster, origin, scale)
 		moveConn = RunService.PreSimulation:Connect(function()
 			local t = os.clock() - t0
 			if not root.Parent or hum.Health <= 0 then return end
-			if t < 0.78 or t > 1.82 then
+			if t < EV.dash - 0.02 or t > EV.bloom + 0.04 then
 				if moving then moving = false; hum.PlatformStand = false end
 				return
 			end
@@ -627,7 +657,7 @@ local function play(caster, origin, scale)
 		rim.Parent = char
 	end
 
-	-- ===== 0.00 charge
+	-- ===== charge
 	at(EV.charge, function()
 		if near then domainOn(isMe and 1 or 0.8) end
 		sfx("qi", root)
@@ -652,18 +682,20 @@ local function play(caster, origin, scale)
 			Orientation = Enum.ParticleOrientation.VelocityParallel, Transparency = NSK({ { 0, 1 }, { 0.3, 0.2 }, { 1, 0.6 } }),
 			Color = CS(C.pale), Brightness = 3, Rate = 30 * tier })
 		e2.Enabled = true
-		task.delay(0.6, function() e.Enabled = false; e2.Enabled = false; Debris:AddItem(suck, 0.8) end)
+		task.delay(EV.wipe + 0.1, function() e.Enabled = false; e2.Enabled = false; Debris:AddItem(suck, 0.8) end)
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness = C.ice, 14, 0
 		light.Parent = root
 		tw(light, 0.4, { Brightness = 3 })
-		task.delay(3.2, function() tw(light, 0.4, { Brightness = 0 }); Debris:AddItem(light, 0.5) end)
+		task.delay(EV.finish - 0.2, function() tw(light, 0.4, { Brightness = 0 }); Debris:AddItem(light, 0.5) end)
 	end)
 
-	-- ===== 0.20 wipe: frost runs from the guard to the tip, the blade starts to glow
+	-- ===== wipe: frost runs from the guard to the tip, the blade starts to glow
 	at(EV.wipe, function()
 		sfx("wipe", root)
-		task.delay(0.36, function() sfx("glint", root) end)
+		local WIPE_T = EV.wipeEnd - EV.wipe
+		task.delay(WIPE_T - 0.15, function() sfx("wipe2", root) end)
+		task.delay(WIPE_T + 0.03, function() sfx("glint", root) end)
 		if not blade then return end
 		local a = Instance.new("Attachment")
 		a.Position = -axis * half * 0.8
@@ -676,7 +708,7 @@ local function play(caster, origin, scale)
 			Size = NSK({ { 0, 0.35 }, { 1, 0 } }), Transparency = NSK({ { 0, 0 }, { 1, 1 } }), Color = CS(C.white), Brightness = 3,
 			Rate = 40 * tier, Rotation = NR(0, 360), RotSpeed = NR(-120, 120), Drag = 3 })
 		snow.Enabled = true
-		tw(a, 0.33, { Position = axis * half * 0.95 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		tw(a, WIPE_T, { Position = axis * half * 0.95 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 		-- glowing glaze stays on the blade for the whole skill
 		local hl = Instance.new("Highlight")
 		hl.FillColor = C.pale
@@ -686,8 +718,8 @@ local function play(caster, origin, scale)
 		hl.DepthMode = Enum.HighlightDepthMode.Occluded
 		hl.Parent = tool
 		tw(hl, 0.35, { FillTransparency = 0.35, OutlineTransparency = 0.1 })
-		task.delay(3.0, function() tw(hl, 0.4, { FillTransparency = 1, OutlineTransparency = 1 }); Debris:AddItem(hl, 0.5) end)
-		task.delay(0.36, function()
+		task.delay(EV.finish - EV.wipe - 0.4, function() tw(hl, 0.4, { FillTransparency = 1, OutlineTransparency = 1 }); Debris:AddItem(hl, 0.5) end)
+		task.delay(WIPE_T + 0.03, function()
 			e.Enabled = false; snow.Enabled = false
 			-- tip glint (kira)
 			burst(a, { Texture = tex("sparkle", tex("flare")), Speed = NR(0), Lifetime = NR(0.28), Size = NSK({ { 0, 0 }, { 0.3, 5 }, { 1, 0 } }),
@@ -696,12 +728,12 @@ local function play(caster, origin, scale)
 		end)
 	end)
 
-	-- ===== 0.60 hold (stillness before the blink)
+	-- ===== hold (stillness before the blink)
 	at(EV.hold, function()
 		if isMe and not cutIn then fov(60, 0.18) end
 	end)
 
-	-- ===== 0.80 dash
+	-- ===== dash
 	at(EV.dash, function()
 		sfx("dash", root)
 		if isMe then fov(82, 0.12, Enum.EasingStyle.Quad) end
@@ -729,9 +761,10 @@ local function play(caster, origin, scale)
 		end
 	end)
 
-	-- ===== 0.92 cut: impact frame + hit-stop + the slash held in the air
+	-- ===== cut: impact frame + hit-stop + the slash held in the air
 	at(EV.cut, function()
 		sfx("cut", root); sfx("cut2", root)
+		task.delay(0.05, function() sfx("cutHit", root) end)
 		SwordCombo.HitStop(char, 0.1)
 		if near then impactFrame(false) end
 		if isMe then shake(0.5, 0.18) end
@@ -742,7 +775,7 @@ local function play(caster, origin, scale)
 		flatMesh("IceSlash", cf * CFrame.new(0, -0.3, 0), Vector3.new(5, 0.05, dashLen * 0.8), Vector3.new(14, 0.05, dashLen * 1.45), 0.6, tex("slash"), C.ice, 0.35)
 	end)
 
-	-- ===== 1.06 cutLand: the delayed cut explodes along the path
+	-- ===== cutLand: the delayed cut explodes along the path
 	at(EV.cutLand, function()
 		sfx("crackle", root)
 		if isMe then shake(0.8, 0.25) end
@@ -765,7 +798,7 @@ local function play(caster, origin, scale)
 		end
 	end)
 
-	-- ===== 1.18 leap: shock ring at the take-off + ice spiral around him
+	-- ===== leap: shock ring at the take-off + ice spiral around him
 	at(EV.leap, function()
 		sfx("leap", root)
 		local p = groundAt(root.Position, char)
@@ -792,7 +825,7 @@ local function play(caster, origin, scale)
 		end
 	end)
 
-	-- ===== 1.50 star: light spears burst out of the apex
+	-- ===== star: light spears burst out of the apex
 	at(EV.star, function()
 		sfx("star", root)
 		local apex = tipPos()
@@ -816,7 +849,7 @@ local function play(caster, origin, scale)
 		if near then impactFrame(false) end
 	end)
 
-	-- ===== 1.70 plunge: a falling beam of light
+	-- ===== plunge: a falling beam of light
 	at(EV.plunge, function()
 		local top = root.Position + Vector3.new(0, 4, 0)
 		local base = CFrame.new(landG) * CFrame.Angles(0, 0, 0)
@@ -827,7 +860,7 @@ local function play(caster, origin, scale)
 		end
 	end)
 
-	-- ===== 1.78 bloom: the ice lotus
+	-- ===== bloom: the ice lotus
 	local lotus = {}
 	at(EV.bloom, function()
 		sfx("bloomHit", root); sfx("bloomIce", root)
@@ -926,7 +959,7 @@ local function play(caster, origin, scale)
 		end)
 	end)
 
-	-- ===== 2.42 creak: the lotus flashes white just before it breaks
+	-- ===== creak: the lotus flashes white just before it breaks
 	at(EV.shatter - 0.2, function()
 		sfx("creak", root)
 		for _, c in lotus do
@@ -938,7 +971,7 @@ local function play(caster, origin, scale)
 		if isMe then shake(0.3, 0.2) end
 	end)
 
-	-- ===== 2.62 shatter
+	-- ===== shatter
 	at(EV.shatter, function()
 		sfx("shatter", root); sfx("shatter2", root)
 		if near then impactFrame(true) end
@@ -956,8 +989,9 @@ local function play(caster, origin, scale)
 		if near then task.delay(0.15, function() domainOff(0.7) end) end
 	end)
 
-	-- ===== 2.85 flick: frost shaken off the blade
+	-- ===== flick: frost shaken off the blade
 	at(EV.flick, function()
+		sfx("flick", root)
 		if isMe then fov(70, 0.6) end
 		if blade then
 			local a = Instance.new("Attachment")
