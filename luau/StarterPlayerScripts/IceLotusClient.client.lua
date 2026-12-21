@@ -356,6 +356,73 @@ local function fov(to, t, style)
 	if cam then tw(cam, t, { FieldOfView = to }, style or Enum.EasingStyle.Quint) end
 end
 
+-- ---------------------------------------------------------------- sound
+-- All ids are Roblox Creator Store audio from the licensed libraries Roblox provides for every experience
+-- (ProSoundEffects, APMOfficial). No sounds ripped from shows or other games.
+-- {id, volume, speed, cut after (s, fades out)}
+local SFX = {
+	qi = { 9119467693, 0.45, 0.9 }, -- spirit pass-bys: qi gathering as the domain falls
+	domain = { 1839901334, 0.3, 1, 1.6 }, -- space chimes (APM): cold shimmer under the domain
+	wipe = { 9119749145, 0.6, 1.1 }, -- metal shing as two fingers wipe the blade
+	glint = { 9116163448, 0.3, 1.7, 0.7 }, -- tiny chime on the tip glint
+	dash = { 9114373678, 0.9, 1 }, -- airy fast pass-by
+	cut = { 9126013644, 1, 1 }, -- sharp swish
+	cut2 = { 9119749263, 0.75, 0.9 }, -- sword shing
+	crackle = { 9114858583, 0.75, 1.1, 1.3 }, -- ice cracking along the path
+	leap = { 9125442175, 0.6, 1.1 }, -- cloth whoosh, the spin up
+	star = { 9116163448, 0.35, 2.1, 0.6 },
+	bloomHit = { 9047207931, 0.85, 1 }, -- APM cinematic hit
+	bloomIce = { 9114855870, 0.7, 0.8 },
+	creak = { 9114858761, 0.7, 1.2, 0.45 },
+	shatter = { 9114856215, 1, 1 },
+	shatter2 = { 9119913393, 0.55, 0.85 },
+}
+local function sfx(name, parent)
+	local d = SFX[name]
+	if not (d and parent and parent.Parent) then return end
+	local s = Instance.new("Sound")
+	s.SoundId = "rbxassetid://" .. d[1]
+	s.Volume = d[2]
+	s.PlaybackSpeed = d[3] or 1
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance, s.RollOffMaxDistance = 14, 220
+	s.Parent = parent
+	s:Play()
+	if d[4] then tw(s, 0.25, { Volume = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, d[4]) end
+	Debris:AddItem(s, (d[4] or 6) + 0.4)
+end
+
+-- ---------------------------------------------------------------- cut-in (caster only, ~0.75 s)
+-- A short donghua cut-in on the caster's own screen while the blade is wiped; the game never pauses and
+-- nobody else's camera moves. Players can turn it off with the same attribute as the ult cutscenes.
+local letterbox
+local function bars(on)
+	if not letterbox then
+		letterbox = Instance.new("ScreenGui")
+		letterbox.Name = "IceLotusBars"
+		letterbox.IgnoreGuiInset = true
+		letterbox.DisplayOrder = 49
+		letterbox.ResetOnSpawn = false
+		for _, top in { true, false } do
+			local f = Instance.new("Frame")
+			f.Name = top and "Top" or "Bottom"
+			f.BackgroundColor3 = Color3.new(0, 0, 0)
+			f.BorderSizePixel = 0
+			f.AnchorPoint = Vector2.new(0, top and 0 or 1)
+			f.Position = UDim2.fromScale(0, top and 0 or 1)
+			f.Size = UDim2.fromScale(1, 0)
+			f.Parent = letterbox
+		end
+		letterbox.Parent = lp:WaitForChild("PlayerGui")
+	end
+	for _, f in letterbox:GetChildren() do
+		tw(f, on and 0.12 or 0.1, { Size = UDim2.fromScale(1, on and 0.11 or 0) }, Enum.EasingStyle.Quad)
+	end
+end
+local function cutInWanted()
+	return lp:GetAttribute("UltCutscene") ~= false and lp:GetAttribute("SkillCutIn") ~= false
+end
+
 -- blade of the equipped sword: the longest BasePart in the tool and its long axis
 local function bladeOf(tool)
 	local best, vol
@@ -452,6 +519,66 @@ local function play(caster, origin, scale)
 	-- body motion (every client animates every caster)
 	SwordCombo.Play(char, "IceLotus", {}, nil)
 
+	-- cut-in: 0.00 low front shot of the stance, 0.20 tracking close-up along the blade as it is wiped,
+	-- 0.62 face close-up, hard cut back to the gameplay camera at 0.76 so the dash reads clearly
+	local cutIn = isMe and cam and cutInWanted()
+	if cutIn then
+		local CUT_END = 0.76
+		local head = char:FindFirstChild("Head")
+		local camCF
+		local active = true
+		bars(true)
+		RunService:BindToRenderStep("IceLotusCutIn", Enum.RenderPriority.Camera.Value + 1, function()
+			local t = os.clock() - t0
+			if t >= CUT_END or not root.Parent then
+				active = false
+				RunService:UnbindFromRenderStep("IceLotusCutIn")
+				cam.CameraType = Enum.CameraType.Custom
+				cam.FieldOfView = 60
+				bars(false)
+				return
+			end
+			cam.CameraType = Enum.CameraType.Scriptable
+			local rcf = root.CFrame
+			local want, f
+			if t < 0.2 then
+				local u = t / 0.2
+				want = CFrame.lookAt(rcf:PointToWorldSpace(Vector3.new(3.4 - 0.6 * u, -0.7, -10 + 1.5 * u)), rcf.Position + Vector3.new(0, 0.6, 0))
+				f = 46
+			elseif t < 0.62 and blade then
+				local u = math.clamp((t - 0.2) / 0.36, 0, 1)
+				u = u * u * (3 - 2 * u)
+				local p = blade.CFrame:PointToWorldSpace(axis * half * (-0.8 + 1.75 * u))
+				-- telephoto from the front-right: a tight close-up without the camera entering the body, hair or a big blade
+				want = CFrame.lookAt(rcf:PointToWorldSpace(Vector3.new(4.2 - 1.2 * u, 0.4, -8.5)), p)
+				f = 30
+			else
+				local hp = head and head.Position or rcf.Position + Vector3.new(0, 1.6, 0)
+				want = CFrame.lookAt(hp + rcf.LookVector * 6.5 + rcf.RightVector * 1.4 + Vector3.new(0, 0.1, 0), hp + Vector3.new(0, 0.05, 0))
+				f = 22
+			end
+			-- hard cuts between shots, smooth follow inside a shot
+			local shot = t < 0.2 and 1 or (t < 0.62 and blade) and 2 or 3
+			if camCF and camCF.shot == shot then
+				camCF.cf = camCF.cf:Lerp(want, 0.45)
+			else
+				camCF = { shot = shot, cf = want }
+			end
+			local hum2 = char:FindFirstChildOfClass("Humanoid")
+			cam.CFrame = camCF.cf * CFrame.new(hum2 and hum2.CameraOffset or Vector3.zero)
+			cam.FieldOfView = f
+		end)
+		task.delay(CUT_END + 1, function()
+			-- safety: never leave the camera stuck if the skill was interrupted
+			-- (only if our cut-in never finished: never touch another system's cutscene camera)
+			if not active then return end
+			active = false
+			pcall(function() RunService:UnbindFromRenderStep("IceLotusCutIn") end)
+			if cam.CameraType == Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Custom end
+			bars(false)
+		end)
+	end
+
 	-- root motion: only the owner moves its own character (physics ownership), others see it replicated
 	local moveConn
 	if isMe then
@@ -503,6 +630,8 @@ local function play(caster, origin, scale)
 	-- ===== 0.00 charge
 	at(EV.charge, function()
 		if near then domainOn(isMe and 1 or 0.8) end
+		sfx("qi", root)
+		if near then sfx("domain", root) end
 		local disc, img = groundDisc(tex("formation"), g0, 26, 0.45, 160, 3)
 		img.ImageColor3 = C.pale
 		disc.Parent = model
@@ -533,6 +662,8 @@ local function play(caster, origin, scale)
 
 	-- ===== 0.20 wipe: frost runs from the guard to the tip, the blade starts to glow
 	at(EV.wipe, function()
+		sfx("wipe", root)
+		task.delay(0.36, function() sfx("glint", root) end)
 		if not blade then return end
 		local a = Instance.new("Attachment")
 		a.Position = -axis * half * 0.8
@@ -567,11 +698,12 @@ local function play(caster, origin, scale)
 
 	-- ===== 0.60 hold (stillness before the blink)
 	at(EV.hold, function()
-		if isMe then fov(60, 0.18) end
+		if isMe and not cutIn then fov(60, 0.18) end
 	end)
 
 	-- ===== 0.80 dash
 	at(EV.dash, function()
+		sfx("dash", root)
 		if isMe then fov(82, 0.12, Enum.EasingStyle.Quad) end
 		afterimage(char, 0.5, tier)
 		task.delay(0.045, function() afterimage(char, 0.45, tier) end)
@@ -599,6 +731,7 @@ local function play(caster, origin, scale)
 
 	-- ===== 0.92 cut: impact frame + hit-stop + the slash held in the air
 	at(EV.cut, function()
+		sfx("cut", root); sfx("cut2", root)
 		SwordCombo.HitStop(char, 0.1)
 		if near then impactFrame(false) end
 		if isMe then shake(0.5, 0.18) end
@@ -611,6 +744,7 @@ local function play(caster, origin, scale)
 
 	-- ===== 1.06 cutLand: the delayed cut explodes along the path
 	at(EV.cutLand, function()
+		sfx("crackle", root)
 		if isMe then shake(0.8, 0.25) end
 		local n = tier >= 3 and 6 or (tier == 2 and 4 or 2)
 		for i = 1, n do
@@ -633,6 +767,7 @@ local function play(caster, origin, scale)
 
 	-- ===== 1.18 leap: shock ring at the take-off + ice spiral around him
 	at(EV.leap, function()
+		sfx("leap", root)
 		local p = groundAt(root.Position, char)
 		flatMesh("IceRing", CFrame.new(p + Vector3.new(0, 0.2, 0)), Vector3.new(4, 0.05, 4), Vector3.new(26, 0.05, 26), 0.45, tex("ring"), C.pale, 0.1)
 		flatMesh("IceBand", CFrame.new(p + Vector3.new(0, 0.6, 0)), Vector3.new(4, 1, 4), Vector3.new(16, 3.5, 16), 0.4, tex("band"), C.ice, 0.2)
@@ -659,6 +794,7 @@ local function play(caster, origin, scale)
 
 	-- ===== 1.50 star: light spears burst out of the apex
 	at(EV.star, function()
+		sfx("star", root)
 		local apex = tipPos()
 		local n = tier >= 3 and 10 or (tier == 2 and 7 or 4)
 		for i = 1, n do
@@ -694,6 +830,7 @@ local function play(caster, origin, scale)
 	-- ===== 1.78 bloom: the ice lotus
 	local lotus = {}
 	at(EV.bloom, function()
+		sfx("bloomHit", root); sfx("bloomIce", root)
 		SwordCombo.HitStop(char, 0.14)
 		if near then impactFrame(true) end
 		if isMe then shake(1.6, 0.45); fov(68, 0.5) elseif near then shake(0.7, 0.3) end
@@ -791,6 +928,7 @@ local function play(caster, origin, scale)
 
 	-- ===== 2.42 creak: the lotus flashes white just before it breaks
 	at(EV.shatter - 0.2, function()
+		sfx("creak", root)
 		for _, c in lotus do
 			if c.outer.Parent then
 				tw(c.outer, 0.18, { Color = C.white, Transparency = 0 })
@@ -802,6 +940,7 @@ local function play(caster, origin, scale)
 
 	-- ===== 2.62 shatter
 	at(EV.shatter, function()
+		sfx("shatter", root); sfx("shatter2", root)
 		if near then impactFrame(true) end
 		if isMe then shake(1.3, 0.4); fov(74, 0.6) elseif near then shake(0.6, 0.3) end
 		for _, c in lotus do shatter(c, tier, landG) end
