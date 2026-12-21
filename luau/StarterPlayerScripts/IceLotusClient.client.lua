@@ -31,7 +31,7 @@ local EV = IceLotus.EVENTS
 
 -- textures (uploaded from assets/IceSkill/textures + the older VFX set)
 local TEX = {
-	slash = "", ring = "", band = "", ribbon = "", crystal = "", glow = "", burst = "", streak = "", sparkle = "",
+	slash = "", ring = "", band = "", ribbon = "", crystal = "", -- crystal = textures/crystal_facet.png glow = "", burst = "", streak = "", sparkle = "",
 	formation = "rbxassetid://135665340346401", frost = "rbxassetid://106494765248742", snow = "rbxassetid://132476517971091",
 	smoke = "rbxassetid://128189018436398", flare = "rbxassetid://74917717176224",
 }
@@ -137,26 +137,29 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
--- crystal: glass outer + neon heart (tier 2+). base = CFrame at the root of the crystal, pointing along its UpVector.
+-- crystal: stylized shard (flat diamond section, painted bright rim texture). base = CFrame at its root, growing along
+-- UpVector. Shards are half as deep as wide (DEPTH). Material is a constant so it can be swapped after the Studio test.
+local CRYSTAL_MATERIAL = Enum.Material.Neon
+local DEPTH = 0.5
 local CRYSTALS = { "IceCrystalA", "IceCrystalB", "IceCrystalC" }
 local function crystal(model, base, len, width, delayT, growT, tier, opts)
 	opts = opts or {}
 	local name = CRYSTALS[math.random(#CRYSTALS)]
 	local outer = template(name)
 	if not outer then return nil end
-	outer.Material = Enum.Material.Glass
-	outer.Color = opts.color or C.glass
-	outer.Transparency = opts.transparency or 0.12
-	outer.Reflectance = 0.15
+	base = base * CFrame.Angles(0, math.random() * math.pi * 2, 0)
+	outer.Material = CRYSTAL_MATERIAL
+	outer.Color = opts.color or C.white
+	outer.Transparency = opts.transparency or 0.15
 	outer.TextureID = tex("crystal", "")
-	outer.Size = Vector3.new(width, 0.05, width)
+	outer.Size = Vector3.new(width, 0.05, width * DEPTH)
 	outer.CFrame = base
 	outer.Parent = model
 	local now = os.clock()
-	table.insert(items, { part = outer, t0 = now + delayT, dur = growT, base = base, size0 = Vector3.new(width * 0.3, 0.05, width * 0.3),
-		size1 = Vector3.new(width, len, width), ease = "back" })
+	table.insert(items, { part = outer, t0 = now + delayT, dur = growT, base = base, size0 = Vector3.new(width * 0.3, 0.05, width * 0.3 * DEPTH),
+		size1 = Vector3.new(width, len, width * DEPTH), ease = "back" })
 	local heart
-	if tier >= 2 and not opts.noHeart then
+	if opts.heart and tier >= 3 then
 		heart = template(name)
 		heart.Material = Enum.Material.Neon
 		heart.Color = C.ice
@@ -580,7 +583,7 @@ local function play(caster, origin, scale)
 			local side = (i % 2 == 0) and 1 or -1
 			local p = groundAt(origin.Position + dir * d + flat.RightVector * side * math.random(10, 26) / 10, char)
 			local base = CFrame.lookAt(p, p + dir) * CFrame.Angles(math.rad(-20 + math.random(-10, 10)), 0, math.rad(-side * math.random(20, 40)))
-			crystal(model, base, math.random(18, 32) / 10, math.random(5, 8) / 10, 0.12 * (d / dashLen), 0.14, tier, { noHeart = tier < 3 })
+			crystal(model, base, math.random(18, 32) / 10, math.random(4, 6) / 10, 0.12 * (d / dashLen), 0.14, tier)
 		end
 	end)
 
@@ -613,7 +616,7 @@ local function play(caster, origin, scale)
 				Color = CS(C.white, C.pale), Brightness = 3, Rotation = NR(0, 360), RotSpeed = NR(-200, 200), Drag = 2 }, 8 * tier)
 			-- spikes erupting out of the cut line (they shatter when he lands)
 			local base = CFrame.lookAt(p, p + dir) * CFrame.Angles(math.rad(math.random(-25, 25)), 0, math.rad(math.random(-30, 30)))
-			local c = crystal(model, base, math.random(40, 60) / 10, math.random(9, 14) / 10, (i - 1) * 0.025, 0.12, tier)
+			local c = crystal(model, base, math.random(40, 60) / 10, math.random(6, 9) / 10, (i - 1) * 0.025, 0.12, tier)
 			if c then at(EV.bloom + 0.05, function() shatter(c, tier, p) end) end
 		end
 	end)
@@ -695,9 +698,9 @@ local function play(caster, origin, scale)
 		form.Parent = model
 		-- petals: ring {count, radius, length, width, tilt deg, delay}
 		local RINGS = {
-			{ 6, 3.2, 6.5, 1.5, 32, 0 },
-			{ 9, 5.6, 11, 2.0, 48, 0.05 },
-			{ 12, 8.8, 9.5, 1.8, 66, 0.1 },
+			{ 7, 3.0, 7.5, 0.9, 26, 0 },
+			{ 10, 5.6, 12, 1.2, 44, 0.05 },
+			{ 13, 8.8, 9.5, 1.0, 64, 0.1 },
 		}
 		for ri, r in RINGS do
 			local cnt = tier == 1 and math.max(4, math.floor(r[1] * 0.5)) or (tier == 2 and math.floor(r[1] * 0.8) or r[1])
@@ -712,6 +715,15 @@ local function play(caster, origin, scale)
 				local base = CFrame.lookAt(p, p + dirOut) * CFrame.Angles(-tilt, 0, 0)
 				local c = crystal(model, base, r[3] * (0.85 + math.random() * 0.3), r[4], r[6] + math.random() * 0.04, 0.24, tier)
 				if c then table.insert(lotus, c) end
+				-- two small shards hugging the base of each middle-ring petal (clusters read as ice, single spikes as sticks)
+				if ri == 2 and tier >= 2 then
+					local side = base.RightVector
+					for _, sgn in { -1, 1 } do
+						local b2 = CFrame.lookAt(p + side * sgn * r[4] * 0.6, p + side * sgn * r[4] * 0.6 + dirOut) * CFrame.Angles(-tilt, 0, math.rad(-sgn * 25))
+						local c2 = crystal(model, b2, r[3] * (0.35 + math.random() * 0.2), r[4] * 0.6, r[6] + 0.06, 0.2, tier)
+						if c2 then table.insert(lotus, c2) end
+					end
+				end
 			end
 		end
 		-- star lines racing outward along the ground
@@ -724,7 +736,7 @@ local function play(caster, origin, scale)
 				local d = 11 + k * (15 / per)
 				local p = groundAt(center + dirOut * d, char)
 				local base = CFrame.lookAt(p, p + dirOut) * CFrame.Angles(math.rad(-30 - math.random(0, 15)), 0, math.rad(math.random(-15, 15)))
-				local c = crystal(model, base, 4.5 - k * 0.6, 1.0 - k * 0.12, 0.1 + k * 0.035, 0.16, tier, { noHeart = tier < 3 })
+				local c = crystal(model, base, 4.5 - k * 0.6, 0.6 - k * 0.07, 0.1 + k * 0.035, 0.16, tier)
 				if c then table.insert(lotus, c) end
 			end
 		end
