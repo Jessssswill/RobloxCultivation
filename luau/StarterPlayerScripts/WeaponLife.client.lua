@@ -5,8 +5,9 @@
 --     and stays outside the sword body. Same maths as assets/Tassel/tassel_sim.py (the preview video); keep in step.
 --  2. Grip sway: the sword lags a little when you turn or accelerate, overshoots and settles, and breathes at rest.
 --  3. Stances: while only the default tool-hold animation plays, the sword arm and the sword's angle in the fist follow
---     springs between idle (relaxed, blade up-forward, breathing and small wrist fidgets), walk (arm swings with the
---     stride), run (blade trailing behind) and air. Fades out whenever an attack/skill animation plays.
+--     springs between idle (hand low at the hip, blade rising up and out, breathing, chest/head/off-hand touches and
+--     small wrist fidgets), walk (arm swings with the stride), run (blade trailing behind) and air. Fades out whenever
+--     an attack/skill animation plays.
 -- Nothing here replicates; the server never sees these offsets (hitboxes are unaffected).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -37,20 +38,30 @@ local SWAY = {
 	breatheHz = 0.28,
 }
 
--- Stances, additive on top of the default "toolnone" hold (arm straight forward, ~79 deg at the shoulder). Degrees,
--- R15 Motor6D axes; X positive swings forward/up. grip = extra turn of the sword in the fist (RightGrip.C0), X positive
--- tips the blade up from the forearm line. Each joint follows its target on a spring, so changes overshoot a little and
--- settle like a real arm carrying weight. All of it fades out while an attack/skill animation plays.
+-- Stances (v3, 2026-12-21). The sword arm is posed ABSOLUTELY (it replaces the default "toolnone" hold, which held
+-- the arm straight out with the blade upright in front of the face: will found that stiff). Degrees in the R15 joint
+-- axes as measured on the new avatar joints: shoulder X+ = arm forward/up, Z+ = arm out to the side; elbow X+ = forearm
+-- forward. grip = turn of the sword in the fist on top of the tool's own grip: from the arm hanging down (blade
+-- pointing at the ground), X+ tips the blade forward then up (180 = straight up), Y- leans it outward, Z twists it.
+-- Reference: doc 10 K3 (bottom) / K5 / P2: hand low at the hip, relaxed, blade rising past the shoulder and away from
+-- the body, so the sword's silhouette shows from the usual camera behind the player and never hides the face.
 local STANCE = {
-	-- blade up-forward at ~40 deg, hand in front of the belly, turned a little outward so it stays off the face
-	idle = { shoulder = Vector3.new(-60, 0, 0), elbow = Vector3.new(50, 0, 0), grip = Vector3.new(55, -15, 0) },
-	-- same carry while walking (the stride swing is added on top); lower would put the tip into the ground
-	walk = { shoulder = Vector3.new(-60, 0, 0), elbow = Vector3.new(52, 0, 0), grip = Vector3.new(58, -15, 0) },
-	-- running: arm hangs back, blade turned behind and ~15 deg up. grip Y twists the sword around the forearm; going
-	-- negative swings the blade out to the side on the way, so it never sweeps through the legs or the ground
-	run = { shoulder = Vector3.new(-95, 0, 0), elbow = Vector3.new(15, 0, 0), grip = Vector3.new(60, -170, 0) },
-	-- in the air: arm a little up, blade out and back
-	air = { shoulder = Vector3.new(-72, 0, 0), elbow = Vector3.new(30, 0, 0), grip = Vector3.new(55, -120, 0) },
+	-- hand at the hip a little forward, elbow soft, blade up and ~27 deg out to the side
+	idle = { shoulder = Vector3.new(18, 0, 12), elbow = Vector3.new(28, 0, 0), grip = Vector3.new(128, -38, 0) },
+	-- walking: same carry, blade leaning back a touch so it trails the stride (the swing is added on top)
+	walk = { shoulder = Vector3.new(12, 0, 14), elbow = Vector3.new(24, 0, 0), grip = Vector3.new(150, -35, 0) },
+	-- running: arm swept back, blade trailing behind and ~20 deg up, out to the side (clear of legs and ground)
+	run = { shoulder = Vector3.new(-35, 0, 14), elbow = Vector3.new(10, 0, 0), grip = Vector3.new(-80, -18, 0) },
+	-- in the air: arm out, blade level and back like a wing
+	air = { shoulder = Vector3.new(-15, 0, 40), elbow = Vector3.new(20, 0, 0), grip = Vector3.new(-70, -20, 0) },
+}
+-- Whole-body touches on top of the idle animation, only while standing (so it doesn't read as one stiff arm on a
+-- mannequin): chest turned a little to the sword side, head back toward the camera, off hand loose and slightly out.
+local BODY = {
+	waist = Vector3.new(-3, -14, 0),
+	neck = Vector3.new(0, 12, 0),
+	leftShoulder = Vector3.new(-6, 0, -10),
+	leftElbow = Vector3.new(18, 0, 0),
 }
 local MOTION = {
 	spring = 55, -- joint spring stiffness
@@ -65,8 +76,8 @@ local MOTION = {
 	breatheHz = 0.26,
 	breathe = Vector3.new(2, 3, 3), -- shoulder, elbow, grip degrees
 	wander = 5, -- slow wrist drift, degrees
-	fidgetEvery = { 6, 11 }, -- seconds between small wrist turns while idle
-	fidget = 18,
+	fidgetEvery = { 5, 9 }, -- seconds between small wrist turns while idle
+	fidget = 22,
 }
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -455,13 +466,32 @@ local function updateHold(char, s, dt, now)
 	if w < 0.01 then
 		return
 	end
-	local sh = upper:FindFirstChild("RightShoulder")
-	local el = lower:FindFirstChild("RightElbow")
+	local function joint(partName, jointName)
+		local part = char:FindFirstChild(partName)
+		return part and part:FindFirstChild(jointName)
+	end
+	-- sword arm: replace whatever the hold animation wrote (absolute), blended by the hold weight
+	local sh = joint("RightUpperArm", "RightShoulder")
+	local el = joint("RightLowerArm", "RightElbow")
 	if sh then
-		sh.Transform = sh.Transform * CFrame.identity:Lerp(rad(s.pose.shoulder), w)
+		sh.Transform = sh.Transform:Lerp(rad(s.pose.shoulder), w)
 	end
 	if el then
-		el.Transform = el.Transform * CFrame.identity:Lerp(rad(s.pose.elbow), w)
+		el.Transform = el.Transform:Lerp(rad(s.pose.elbow), w)
+	end
+	-- rest of the body: small additive offsets, standing only, with a slow sway so it is never frozen
+	local bw = w * idleT
+	if bw > 0.01 then
+		local sway = math.noise(now * 0.11, s.phase, 3)
+		local add = function(j, v)
+			if j then
+				j.Transform = j.Transform * CFrame.identity:Lerp(rad(v), bw)
+			end
+		end
+		add(joint("UpperTorso", "Waist"), BODY.waist + Vector3.new(br * 1.5, sway * 4, 0))
+		add(joint("Head", "Neck"), BODY.neck + Vector3.new(-br * 1, -sway * 3 + wy * 0.6, 0))
+		add(joint("LeftUpperArm", "LeftShoulder"), BODY.leftShoulder + Vector3.new(br * 2, 0, -b2 * 1.5))
+		add(joint("LeftLowerArm", "LeftElbow"), BODY.leftElbow + Vector3.new(b2 * 3, 0, 0))
 	end
 end
 
