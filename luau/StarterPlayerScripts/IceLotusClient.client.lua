@@ -31,7 +31,8 @@ local EV = IceLotus.EVENTS
 
 -- textures (uploaded from assets/IceSkill/textures + the older VFX set)
 local TEX = {
-	slash = "", ring = "", band = "", ribbon = "", crystal = "", -- crystal = textures/crystal_facet.png glow = "", burst = "", streak = "", sparkle = "",
+	-- crystal = textures/crystal_facet.png
+	slash = "", ring = "", band = "", ribbon = "", crystal = "", glow = "", burst = "", streak = "", sparkle = "",
 	formation = "rbxassetid://135665340346401", frost = "rbxassetid://106494765248742", snow = "rbxassetid://132476517971091",
 	smoke = "rbxassetid://128189018436398", flare = "rbxassetid://74917717176224",
 }
