@@ -61,8 +61,17 @@ Remote.OnServerEvent:Connect(function(plr, what, look)
 	dir = dir.Unit
 	local origin = CFrame.lookAt(root.Position, root.Position + dir)
 	-- dash length: stop 3 studs before a wall
-	rp.FilterDescendantsInstances = { char, workspace:FindFirstChild("FX"), workspace:FindFirstChild("Monsters"), workspace:FindFirstChild("IceLotusFX") }
-	local res = workspace:Raycast(root.Position, dir * (IceLotus.DASH + 3), rp)
+	-- the iaido cut passes THROUGH people (players, dummies, NPCs); only walls stop it
+	local skip = { char, workspace:FindFirstChild("FX"), workspace:FindFirstChild("Monsters"), workspace:FindFirstChild("IceLotusFX") }
+	local res
+	for _ = 1, 6 do
+		rp.FilterDescendantsInstances = skip
+		res = workspace:Raycast(root.Position, dir * (IceLotus.DASH + 3), rp)
+		local m = res and res.Instance:FindFirstAncestorOfClass("Model")
+		if not (m and m:FindFirstChildOfClass("Humanoid")) and not (res and not res.Instance.CanCollide) then break end
+		table.insert(skip, (m and m:FindFirstChildOfClass("Humanoid")) and m or res.Instance)
+		res = nil
+	end
 	local dash = res and math.max(4, (res.Position - root.Position).Magnitude - 3) or IceLotus.DASH
 	local scale = dash / IceLotus.DASH
 

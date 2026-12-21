@@ -255,8 +255,11 @@ local function domainOn(strength)
 	domain.depth += 1
 	if domain.depth > 1 then return end
 	local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+	-- zone look scripts (ZonaLookV3) re-apply Lighting every frame; this attribute tells them to pause while the domain is up
+	Lighting:SetAttribute("FxLightingLock", (Lighting:GetAttribute("FxLightingLock") or 0) + 1)
 	local saved = { Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient,
-		EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale, EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale }
+		EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale, EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
+		ExposureCompensation = Lighting.ExposureCompensation }
 	domain.saved = saved
 	if atm then
 		domain.atmSaved = { Density = atm.Density, Color = atm.Color, Decay = atm.Decay, Glare = atm.Glare, Haze = atm.Haze, Offset = atm.Offset }
@@ -277,9 +280,11 @@ local function domainOn(strength)
 	domain.cc, domain.bloom = cc, bloom
 	local t = 0.35
 	tw(Lighting, t, { Brightness = saved.Brightness * (1 - 0.85 * strength), Ambient = Color3.fromRGB(18, 26, 48),
-		OutdoorAmbient = Color3.fromRGB(22, 32, 60), EnvironmentDiffuseScale = 0.15, EnvironmentSpecularScale = 0.4 })
+		OutdoorAmbient = Color3.fromRGB(22, 32, 60), EnvironmentDiffuseScale = 0.15, EnvironmentSpecularScale = 0.4,
+		ExposureCompensation = math.min(saved.ExposureCompensation, 0) - 0.5 * strength })
 	tw(atm, t, { Density = 0.62 * strength, Color = Color3.fromRGB(16, 24, 46), Decay = Color3.fromRGB(8, 12, 28), Glare = 0, Haze = 0, Offset = 0 })
-	tw(cc, t, { Saturation = -0.35 * strength, Contrast = 0.18 * strength, TintColor = Color3.fromRGB(190, 210, 255) })
+	-- the CC is ours alone, so it darkens even if some other script fights the Lighting values
+	tw(cc, t, { Brightness = -0.12 * strength, Saturation = -0.4 * strength, Contrast = 0.22 * strength, TintColor = Color3.fromRGB(170, 195, 255) })
 	tw(bloom, t, { Intensity = 1.1 * strength, Threshold = 0.82 })
 end
 local function domainOff(t)
@@ -288,7 +293,11 @@ local function domainOff(t)
 	tw(Lighting, t, domain.saved)
 	if domain.atmSaved then tw(domain.atm, t, domain.atmSaved) end
 	if domain.tempAtm then tw(domain.tempAtm, t, { Density = 0 }); Debris:AddItem(domain.tempAtm, t + 0.1) end
-	tw(domain.cc, t, { Saturation = 0, Contrast = 0, TintColor = Color3.new(1, 1, 1) })
+	tw(domain.cc, t, { Brightness = 0, Saturation = 0, Contrast = 0, TintColor = Color3.new(1, 1, 1) })
+	task.delay(t + 0.05, function()
+		local n = (Lighting:GetAttribute("FxLightingLock") or 1) - 1
+		Lighting:SetAttribute("FxLightingLock", n > 0 and n or nil)
+	end)
 	tw(domain.bloom, t, { Intensity = 0 })
 	Debris:AddItem(domain.cc, t + 0.1)
 	Debris:AddItem(domain.bloom, t + 0.1)
@@ -756,13 +765,13 @@ local function play(caster, origin, scale)
 		light.Parent = holder
 		tw(light, 0.8, { Brightness = 3 })
 		burst(holder, { Texture = tex("burst", tex("flare")), FlipbookLayout = (TEX.burst ~= "" and Enum.ParticleFlipbookLayout.Grid4x4) or Enum.ParticleFlipbookLayout.None,
-			FlipbookMode = Enum.ParticleFlipbookMode.OneShot, Speed = NR(0), Lifetime = NR(0.5), Size = NSK({ { 0, 16 }, { 1, 22 } }),
-			Transparency = NSK({ { 0, 0 }, { 1, 0.3 } }), Color = CS(C.white, C.pale), Brightness = 5, Rotation = NR(0, 360) }, tier >= 2 and 2 or 1)
+			FlipbookMode = Enum.ParticleFlipbookMode.OneShot, Speed = NR(0), Lifetime = NR(0.5), Size = NSK({ { 0, 11 }, { 1, 17 } }),
+			Transparency = NSK({ { 0, 0.1 }, { 1, 0.5 } }), Color = CS(C.white, C.pale), Brightness = 3, Rotation = NR(0, 360) }, tier >= 2 and 2 or 1)
 		burst(holder, { Texture = tex("smoke"), FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 			Shape = Enum.ParticleEmitterShape.Cylinder, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface, EmissionDirection = Enum.NormalId.Top,
 			Speed = NR(10, 18), SpreadAngle = Vector2.new(80, 10), Lifetime = NR(1.2, 1.8), Drag = 2.5, Acceleration = Vector3.new(0, 2, 0),
-			Size = NSK({ { 0, 4 }, { 1, 11 } }), Transparency = NSK({ { 0, 0.35 }, { 0.6, 0.6 }, { 1, 1 } }), Color = CS(C.pale, C.ice),
-			LightEmission = 0.4, Brightness = 2, Rotation = NR(0, 360), RotSpeed = NR(-30, 30) }, 14 * tier)
+			Size = NSK({ { 0, 3 }, { 1, 8 } }), Transparency = NSK({ { 0, 0.6 }, { 0.6, 0.8 }, { 1, 1 } }), Color = CS(C.ice, C.deep),
+			LightEmission = 0.2, Brightness = 1.2, Rotation = NR(0, 360), RotSpeed = NR(-30, 30) }, 7 * tier)
 		burst(holder, { Texture = tex("sparkle", tex("flare")), Shape = Enum.ParticleEmitterShape.Sphere, Speed = NR(20, 45), SpreadAngle = Vector2.new(180, 180),
 			Lifetime = NR(0.6, 1.4), Drag = 3, Acceleration = Vector3.new(0, -6, 0), Size = NSK({ { 0, 0.9 }, { 1, 0 } }),
 			Transparency = NSK({ { 0, 0 }, { 1, 0.3 } }), Color = CS(C.white, C.pale), Brightness = 6, Rotation = NR(0, 90) }, 30 * tier)
