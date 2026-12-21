@@ -1,0 +1,8 @@
+# Ink Brush: ultimate "Hundred Demons Scroll" (tombol G)
+2026-11-05 will: pilot = selesaiin SATU senjata dulu, Ink Brush; cutscene epik/brutal/mewah kayak Tales of Herding Gods "Saint Painter" (ref Z9a-c). Ink Dragon lama diarsip di ServerStorage._ArsipInkDragon_20261105.
+- Kode: branch claude/project-thread-9sbx8p (belum merge): luau/ReplicatedStorage/InkPainting/{Config,Pose,FX,Cinema}.lua + InkPaintingServer + InkPaintingClient. 17 tekstur buatan sendiri, diupload 2026-11-10 dengan OK will (id di project files assets/InkBrush/vfx/ASSET_IDS.txt).
+- v2 (will 2026-11-10: v1 "absurd, kurang mewah"; tiap shot harus nunjukin gerakan caster, tekniknya, dan monster kena): 5 babak ~15 s: naik+ikat, backflip + 3 dash bentuk Z, coretan raksasa+naga, mata/cakar/iblis, meteor dive + pukulan akhir. v1 diarsip ServerStorage._ArsipInkPaintingV1_20261111.
+- Pukulan akhir (2026-11-11): caster mendarat di depan target utama, satu coretan tinta raksasa naik nembus badannya, target jadi putih kertas sebentar, terus pecah. ATURAN: gerakan Ink Brush = melukis/kaligrafi, BUKAN gerakan pedang (nggak nusuk, nggak nebas).
+- Tinta digambar di kartu SurfaceGui sepanjang kurva (tekstur beam jalan menyamping). Dipasang sebagai final3 (commit fce787d); Elder Wolf 400 -> 52, nggak ada error. 6 screenshot dikirim ke will 2026-11-11, nunggu dia lihat. Tinta muncul di sisi serigala kertas, bukan di atasnya (follow-up: overlay ScreenGui).
+- Doc (doc 10 bag. 8, Konsep efek senjata, Notion) masih v1 + key G; update habis will approve v2.
+- Tes: Play, Client DM PlayerGui.InkDanceHUD.PreviewInkPainting:Fire(). Sembunyiin overlay race QiHUD z=50. DragonGuardian di dungeon ~(1958,11,-1370).

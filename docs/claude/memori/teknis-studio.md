@@ -1,0 +1,28 @@
+# Teknis Studio + Rojo
+
+## Sendi avatar
+Place pakai Avatar Joint Upgrade: karakter dan rig dari CreateHumanoidModelFromDescription punya 0 Motor6D, 15 AnimationConstraint (IsKinematic = true, nama sama: Neck, Waist, RightShoulder...) + 14 BallSocketConstraint. Head = dynamic head (muka di Head.TextureID). Kode yang nulis Motor6D.C0/Transform diem-diem nggak ngefek. Pose prosedural: dukung dua-duanya, AnimationConstraint -> set .Transform.
+
+## Gotcha render / map
+- Studio cuma render 3D kalau jendela fokus; screenshot abu kalau nggak.
+- Pohon SpiritBeastForestMap CanQuery=false (raycast tembus); kotak CanCollide BarkFir ~86 stud. Foliage SurfaceAppearance transparan ngabaikan ColorCorrection.
+- Rumput terrain (GrassLength 0.7) tinggi ~2.0-2.4 stud: angkat kartu tanah ~2.1. Terrain.Decoration cuma bisa diubah dari command bar.
+- Highlight FillTransparency ~0.45 bikin model terang tembus; ~0.15 buat siluet solid. Highlight digambar di atas semua beam.
+- Kamera di BindToRenderStep ketimpa listener RenderStepped:Connect. Buat override kamera cutscene: disconnect RenderStepped-nya, bind Update di RenderPriority.Last, override di Last+5.
+- execute_luau punya cache require sendiri. Buat ngetes state modul game: LocalScript sementara di PlayerGui waktu Play, lapor lewat atribut pemain, terus hapus.
+- Update Studio otomatis ngapus folder Versions\version-* lama (termasuk content\textures custom).
+
+## Tekstur Beam
+- Tekstur X jalan MELINTANG lebar beam, Y sepanjang beam. Gambar coretan horizontal jadi miring. Cuma tekstur bulat/simetris yang bener di beam.
+- TextureSpeed default 1 (geser terus). Set 0 buat yang diam; SetTextureOffset(0) reset.
+- Gambar sepanjang jalur: part tipis + SurfaceGui Top-face, satu gambar ngebentang seluruh jalur, tiap kartu nunjukin irisannya. SurfaceGui satu sisi, kartu vertikal butuh kembaran. Mapping: CFrame.fromMatrix(center, dir:Cross(n), n). SurfaceGui AlwaysOnTop nggak kegambar di cutscene Ink Brush.
+
+## Keamanan (2026-11-05)
+Popup palsu "Roblox Studio Disconnected / Recovery required, Error 0x89AF2" nyuruh paste HttpEnabled=true + require(...GetAsync(...)) ke Command Bar = phishing backdoor. Sumber: Script ProximityPromptService.ArchRuntime (header `--[[ 428e9aa5bd9c ]]`, print 'arc'), clone folder RuntimeInput -> PlayerGui.InputOverlay. Dicurigai dari plugin "avatar loader". Udah dihapus, HttpEnabled off. Deteksi ulang: scan script di luar container normal atau Source diawali `--[[ <hex> ]]`. "Recovery" di InkM1Assets itu nama fase animasi (aman); GetAsync di CombatCore itu DataStore.
+
+## Rojo
+- Repo ini = sumber kebenaran kode. Laptop C:\Users\Shen\Project\ROBLOX\QiCultivation = clone.
+- `default.project.json` = semua mapping Luau + TS. `luau.project.json` = tanpa TS (tanpa cutscene).
+- Urutan: git pull, npm install (sekali), npx rbxtsc, `..\Rojo\rojo-7.7.1-windows-x86_64\rojo.exe serve`.
+- Script dalam Tool (luau/dalam_model) nggak disinkron Rojo; pasang lewat Command Bar (tools/asset-scripts/Animations_v4/Pasang stub combo (Command Bar).lua).
+- MonsterSpawner mati lewat MonsterSpawner.meta.json. TS weaponScale udah dimatiin (dobel sama WeaponScaleServer).
