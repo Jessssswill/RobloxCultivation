@@ -5,3 +5,4 @@
 
 # Obsidian vault config (lokal)
 docs/.obsidian/
+__pycache__/

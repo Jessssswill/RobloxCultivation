@@ -10,3 +10,6 @@
 - Blocker upload: Open Cloud cuma baca folder di Studio Assistant Settings > MCP Permissions (ada path QiInk basi). will diminta nambah C:\Users\Shen\Project\ROBLOX\VFX\IceSkill.
 - Test rig: Play; Server: part Slate 260x260 di (1940,600,700), player di +(0,4.2,-15) hadap +Z, 3 dummy R15 di +(0,0,12),(-3,0,26),(4,0,27); Client: matiin ScreenGui, FireServer("cast", look). Pasang kode lewat patch + checksum byte.
 - File besar (FBX mesh, preview mp4) ada di Claude project files assets/IceSkill/.
+- 2026-12-22 feedback will: gerakan masih kaku + nggak smooth, posisi pegang pedang jelek. will setuju urutan: pose + gerakan dulu, efek belakangan.
+- Penyebab: (1) Catmull-Rom di SwordCombo nganggap jarak key rata padahal enggak -> kecepatan sendi loncat; (2) grip default bikin bilah segaris lengan bawah kayak tombak; (3) IceLotusAssets di Studio cuma folder Textures kosong, jadi mesh es belum pernah kelihatan di game (FBX ada di VFX/IceSkill, IceWave belum ada).
+- v3 (tools/asset-scripts/IceSkill/anim_v3, lihat README): IK, waktu EVENTS tetap. Tebasan jadi iai dari pinggul kiri, puncak lompatan pegang terbalik dua tangan, waktu teratai mekar tangan kiri ngebuka ke samping. Hentakan sendi >600: v2 16 -> v3 7. Gotcha: lengan lurus penuh = nyentak, pakai soft IK.
