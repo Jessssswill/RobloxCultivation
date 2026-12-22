@@ -1,0 +1,31 @@
+# Suara pedang es (serah terima, 23 Des 2026)
+
+Keputusan will 23 Des: desain pedang es, aura, dan kamera skill V dianggap aman buat sekarang, lanjut ke suara. Ini ngubah "Suara: ditunda" di `CLAUDE.md` dan `docs/project/00` (dua dokumen itu + Notion belum diubah). Belum ada suara yang diganti atau di-upload.
+
+## Kondisi sekarang (dicek di Studio, Edit)
+- Skill V udah punya 17 suara, semua dari ProSoundEffects/APM: tabel `SFX` di `luau/StarterPlayerScripts/IceLotusClient.client.lua`, dipanggil lewat `sfx(nama, root)`. Waktunya belum didengerin ulang sejak skill dipanjangin jadi sekitar 7,5 detik.
+- Basic attack, kena musuh, langkah kaki, dan aura: nggak ketemu script yang muterin suara. Ini lubang terbesar, karena paling sering kedengeran.
+- Auman naga di `CombatCore.lua` (`ROAR_ID`) ditulis "the Skyrim mp3". Itu suara dari game lain, melanggar aturan "tanpa aset rip". Perlu diganti sebelum rilis. Di luar kerjaan pedang es, tunggu keputusan will.
+
+## Pendapat will sebelumnya
+- SFX foley library v1: "jelek, murahan". Maunya suara tebasan pedang asli.
+- Upload audio belum diizinin. Tiap upload minta OK dulu.
+
+## Sumber suara
+1. **Creator Store, creator ProSoundEffects / APMOfficial**: gratis, disediain Roblox, nggak perlu upload. Mulai dari sini.
+2. Jangan ambil dari user biasa walau berstatus "verified". Hasil pencarian "sword whoosh" / "sword hit" isinya banyak rip (Warframe, Elden Ring, Limbus Company, Hollywood Edge). Filter `verifiedCreatorsOnly` nggak cukup, cek nama creator-nya.
+3. **ElevenLabs**: belum perlu. Dipakai kalau suara es yang khas nggak ketemu di nomor 1.
+   - Gratis: 10.000 kredit/bulan, tapi lisensi komersial baru disebut mulai paket Starter. Anggap nggak boleh buat game yang dimonetisasi.
+   - Starter: $6/bulan, 30.000 kredit, 200 kredit per suara (atau 40 per detik kalau durasi diatur sendiri).
+   - Syaratnya bolehin dipakai di game, tapi ngelarang hasilnya dibagiin sebagai file suara lepas. Jadi campur dulu sama lapisan lain, audionya tetap private, jangan ditaruh di Creator Store. Upload ke Roblox belum disebut jelas di syaratnya (wilayah abu-abu).
+   - Sumber: https://elevenlabs.io/creative-terms (Exhibit 4 Section 2), https://elevenlabs.io/pricing
+4. Upload ke Roblox: gratis, 100 audio per 30 hari (2.000 kalau akun ID verified), maks 20 MB dan 7 menit.
+
+## Usulan urutan (belum disetujui will)
+1. Basic attack: ayunan per pukulan combo, 3-4 variasi, pitch diacak sedikit biar nggak kedengeran diulang.
+2. Kena musuh: 2-3 lapis (hantaman berat + sayatan + es retak). Lapisan ini yang bikin nggak "murahan".
+3. Skill V: dengerin ulang tiap momen, cocokin ke `EVENTS`.
+4. Aura dan langkah kaki: pelan aja, paling akhir.
+
+Suara baru: Roblox nyaranin `AudioPlayer` + `Wire` + `AudioEmitter`. Kode `Sound` yang udah jalan nggak wajib dipindah.
+Claude nggak bisa dengerin suara, cuma bisa cek creator, durasi, dan waktu mainnya. Yang nilai enak atau nggaknya tetap will, jadi siapin beberapa pilihan per suara buat dicoba.
