@@ -12,6 +12,14 @@
 			"SwordCombo": {
 				"$path": "luau/ReplicatedStorage/SwordCombo.lua",
 				"$ignoreUnknownInstances": true
+			},
+			"IceLotus": {
+				"$path": "luau/ReplicatedStorage/IceLotus.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"FrozenDomain": {
+				"$path": "luau/ReplicatedStorage/FrozenDomain.lua",
+				"$ignoreUnknownInstances": true
 			}
 		},
 		"StarterPlayer": {
@@ -24,6 +32,14 @@
 					"$path": "luau/StarterPlayerScripts/IceLotusClient.client.lua",
 					"$ignoreUnknownInstances": true
 				}
+			}
+		},
+		"ServerScriptService": {
+			"$className": "ServerScriptService",
+			"$ignoreUnknownInstances": true,
+			"IceLotusServer": {
+				"$path": "luau/ServerScriptService/IceLotusServer.server.lua",
+				"$ignoreUnknownInstances": true
 			}
 		}
 	}

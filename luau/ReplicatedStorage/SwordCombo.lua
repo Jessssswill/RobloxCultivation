@@ -540,11 +540,11 @@ function SwordCombo.Play(char, index, hooks, styleName)
 	-- pose, so the four cuts read as one flowing sword form
 	local bake = clip.bake
 	-- a baked clip ends in WeaponLife's idle carry; it holds that pose while the fade runs, right after the clip itself
-	local fadeOutTime = bake and 0.25 or FADE_OUT
+	local fadeOutTime = bake and 0.5 or FADE_OUT -- the arm turns ~150 degrees back to the carry: 0.25 s looked like a snap
 	local endAt = clip.dur + (bake and fadeOutTime or 0)
 	local fadeInTime = bake and 0.2 or prev and math.max(FADE_IN, clip.keys[2][1] * 0.85) or FADE_IN
 	-- WeaponLife owns RightGrip.C0 (carry stance, sway), so the clip turns the sword through C1 and puts C1 back at the end
-	local grip, gripBase, gripFrom, gripC1
+	local grip, gripBase, gripFrom, gripC1, gripWant
 	if bake and bake.has("GRIP") then
 		grip, gripBase = gripOf(char)
 		if grip then gripFrom, gripC1 = grip.C0, grip.C1 end
@@ -553,11 +553,12 @@ function SwordCombo.Play(char, index, hooks, styleName)
 	active[char] = st
 	char:SetAttribute("SwordAttacking", true)
 	local fired, trailOn, lunged = {}, false, false
-	local conn
+	local conn, gripConn
 	function st.stop(chained)
 		if st.done then return end
 		st.done = true
 		if conn then conn:Disconnect() end
+		if gripConn then gripConn:Disconnect() end
 		if grip and grip.Parent then grip.C1 = gripC1 end
 		if active[char] == st then active[char] = nil end
 		if not chained then char:SetAttribute("SwordAttacking", false) end
@@ -635,10 +636,17 @@ function SwordCombo.Play(char, index, hooks, styleName)
 				c0 = handTurn(outPose):Inverse() * sword
 			end
 			c0 = CFrame.new(gripBase.Position) * c0.Rotation
-			grip.C1 = gripC1 * c0:Inverse() * grip.C0 -- hand * C0 * C1^-1 = hand * c0 * (tool's own C1)^-1
+			gripWant = gripC1 * c0:Inverse()
+			grip.C1 = gripWant * grip.C0 -- hand * C0 * C1^-1 = hand * c0 * (tool's own C1)^-1
 		end
 		if t >= endAt then st.stop() end
 	end)
+	-- WeaponLife writes C0 on Heartbeat, after the pose above: cancel its newest value too, or the blade is a frame off
+	if grip and not st.done then
+		gripConn = RunService.PreRender:Connect(function()
+			if gripWant and grip.Parent then grip.C1 = gripWant * grip.C0 end
+		end)
+	end
 	return st
 end
 

@@ -1,9 +1,9 @@
 -- Script: ServerScriptService.IceLotusServer
--- Sky Sword (Element = Ice) skill "Ice Lotus: Thousand Blades" (冰莲·千刃绽), key V (mobile: its own button).
+-- Sky Sword (Element = Ice) skill "Frozen Domain: Thousand Blades" (冰域·千刃绽), key V (mobile: its own button).
 -- The server only checks the cast, picks the dash length (stops at walls), deals damage on the beats and tells every
 -- client to play it. Motion + effects are drawn by StarterPlayerScripts.IceLotusClient on each client.
 -- Beats (IceLotus.EVENTS, seconds after the cast): cutLand 2.36 the dash cut lands along the path, bloom 3.42 the ice
--- lotus blooms where the sword is driven into the ground (freeze), shatter 4.47 the lotus shatters (big hit + knockback).
+-- domain rises where the sword is driven into the ground (freeze), shatter 5.92 it breaks (big hit + knockback).
 -- Kneel = bloom to shatter, always taken from EVENTS: enemies in the circle are frozen, bosses are only slowed, the caster
 -- can't be hurt. PvP does not exist yet (Core.enemiesIn* only see monsters); when it does, players freeze 1.5 s at most.
 local Players = game:GetService("Players")
