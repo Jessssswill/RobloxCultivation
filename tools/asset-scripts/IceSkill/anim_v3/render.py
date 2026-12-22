@@ -153,3 +153,22 @@ elif mode == "video":  # video <first> <end>: top row = v3, bottom row = v2, fro
             tiles.append(np.concatenate(row, 1))
         S = np.concatenate(tiles[::-1], 0); im = bpy.data.images.new("f", TW * 2, TH * 2); im.pixels.foreach_set(S.ravel()); im.filepath_raw = f"{out}/f_{i:04d}.png"; im.file_format = "PNG"; im.save(); bpy.data.images.remove(im)
     os.remove(tmp)
+elif mode == "blend":  # blend <file.blend>: the whole clip as keyframes (60 fps), to open and scrub in Blender
+    fps = 60; sc.render.fps = fps; sc.frame_start, sc.frame_end = 0, len(B) - 1
+    tgt = bpy.data.objects.new("CamTarget", None); sc.collection.objects.link(tgt)
+    co.parent = tgt; co.location = V(VIEWS["front"]) * 1.15; co.rotation_euler = (-co.location).to_track_quat("-Z", "Y").to_euler()
+    for o in OBJ.values(): o.rotation_mode = "QUATERNION"
+    last = {}
+    for i in range(len(B)):
+        fw, up = place(i / fps); tgt.location = (0, fw, up + 2.7); tgt.keyframe_insert("location", frame=i)
+        for n, o in OBJ.items():
+            q = o.rotation_quaternion.copy()
+            if n in last and q.dot(last[n]) < 0: q.negate(); o.rotation_quaternion = q
+            last[n] = q; o.keyframe_insert("location", frame=i); o.keyframe_insert("rotation_quaternion", frame=i)
+    for n, t in (("sikap", 0), ("usap bilah", .55), ("kuda-kuda", 1.74), ("TEBAS", 2.02), ("tahan", 2.22), ("lompat", 2.62), ("puncak", 3.2), ("TUSUK", 3.42), ("cabut", 4.47), ("kibas", 4.75)): sc.timeline_markers.new(n, frame=round(t * fps))
+    sc.frame_set(0)
+    for scr in bpy.data.screens:
+        for ar in scr.areas:
+            if ar.type == "VIEW_3D":
+                ar.spaces[0].region_3d.view_perspective = "CAMERA"; ar.spaces[0].shading.color_type = "MATERIAL"; ar.spaces[0].overlay.show_overlays = False
+    bpy.ops.wm.save_as_mainfile(filepath=a[2])
