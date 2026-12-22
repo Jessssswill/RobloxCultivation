@@ -1,0 +1,427 @@
+// Satu aura "helaian angin" di satu pedang. Client-only, nggak ada yang direplikasi.
+// Tiap helaian = rantai titik yang ngorbit bilah. Titik ngejar posisinya lewat pegas, makin ke ujung makin telat, jadi
+// lari, belok, lompat, dan tebasan otomatis narik helaiannya. Nggak nyentuh kode combat: semua dibaca dari gerak pedang.
+
+import { ReplicatedStorage, Workspace } from "@rbxts/services";
+import { BASE_Z, sample, smooth, STREAMS, TIP_Z } from "./orbit";
+
+export const TUNE = {
+	/** Detik per putaran pas diam. */
+	period: 4,
+	/** Tambahan kecepatan putar pas lari penuh dan pas nebas (kali lipat). */
+	runSpin: 0.7,
+	slashSpin: 3,
+	/** Lari nutup helaian ke bilah, tebasan ngebuka. */
+	runTuck: 0.28,
+	slashFlare: 0.3,
+	/** stud/detik badan: mulai kehitung lari, dan lari penuh (jalan 17, sprint 28). */
+	runFrom: 14,
+	runFull: 28,
+	/** stud/detik ujung bilah relatif ke badan: mulai kehitung tebasan, dan penuh. */
+	slashFrom: 28,
+	slashFull: 75,
+	/** Seberapa cepat efek tebasan reda (per detik). */
+	slashFade: 2.4,
+	/** Pegas titik: guard kaku, ujung bebas lentur. damp < 1 = kebablasan dikit pas berhenti. */
+	stiffRoot: 30,
+	stiffTip: 10,
+	damp: 0.62,
+	/** Titik paling jauh ketinggalan segini (stud). */
+	maxLag: 2,
+	/** Sisa tarikan yang searah bilah, biar helaian nggak melorot ke tangan pas lari dengan pedang nunjuk ke depan. */
+	slide: 0.25,
+	/** Jeda minimal antar semburan salju. */
+	burstEvery: 0.24,
+	flakes: 14,
+	beads: 22,
+};
+
+interface Detail {
+	streams: number;
+	nodes: number;
+	layers: number;
+	particles: number;
+}
+/** 1 = HP, 2 = sedang, 3 = penuh (tier dari SwordFX). */
+const DETAIL: Record<number, Detail> = {
+	1: { streams: 1, nodes: 6, layers: 1, particles: 0.35 },
+	2: { streams: 2, nodes: 7, layers: 1, particles: 0.65 },
+	3: { streams: 3, nodes: 8, layers: 2, particles: 1 },
+};
+
+const TAU = math.pi * 2;
+const UP = new Vector3(0, 1, 0);
+
+const seq = (...points: [number, number][]) =>
+	new NumberSequence(points.map(([t, v]) => new NumberSequenceKeypoint(t, v)));
+
+/** Tekstur: SwordAuraAssets (punya aura, diisi habis upload) dulu, terus FrozenDomainAssets yang udah ada di game. */
+function texture(name: string, fallback?: string): string {
+	const own = ReplicatedStorage.FindFirstChild("SwordAuraAssets")?.GetAttribute(name);
+	if (typeIs(own, "string") && own !== "") return own;
+	const old = fallback !== undefined ? ReplicatedStorage.FindFirstChild("FrozenDomainAssets")?.GetAttribute(fallback) : undefined;
+	return typeIs(old, "string") ? old : "";
+}
+
+interface Node {
+	at: Attachment;
+	t: number;
+	pos: Vector3;
+	vel: Vector3;
+	/** Posisi yang digambar: pos dengan tarikan searah bilah dikurangi. */
+	draw: Vector3;
+	half: number;
+}
+interface Ribbon {
+	beam: Beam;
+	seg: number;
+	segs: number;
+	layer: number;
+	light: number;
+	/** Tekstur sutra belum ada: gambar garis tipis polos. */
+	plain: boolean;
+	/** Pudar bawaan di dua ujung segmen (0 = hilang, 1 = penuh). */
+	a0: number;
+	a1: number;
+}
+interface Strand {
+	index: number;
+	nodes: Node[];
+	ribbons: Ribbon[];
+}
+
+export class SwordAura {
+	private readonly holder: Part;
+	private readonly strands: Strand[] = [];
+	private readonly steady: ParticleEmitter[] = [];
+	private readonly rates: number[] = [];
+	private readonly burstAt: Attachment[] = [];
+	private readonly bursts: ParticleEmitter[] = [];
+	private readonly glow: Beam;
+	private readonly glow0: Attachment;
+	private readonly glow1: Attachment;
+	private readonly detail: Detail;
+	private phase = math.random() * TAU;
+	private clock = math.random() * 100;
+	private run = 0;
+	private slash = 0;
+	private shown = 0;
+	private lastShown = -1;
+	private lastBurst = 0;
+	private armed = true;
+	private lastTip?: Vector3;
+	private lastRoot?: Vector3;
+	private started = false;
+
+	constructor(
+		readonly tier: number,
+		parent: Instance,
+	) {
+		this.detail = DETAIL[tier] ?? DETAIL[1];
+		const holder = new Instance("Part");
+		holder.Name = "SwordAura";
+		holder.Size = new Vector3(0.05, 0.05, 0.05);
+		holder.Transparency = 1;
+		holder.Anchored = true;
+		holder.CanCollide = false;
+		holder.CanQuery = false;
+		holder.CanTouch = false;
+		holder.CastShadow = false;
+		this.holder = holder;
+
+		const silk = texture("silk");
+		for (let s = 0; s < this.detail.streams; s++) this.strands.push(this.buildStrand(s, silk));
+
+		this.glow0 = this.point();
+		this.glow1 = this.point();
+		this.glow = this.beam(this.glow0, this.glow1, texture("glow_blade"));
+		this.glow.Segments = 1;
+		this.glow.ZOffset = -0.3;
+		this.glow.Color = new ColorSequence(Color3.fromRGB(120, 195, 255));
+
+		this.buildParticles();
+		holder.Parent = parent;
+	}
+
+	private point(): Attachment {
+		const a = new Instance("Attachment");
+		a.Parent = this.holder;
+		return a;
+	}
+
+	private beam(a0: Attachment, a1: Attachment, tex: string): Beam {
+		const b = new Instance("Beam");
+		b.Attachment0 = a0;
+		b.Attachment1 = a1;
+		b.FaceCamera = true;
+		b.LightEmission = 1;
+		b.LightInfluence = 0;
+		b.Texture = tex;
+		b.TextureMode = Enum.TextureMode.Stretch;
+		b.TextureLength = 1;
+		b.TextureSpeed = 0;
+		b.Transparency = new NumberSequence(1);
+		b.Parent = this.holder;
+		return b;
+	}
+
+	private buildStrand(index: number, silk: string): Strand {
+		const nodes: Node[] = [];
+		const n = this.detail.nodes;
+		for (let i = 0; i < n; i++) {
+			nodes.push({
+				at: this.point(),
+				t: i / (n - 1),
+				pos: Vector3.zero,
+				vel: Vector3.zero,
+				draw: Vector3.zero,
+				half: 0.1,
+			});
+		}
+		const ribbons: Ribbon[] = [];
+		const fade = (t: number) => smooth(0, 0.16, t) * (1 - smooth(0.68, 1, t));
+		for (let layer = 0; layer < this.detail.layers; layer++) {
+			for (let i = 0; i < n - 1; i++) {
+				const b = this.beam(nodes[i].at, nodes[i + 1].at, layer === 0 ? silk : texture("silk2"));
+				b.Segments = this.tier === 1 ? 5 : 8;
+				b.TextureLength = 1 / (n - 1);
+				// tanpa tekstur sutra (belum di-upload) helaiannya jadi pita polos tipis
+				const plain = b.Texture === "";
+				if (plain) b.Color = new ColorSequence(Color3.fromRGB(150, 210, 255));
+				ribbons.push({
+					beam: b,
+					seg: i,
+					segs: n - 1,
+					layer,
+					plain,
+					light: STREAMS[index].light * (layer === 0 ? 1 : 0.6),
+					a0: fade(nodes[i].t),
+					a1: fade(nodes[i + 1].t),
+				});
+			}
+		}
+		return { index, nodes, ribbons };
+	}
+
+	private emitter(parent: Attachment, tex: string, size: NumberSequence, props: Partial<WritableInstanceProperties<ParticleEmitter>>) {
+		const e = new Instance("ParticleEmitter");
+		e.Texture = tex;
+		e.Size = size;
+		e.LightEmission = 0.8;
+		e.LightInfluence = 0;
+		e.Rotation = new NumberRange(0, 360);
+		e.Enabled = false;
+		for (const [k, v] of pairs(props)) (e as unknown as Record<string, unknown>)[k as string] = v;
+		e.Parent = parent;
+		return e;
+	}
+
+	private buildParticles() {
+		const flake = texture("flake", "snowflake");
+		const bead = texture("bead", "glow");
+		const petal = texture("petal");
+		const k = this.detail.particles;
+		const float = seq([0, 1], [0.15, 0.05], [0.75, 0.15], [1, 1]);
+		const steady = (at: Attachment, tex: string, size: number, rate: number, life: number, spin: number) => {
+			if (tex === "") return;
+			this.steady.push(
+				this.emitter(at, tex, seq([0, size * 0.4], [0.2, size], [1, size * 0.7]), {
+					Transparency: float,
+					Lifetime: new NumberRange(life * 0.7, life),
+					Speed: new NumberRange(0.1, 0.5),
+					SpreadAngle: new Vector2(180, 180),
+					RotSpeed: new NumberRange(-spin, spin),
+					Acceleration: new Vector3(0, -0.35, 0),
+					Drag: 1.5,
+				}),
+			);
+			this.rates.push(rate * k);
+		};
+		for (const s of this.strands) {
+			const n = s.nodes.size();
+			steady(s.nodes[math.floor(n * 0.35)].at, bead, 0.13, 9, 1.3, 0);
+			steady(s.nodes[math.floor(n * 0.7)].at, bead, 0.1, 9, 1.1, 0);
+			steady(s.nodes[math.floor(n * 0.5)].at, flake, 0.2, 3, 1.7, 50);
+			steady(s.nodes[math.floor(n * 0.6)].at, petal, 0.2, 1.6, 1.8, 90);
+		}
+		// semburan tebasan, dari ujung dan tengah bilah
+		for (let i = 0; i < 2; i++) {
+			const at = this.point();
+			this.burstAt.push(at);
+			const base = {
+				SpreadAngle: new Vector2(24, 24),
+				Drag: 4,
+				Acceleration: new Vector3(0, -3, 0),
+				Transparency: seq([0, 0], [0.6, 0.15], [1, 1]),
+			};
+			this.bursts.push(
+				this.emitter(at, flake, seq([0, 0.12], [0.25, 0.3], [1, 0.14]), {
+					...base,
+					Lifetime: new NumberRange(0.5, 1),
+					Speed: new NumberRange(6, 15),
+					RotSpeed: new NumberRange(-200, 200),
+				}),
+				this.emitter(at, bead, seq([0, 0.22], [1, 0]), {
+					...base,
+					Lifetime: new NumberRange(0.35, 0.8),
+					Speed: new NumberRange(8, 20),
+				}),
+			);
+		}
+	}
+
+	/** Dipanggil tiap frame. visible = false: memudar (skill V, pedang disarungin). */
+	update(dt: number, sword: BasePart, base: Vector3, tip: Vector3, root: BasePart, visible: boolean) {
+		const axis = tip.sub(base);
+		const length = axis.Magnitude;
+		if (length < 0.1 || dt <= 0) return;
+		const up = axis.Unit;
+		let side = sword.CFrame.LookVector;
+		side = side.sub(up.mul(side.Dot(up)));
+		if (side.Magnitude < 0.05) side = sword.CFrame.RightVector;
+		side = side.Unit;
+		const front = up.Cross(side).Unit;
+		const scale = length / (TIP_Z - BASE_Z);
+		this.clock += dt;
+
+		// ---- baca gerakan
+		const rootPos = root.Position;
+		const moved = this.lastRoot ? rootPos.sub(this.lastRoot) : Vector3.zero;
+		const jumped = moved.Magnitude > 12; // teleport / dash skill: jangan digambar sebagai tarikan
+		const flat = new Vector3(moved.X, 0, moved.Z).Magnitude / dt;
+		const wantRun = jumped ? 0 : math.clamp((flat - TUNE.runFrom) / (TUNE.runFull - TUNE.runFrom), 0, 1);
+		this.run += (wantRun - this.run) * (1 - math.exp(-6 * dt));
+		const tipRel = tip.sub(rootPos);
+		const swing = this.lastTip && !jumped ? tipRel.sub(this.lastTip).div(dt) : Vector3.zero;
+		const hit = math.clamp((swing.Magnitude - TUNE.slashFrom) / (TUNE.slashFull - TUNE.slashFrom), 0, 1);
+		this.slash = math.max(this.slash * math.exp(-TUNE.slashFade * dt), hit);
+		this.lastRoot = rootPos;
+		this.lastTip = tipRel;
+
+		this.shown += ((visible ? 1 : 0) - this.shown) * (1 - math.exp(-(visible ? 5 : 12) * dt));
+		if (this.shown < 0.01 && !visible) this.shown = 0;
+
+		// ---- putaran
+		const pace = 1 + TUNE.runSpin * this.run + TUNE.slashSpin * this.slash;
+		this.phase += (TAU / TUNE.period) * pace * dt;
+		const breathe = 1 + 0.04 * math.sin(this.clock * 1.5);
+		const reach = scale * breathe * (1 - TUNE.runTuck * this.run + TUNE.slashFlare * this.slash);
+
+		const cam = Workspace.CurrentCamera;
+		const look = cam ? cam.CFrame.LookVector : UP;
+		const steps = dt > 1 / 45 ? 2 : 1;
+		const h = math.min(dt, 1 / 15) / steps;
+		for (const s of this.strands) {
+			const def = STREAMS[s.index];
+			const turn = this.phase * def.turn;
+			for (const n of s.nodes) {
+				const [ang, r, z, half] = sample(def.keys, n.t);
+				const wave = def.sway * smooth(0.06, 0.45, n.t) * math.sin(TAU * 1.15 * n.t - this.phase);
+				const a = ang + turn;
+				const out = side.mul(math.cos(a)).add(front.mul(math.sin(a)));
+				const goal = base
+					.add(up.mul((z - BASE_Z + wave * 0.8) * scale))
+					.add(out.mul((r + wave * 0.6) * reach));
+				n.half = half * scale;
+				if (!this.started || jumped) {
+					n.pos = goal;
+					n.vel = Vector3.zero;
+				} else {
+					const w = TUNE.stiffRoot + (TUNE.stiffTip - TUNE.stiffRoot) * n.t;
+					for (let k = 0; k < steps; k++) {
+						n.vel = n.vel.add(goal.sub(n.pos).mul(w * w).sub(n.vel.mul(2 * TUNE.damp * w)).mul(h));
+						n.pos = n.pos.add(n.vel.mul(h));
+					}
+					const lag = n.pos.sub(goal);
+					if (lag.Magnitude > TUNE.maxLag) n.pos = goal.add(lag.Unit.mul(TUNE.maxLag));
+				}
+				const off = n.pos.sub(goal);
+				n.draw = n.pos.sub(up.mul(off.Dot(up) * (1 - TUNE.slide)));
+			}
+			// garis singgung bareng di tiap titik, jadi sambungan antar segmen nggak patah
+			const last = s.nodes.size() - 1;
+			for (let i = 0; i <= last; i++) {
+				const tangent = s.nodes[math.min(i + 1, last)].draw.sub(s.nodes[math.max(i - 1, 0)].draw);
+				const dir = tangent.Magnitude > 1e-3 ? tangent.Unit : up;
+				const ref = math.abs(dir.Dot(up)) > 0.95 ? side : up;
+				s.nodes[i].at.WorldCFrame = CFrame.fromMatrix(s.nodes[i].draw, dir, ref.sub(dir.mul(ref.Dot(dir))).Unit);
+			}
+			for (const rb of s.ribbons) {
+				const n0 = s.nodes[rb.seg];
+				const n1 = s.nodes[rb.seg + 1];
+				const span = n1.draw.sub(n0.draw).Magnitude / 3;
+				const b = rb.beam;
+				b.CurveSize0 = span;
+				b.CurveSize1 = span;
+				const wide = rb.layer === 0 ? 2 : 3;
+				const thin = rb.plain ? 0.06 : 1;
+				b.Width0 = n0.half * wide * thin;
+				b.Width1 = n1.half * wide * thin;
+				// yang lewat depan bilah lebih terang dari yang di belakang
+				const mid = n0.draw.add(n1.draw).mul(0.5).sub(base);
+				const depth = mid.sub(up.mul(mid.Dot(up))).Dot(look) / scale;
+				b.Brightness = rb.light * (0.95 - 0.4 * math.clamp(depth, -1, 1) + 0.9 * this.slash) * 1.5;
+				b.SetTextureOffset((rb.seg / rb.segs - (this.phase / TAU) * (rb.layer + 1)) % 1);
+			}
+		}
+		this.started = true;
+
+		// ---- cahaya tipis di tepi bilah
+		this.glow0.WorldPosition = base;
+		this.glow1.WorldPosition = tip.add(up.mul(0.12 * scale));
+		this.glow.Width0 = 0.62 * scale;
+		this.glow.Width1 = 0.2 * scale;
+		this.glow.Brightness = 0.8 + 1.4 * this.slash;
+
+		if (math.abs(this.shown - this.lastShown) > 0.02 || (this.shown === 0 && this.lastShown !== 0)) this.applyFade();
+
+		// ---- partikel: pas diam pelan, pas lari ketinggalan di belakang, pas nebas nyembur
+		const live = this.shown > 0.4;
+		const flow = 1 + 0.8 * this.run + 1.2 * this.slash;
+		this.steady.forEach((e, i) => {
+			e.Enabled = live;
+			e.Rate = this.rates[i] * flow;
+		});
+		if (hit < 0.12) this.armed = true;
+		if (live && this.armed && hit > 0.45 && this.clock - this.lastBurst > TUNE.burstEvery) {
+			this.armed = false;
+			this.lastBurst = this.clock;
+			this.burst(tip, base, swing);
+		}
+	}
+
+	private burst(tip: Vector3, base: Vector3, swing: Vector3) {
+		const dir = swing.Magnitude > 1 ? swing.Unit : UP;
+		const ref = math.abs(dir.Dot(UP)) > 0.95 ? new Vector3(1, 0, 0) : UP;
+		const right = dir.Cross(ref).Unit;
+		const k = this.detail.particles;
+		this.burstAt.forEach((at, i) => {
+			// partikel keluar ke sumbu Y attachment = searah tebasan
+			at.WorldCFrame = CFrame.fromMatrix(i === 0 ? tip : base.Lerp(tip, 0.55), right, dir);
+			const share = i === 0 ? 0.6 : 0.4;
+			this.bursts[i * 2].Emit(math.ceil(TUNE.flakes * share * k));
+			this.bursts[i * 2 + 1].Emit(math.ceil(TUNE.beads * share * k));
+		});
+	}
+
+	private applyFade() {
+		const s = this.shown;
+		this.lastShown = s;
+		for (const strand of this.strands) {
+			for (const rb of strand.ribbons) {
+				rb.beam.Enabled = s > 0;
+				rb.beam.Transparency = seq([0, 1 - rb.a0 * s], [1, 1 - rb.a1 * s]);
+			}
+		}
+		this.glow.Enabled = s > 0;
+		this.glow.Transparency = seq([0, 1], [0.25, 1 - 0.3 * s], [0.8, 1 - 0.3 * s], [1, 1]);
+	}
+
+	destroy() {
+		// partikel yang udah keluar dibiarin selesai dulu
+		for (const e of this.steady) e.Enabled = false;
+		for (const st of this.strands) for (const rb of st.ribbons) rb.beam.Destroy();
+		this.glow.Destroy();
+		task.delay(2, () => this.holder.Destroy());
+	}
+}
