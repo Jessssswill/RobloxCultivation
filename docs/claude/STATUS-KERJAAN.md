@@ -1,4 +1,6 @@
-# Status kerjaan (per 21 Des 2026)
+# Status kerjaan (per 22 Des 2026)
+
+**Langkah aktif: 1, beresin repo dan Studio.** Urutan, daftar yang dibekuin, dan beda Studio vs repo ada di `KESIMPULAN-DAN-FOKUS.md`. Baris di tabel bawah yang termasuk daftar beku jangan dilanjutin dulu.
 
 Kerjaan yang masih jalan waktu pindah dari Claude project (cloud) ke Claude Code laptop. Update file ini tiap ada progres.
 
