@@ -12,6 +12,11 @@ Place pakai Avatar Joint Upgrade: karakter dan rig dari CreateHumanoidModelFromD
 - execute_luau punya cache require sendiri. Buat ngetes state modul game: LocalScript sementara di PlayerGui waktu Play, lapor lewat atribut pemain, terus hapus.
 - Update Studio otomatis ngapus folder Versions\version-* lama (termasuk content\textures custom).
 
+## Mesh tiba-tiba polos (SurfaceAppearance)
+- SurfaceAppearance nggak pakai PNG-nya langsung. Studio bikin aset "TexturePack" otomatis di server Roblox, dan kalau paket itu gagal, mesh jadi warna polos walau semua PNG sehat (kejadian di Sky Sword v10, 22 Des 2026). Tanda di Output: `No asset content representation found` dengan ID yang bukan ID PNG kita.
+- Obat tanpa upload: `MeshPart.TextureID` = gambar warna, lalu lepas SurfaceAppearance (kalau dua-duanya ada, SurfaceAppearance yang menang). Ruginya: normal, roughness, metalness, dan emissive nggak kepakai.
+- Jangan bikin banyak SurfaceAppearance lewat script buat ngetes: tiap kombinasi gambar baru bikin Studio nyoba upload TexturePack dan cepat kena batas (429).
+
 ## Tekstur Beam
 - Tekstur X jalan MELINTANG lebar beam, Y sepanjang beam. Gambar coretan horizontal jadi miring. Cuma tekstur bulat/simetris yang bener di beam.
 - TextureSpeed default 1 (geser terus). Set 0 buat yang diam; SetTextureOffset(0) reset.
