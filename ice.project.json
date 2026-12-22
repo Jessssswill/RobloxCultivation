@@ -31,6 +31,9 @@
 				"IceLotusClient": {
 					"$path": "luau/StarterPlayerScripts/IceLotusClient.client.lua",
 					"$ignoreUnknownInstances": true
+				},
+				"SkillCameraGuard": {
+					"$path": "out/client/skillCameraGuard.client.luau"
 				}
 			}
 		},

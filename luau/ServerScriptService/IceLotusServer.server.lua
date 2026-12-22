@@ -2,8 +2,8 @@
 -- Sky Sword (Element = Ice) skill "Frozen Domain: Thousand Blades" (冰域·千刃绽), key V (mobile: its own button).
 -- The server only checks the cast, picks the dash length (stops at walls), deals damage on the beats and tells every
 -- client to play it. Motion + effects are drawn by StarterPlayerScripts.IceLotusClient on each client.
--- Beats (IceLotus.EVENTS, seconds after the cast): cutLand 2.36 the dash cut lands along the path, bloom 3.42 the ice
--- domain rises where the sword is driven into the ground (freeze), shatter 5.92 it breaks (big hit + knockback).
+-- Beats (IceLotus.EVENTS, seconds after the cast): cutLand 2.78 the dash cut lands along the path, bloom 4.10 the ice
+-- domain rises where the sword is driven into the ground (freeze), shatter 6.60 it breaks (big hit + knockback).
 -- Kneel = bloom to shatter, always taken from EVENTS: enemies in the circle are frozen, bosses are only slowed, the caster
 -- can't be hurt. PvP does not exist yet (Core.enemiesIn* only see monsters); when it does, players freeze 1.5 s at most.
 local Players = game:GetService("Players")
@@ -136,6 +136,12 @@ Remote.OnServerEvent:Connect(function(plr, what, look)
 
 	local cutLen = 20 * scale
 	local land = Core.ground(origin.Position + dir * dash)
+	task.delay(EV.dash, function() -- normal enemies in the path stand still while the blade passes in slow motion
+		local mid = origin.Position + dir * (cutLen / 2)
+		for _, m in Core.enemiesInBox(CFrame.lookAt(mid, mid + dir), Vector3.new(10, 9, cutLen + 4)) do
+			if not m:GetAttribute("Boss") then stun(m, HIT.cut.at - EV.dash + 0.1) end
+		end
+	end)
 	task.delay(HIT.cut.at, function()
 		local mid = origin.Position + dir * (cutLen / 2)
 		local list = Core.enemiesInBox(CFrame.lookAt(mid, mid + dir), Vector3.new(10, 9, cutLen + 4))

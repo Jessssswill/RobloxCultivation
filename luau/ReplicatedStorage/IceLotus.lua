@@ -4,7 +4,7 @@ local M = {}
 M.NAME, M.HAN = "Frozen Domain: Thousand Blades", "冰域·千刃绽"
 M.COOLDOWN = 12
 M.CLIP = {
-	name = "IceLotus", dur = 6.85, contact = { 2.02, 3.42, 5.92 }, trail = { 1.9, 3.4 }, lunge = { 99, 0 }, plant = true,
+	name = "IceLotus", dur = 7.53, contact = { 2.4, 4.1, 6.6 }, trail = { 1.9, 4.08 }, lunge = { 99, 0 }, plant = true,
 	keys = {
 		{ 0, { LT = { 0, 10, 0, 0, -0.1, 0 }, UT = { 0, 15, 0 }, RUA = { 45, 0, 10 }, RLA = { 35, 0, 0 }, RH = { 10, 0, 0 }, LUA = { 15, 0, -15 }, LLA = { 25, 0, 0 }, RUL = { 10, 0, 0 }, RLL = { -10, 0, 0 }, LUL = { -8, 0, 0 }, LLL = { -6, 0, 0 }, H = { 0, -18.75, 0 } } },
 		{ 0.55, { LT = { -4, -8, 0, 0, -0.75, 0 }, UT = { 6, 8, 0 }, H = { 8, 22, 0 }, RUA = { 88, 0, -38 }, RLA = { 30, 0, 0 }, RH = { 0, 0, -70 }, LUA = { 72, 0, 32 }, LLA = { 58, 0, 0 }, LH = { 0, 0, 0 }, RUL = { 38, 0, 22 }, RLL = { -46, 0, 0 }, RF = { 8, 0, 0 }, LUL = { 38, 0, -22 }, LLL = { -46, 0, 0 }, LF = { 8, 0, 0 } } },
@@ -29,5 +29,32 @@ M.CLIP = {
 M.ROOT = { { 0, 0, 0 }, { 1.9, 0, 0 }, { 2.02, 20, 0 }, { 2.55, 21, 0 }, { 2.62, 21, 0 }, { 3.02, 23, 10 }, { 3.26, 23.5, 10.5 }, { 3.42, 24, 0 }, { 6.85, 24, 0 } }
 M.DASH = 24
 -- bloom -> shatter = the kneel (2.5 s); the body motion in IceLotusAnim is baked to the same length (anim_v3/kneel.py)
-M.EVENTS = { charge = 0, wipe = 0.55, wipeEnd = 1.4, hold = 1.45, dash = 1.9, cut = 2.02, cutLand = 2.36, leap = 2.62, star = 3.05, plunge = 3.32, bloom = 3.42, shatter = 5.92, flick = 6.2, finish = 6.85 }
+-- the pass through the enemy runs in slow motion and the held cut lasts longer (will, 22 Dec: "the slash is the satisfying part"):
+-- 0.68 s more than the baked motion. EVENTS are real seconds after the cast; M.warp turns them into baked seconds.
+M.EVENTS = { charge = 0, wipe = 0.55, wipeEnd = 1.4, hold = 1.45, dash = 1.9, contact = 2.12, cut = 2.4, cutLand = 2.78, leap = 3.3, star = 3.73, plunge = 4, bloom = 4.1, shatter = 6.6, flick = 6.88, finish = 7.53 }
+M.STRETCH = 0.68
+local WARP = { { 1.9, 1.9 }, { 2.02, 1.966 }, { 2.32, 1.998 }, { 2.4, 2.02 }, { 2.78, 2.2 }, { 3.3, 2.62 } }
+local SLOPE = {}
+for i = 1, #WARP do
+	local a, b, c = WARP[i - 1], WARP[i], WARP[i + 1]
+	if not (a and c) then SLOPE[i] = 1
+	else
+		local d0, d1 = (b[2] - a[2]) / (b[1] - a[1]), (c[2] - b[2]) / (c[1] - b[1])
+		SLOPE[i] = 2 * d0 * d1 / (d0 + d1) -- monotone: time never runs backwards
+	end
+end
+function M.warp(t)
+	if t <= WARP[1][1] then return t end
+	if t >= WARP[#WARP][1] then return t - M.STRETCH end
+	for i = 1, #WARP - 1 do
+		local a, b = WARP[i], WARP[i + 1]
+		if t <= b[1] then
+			local h = b[1] - a[1]
+			local u = (t - a[1]) / h
+			local u2, u3 = u * u, u * u * u
+			return (2 * u3 - 3 * u2 + 1) * a[2] + (u3 - 2 * u2 + u) * h * SLOPE[i] + (3 * u2 - 2 * u3) * b[2] + (u3 - u2) * h * SLOPE[i + 1]
+		end
+	end
+	return t - M.STRETCH
+end
 return M

@@ -40,7 +40,18 @@ Cerita, cutscene (PR #4), ult Ink Brush, aura pedang, pedang lain, skill baru, b
 | Revisi nggak ada batasnya | Sky Sword sampai v10 | Maksimal 3 revisi (doc 11). Habis itu pilih: terima, ganti referensi, atau commission |
 | Gaya art ganti dari semi-realis ke stylized hybrid di tengah jalan | Senjata v4-v9 harus disesuaiin lagi | Gaya dikunci di stylized hybrid sampai langkah 5 lolos |
 | Commit cuma ada di laptop | 12 commit skill V belum ada di GitHub per 22 Des | Push branch di akhir tiap sesi |
+| Kamera skill ketutup badan monster, pohon, daun, atau rumput | Will nggak bisa lihat skill-nya pas tes di hutan | Semua kamera skill wajib lolos "Aturan kamera skill" di bawah |
+| Kamera skill cuma nyorot pemain, musuh yang ditebas nggak kelihatan | Momen tebasannya nggak kerasa, padahal itu yang bikin puas | Sama, lihat di bawah |
+| Kamera maju, mundur, maju lagi tanpa alasan | Skill V kerasa patah pas domain udah mekar | Satu gerakan kamera per momen. Tiap zoom harus punya alasan |
 | Aset luar dipakai tanpa dicek | SFX "wind" ternyata lagu 4:51, plugin "avatar loader" dicurigai bawa backdoor | Cek creator + durasi, baca script-nya dulu, tolak `require(id)` |
+
+## Aturan kamera skill (dari will, 22 Des 2026, berlaku buat SEMUA skill)
+
+1. **Pandangan harus bersih.** Monster, pohon, daun, semak, tiang, dan rumput nggak boleh nutupin adegan. `SkillCameraGuard` (`src/client/skillCameraGuard.client.ts`) ngurus ini otomatis buat kamera `Scriptable` yang nyorot pemain: yang ngalangin dibikin transparan di layar pemain itu aja, lensa diangkat ke atas rumput, dan nyala terus sampai pandangan bersih habis skill.
+2. **Momen kena harus kelihatan.** Bilah dan musuh yang ditebas ada di satu frame: sebelum kena, pas bilah lewat, dan sesudahnya. Jangan cuma nyorot muka atau punggung pemain.
+3. **Pengaturan per skill** lewat atribut di `LocalPlayer`: `SkillCam`, `SkillCamRadius` (seberapa lebar area sekitar pemain yang harus bersih), `SkillCamDepth` (sampai seberapa jauh di belakang pemain). Musuh yang lagi ditebas dikasih `SkillCamKeep = true` biar nggak ikut transparan. Semuanya dibersihin pas skill selesai.
+4. **Dites di hutan sambil dikerubungin monster** sebelum dibilang jadi, bukan cuma di lapangan kosong.
+5. Hampir semua tanaman di map `CanQuery = false`, jadi raycast biasa nggak ngelihat mereka. Jangan ngandelin raycast buat ngecek kamera ketutupan.
 
 ## Beda Studio dan repo (dicek 22 Des 2026)
 

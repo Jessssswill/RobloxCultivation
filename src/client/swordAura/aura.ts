@@ -36,6 +36,22 @@ export const TUNE = {
 	beads: 22,
 };
 
+/** Waktu penting skill V (detik sejak dipencet), dari ReplicatedStorage.IceLotus.EVENTS. */
+export interface SkillBeats {
+	wipe: number;
+	wipeEnd: number;
+	flick: number;
+}
+/** Aura kebuka lagi segini detik habis kibasan mulai, selama segini. Sama kayak preview Blender (VFX/IceSkill/gabungan). */
+const REOPEN = { after: 0.27, over: 1.15 };
+
+/** Titik di tinggi h bilah (0 guard, 1 ujung): 1 = helaian kebuka, 0 = udah masuk ke bilah. */
+function openAt(h: number, t: number, b: SkillBeats) {
+	const back = b.flick + REOPEN.after;
+	if (t < back - 0.2) return 1 - smooth(0, 0.28, ((t - b.wipe) / (b.wipeEnd - b.wipe)) * 1.28 - h);
+	return smooth(0, 0.35, ((t - back) / REOPEN.over) * 1.35 - h);
+}
+
 interface Detail {
 	streams: number;
 	nodes: number;
@@ -71,6 +87,7 @@ interface Node {
 	/** Posisi yang digambar: pos dengan tarikan searah bilah dikurangi. */
 	draw: Vector3;
 	half: number;
+	open: number;
 }
 interface Ribbon {
 	beam: Beam;
@@ -95,6 +112,8 @@ export class SwordAura {
 	private readonly strands: Strand[] = [];
 	private readonly steady: ParticleEmitter[] = [];
 	private readonly rates: number[] = [];
+	/** Titik tempat tiap emitter nempel, biar partikelnya ikut berhenti pas helaiannya masuk ke bilah. */
+	private readonly owner: Node[] = [];
 	private readonly burstAt: Attachment[] = [];
 	private readonly bursts: ParticleEmitter[] = [];
 	private readonly glow: Beam;
@@ -176,6 +195,7 @@ export class SwordAura {
 				vel: Vector3.zero,
 				draw: Vector3.zero,
 				half: 0.1,
+				open: 1,
 			});
 		}
 		const ribbons: Ribbon[] = [];
@@ -222,10 +242,10 @@ export class SwordAura {
 		const petal = texture("petal");
 		const k = this.detail.particles;
 		const float = seq([0, 1], [0.15, 0.05], [0.75, 0.15], [1, 1]);
-		const steady = (at: Attachment, tex: string, size: number, rate: number, life: number, spin: number) => {
+		const steady = (node: Node, tex: string, size: number, rate: number, life: number, spin: number) => {
 			if (tex === "") return;
 			this.steady.push(
-				this.emitter(at, tex, seq([0, size * 0.4], [0.2, size], [1, size * 0.7]), {
+				this.emitter(node.at, tex, seq([0, size * 0.4], [0.2, size], [1, size * 0.7]), {
 					Transparency: float,
 					Lifetime: new NumberRange(life * 0.7, life),
 					Speed: new NumberRange(0.1, 0.5),
@@ -236,13 +256,14 @@ export class SwordAura {
 				}),
 			);
 			this.rates.push(rate * k);
+			this.owner.push(node);
 		};
 		for (const s of this.strands) {
 			const n = s.nodes.size();
-			steady(s.nodes[math.floor(n * 0.35)].at, bead, 0.13, 9, 1.3, 0);
-			steady(s.nodes[math.floor(n * 0.7)].at, bead, 0.1, 9, 1.1, 0);
-			steady(s.nodes[math.floor(n * 0.5)].at, flake, 0.2, 3, 1.7, 50);
-			steady(s.nodes[math.floor(n * 0.6)].at, petal, 0.2, 1.6, 1.8, 90);
+			steady(s.nodes[math.floor(n * 0.35)], bead, 0.13, 9, 1.3, 0);
+			steady(s.nodes[math.floor(n * 0.7)], bead, 0.1, 9, 1.1, 0);
+			steady(s.nodes[math.floor(n * 0.5)], flake, 0.2, 3, 1.7, 50);
+			steady(s.nodes[math.floor(n * 0.6)], petal, 0.2, 1.6, 1.8, 90);
 		}
 		// semburan tebasan, dari ujung dan tengah bilah
 		for (let i = 0; i < 2; i++) {
@@ -270,8 +291,11 @@ export class SwordAura {
 		}
 	}
 
-	/** Dipanggil tiap frame. visible = false: memudar (skill V, pedang disarungin). */
-	update(dt: number, sword: BasePart, base: Vector3, tip: Vector3, root: BasePart, visible: boolean) {
+	/**
+	 * Dipanggil tiap frame. visible = false: memudar (pedang disarungin).
+	 * skill = detik sejak skill V mulai: helaian kesedot ke bilah ngikutin usapan jari, kebuka lagi habis kibasan.
+	 */
+	update(dt: number, sword: BasePart, base: Vector3, tip: Vector3, root: BasePart, visible: boolean, skill?: number, beats?: SkillBeats) {
 		const axis = tip.sub(base);
 		const length = axis.Magnitude;
 		if (length < 0.1 || dt <= 0) return;
@@ -302,10 +326,19 @@ export class SwordAura {
 		if (this.shown < 0.01 && !visible) this.shown = 0;
 
 		// ---- putaran
-		const pace = 1 + TUNE.runSpin * this.run + TUNE.slashSpin * this.slash;
+		let pace = 1 + TUNE.runSpin * this.run + TUNE.slashSpin * this.slash;
+		let swell = 1;
+		if (skill !== undefined && beats) {
+			// V dipencet: makin cepat dan agak ngembang sebelum kesedot, terus muter kencang pas kebuka lagi
+			const back = beats.flick + REOPEN.after;
+			if (skill < back - 0.2) {
+				pace = 1 + 2.6 * smooth(0, 0.5, skill) * (1 - smooth(beats.wipeEnd, beats.wipeEnd + 0.3, skill));
+				swell = 1 + 0.16 * smooth(0, 0.45, skill);
+			} else pace += 1.2 * (1 - smooth(back, back + 1.6, skill));
+		}
 		this.phase += (TAU / TUNE.period) * pace * dt;
 		const breathe = 1 + 0.04 * math.sin(this.clock * 1.5);
-		const reach = scale * breathe * (1 - TUNE.runTuck * this.run + TUNE.slashFlare * this.slash);
+		const reach = scale * breathe * swell * (1 - TUNE.runTuck * this.run + TUNE.slashFlare * this.slash);
 
 		const cam = Workspace.CurrentCamera;
 		const look = cam ? cam.CFrame.LookVector : UP;
@@ -319,11 +352,12 @@ export class SwordAura {
 				const wave = def.sway * smooth(0.06, 0.45, n.t) * math.sin(TAU * 1.15 * n.t - this.phase);
 				const a = ang + turn;
 				const out = side.mul(math.cos(a)).add(front.mul(math.sin(a)));
+				n.open = skill !== undefined && beats ? openAt(math.clamp((z - BASE_Z) / (TIP_Z - BASE_Z), 0, 1), skill, beats) : 1;
 				const goal = base
 					.add(up.mul((z - BASE_Z + wave * 0.8) * scale))
-					.add(out.mul((r + wave * 0.6) * reach));
-				n.half = half * scale;
-				if (!this.started || jumped) {
+					.add(out.mul((r + wave * 0.6) * reach * (0.1 + 0.9 * n.open)));
+				n.half = half * scale * n.open ** 0.7;
+				if (!this.started || jumped || n.open < 0.01) {
 					n.pos = goal;
 					n.vel = Vector3.zero;
 				} else {
@@ -351,6 +385,8 @@ export class SwordAura {
 				const n1 = s.nodes[rb.seg + 1];
 				const span = n1.draw.sub(n0.draw).Magnitude / 3;
 				const b = rb.beam;
+				b.Enabled = this.shown > 0 && n0.open + n1.open > 0.02;
+				if (!b.Enabled) continue;
 				b.CurveSize0 = span;
 				b.CurveSize1 = span;
 				const wide = rb.layer === 0 ? 2 : 3;
@@ -371,7 +407,8 @@ export class SwordAura {
 		this.glow1.WorldPosition = tip.add(up.mul(0.12 * scale));
 		this.glow.Width0 = 0.62 * scale;
 		this.glow.Width1 = 0.2 * scale;
-		this.glow.Brightness = 0.8 + 1.4 * this.slash;
+		const body = skill !== undefined && beats ? openAt(0.5, skill, beats) : 1;
+		this.glow.Brightness = (0.8 + 1.4 * this.slash) * body;
 
 		if (math.abs(this.shown - this.lastShown) > 0.02 || (this.shown === 0 && this.lastShown !== 0)) this.applyFade();
 
@@ -379,11 +416,11 @@ export class SwordAura {
 		const live = this.shown > 0.4;
 		const flow = 1 + 0.8 * this.run + 1.2 * this.slash;
 		this.steady.forEach((e, i) => {
-			e.Enabled = live;
+			e.Enabled = live && this.owner[i].open > 0.5;
 			e.Rate = this.rates[i] * flow;
 		});
 		if (hit < 0.12) this.armed = true;
-		if (live && this.armed && hit > 0.45 && this.clock - this.lastBurst > TUNE.burstEvery) {
+		if (live && body > 0.5 && this.armed && hit > 0.45 && this.clock - this.lastBurst > TUNE.burstEvery) {
 			this.armed = false;
 			this.lastBurst = this.clock;
 			this.burst(tip, base, swing);
@@ -409,7 +446,6 @@ export class SwordAura {
 		this.lastShown = s;
 		for (const strand of this.strands) {
 			for (const rb of strand.ribbons) {
-				rb.beam.Enabled = s > 0;
 				rb.beam.Transparency = seq([0, 1 - rb.a0 * s], [1, 1 - rb.a1 * s]);
 			}
 		}

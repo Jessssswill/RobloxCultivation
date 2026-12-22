@@ -1,15 +1,23 @@
 // Aura pedang es (Tool dengan attribute Element = "Ice") buat semua karakter di layar pemain ini.
-// Reaksinya: diam = muter pelan, lari = ketarik ke belakang, nebas = muter cepat + nyembur salju, skill V = mati dulu.
+// Reaksinya: diam = muter pelan, lari = ketarik ke belakang, nebas = muter cepat + nyembur salju, skill V = kesedot ke bilah, kebuka lagi habis kibasan.
 // Nggak berat: jumlah helaian dan partikel ikut tier SwordFX (attribute FXQuality 1-3 di Player).
 
 import { Players, ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
-import { SwordAura } from "client/swordAura/aura";
+import { SkillBeats, SwordAura } from "client/swordAura/aura";
 
 interface SwordFX {
 	/** 3 = penuh, 2 = sedang, 1 = HP, 0 = kejauhan. */
 	TierFor(this: void, character: Model): number;
 }
 const swordFX = require(ReplicatedStorage.WaitForChild("SwordFX") as ModuleScript) as SwordFX;
+
+/** Skill V. Kalau modulnya nggak ada (place tes), pakai angka yang sama. */
+const iceLotus = ReplicatedStorage.FindFirstChild("IceLotus");
+const beats: SkillBeats = iceLotus?.IsA("ModuleScript")
+	? (require(iceLotus) as { EVENTS: SkillBeats }).EVENTS
+	: { wipe: 0.55, wipeEnd: 1.4, flick: 6.88 };
+/** Aura udah kebuka penuh lagi segini detik sejak V. */
+const SKILL_OVER = beats.flick + 2.2;
 
 const folder = new Instance("Folder");
 folder.Name = "SwordAuraFX";
@@ -20,6 +28,8 @@ interface Entry {
 	aura?: SwordAura;
 	tier: number;
 	checkAt: number;
+	/** os.clock() pas skill V mulai. */
+	skillFrom?: number;
 }
 const entries = new Map<Model, Entry>();
 
@@ -28,9 +38,21 @@ function iceSword(character: Model): Tool | undefined {
 	return tool && tool.GetAttribute("Element") === "Ice" ? tool : undefined;
 }
 
-/** Skill V (Frozen Domain) bikin model ini di tiap client selama jalan; aura minggir dulu. */
-function inFrozenDomain(player: Player) {
-	return Workspace.FindFirstChild("IceLotusFX")?.FindFirstChild(`IceLotus_${player.Name}`) !== undefined;
+/** Detik sejak skill V mulai, undefined kalau lagi nggak skill. Skill V bikin model ini di tiap client pas mulai. */
+function skillTime(entry: Entry, player: Player, now: number): number | undefined {
+	const running = Workspace.FindFirstChild("IceLotusFX")?.FindFirstChild(`IceLotus_${player.Name}`) !== undefined;
+	if (entry.skillFrom === undefined) {
+		if (!running) return undefined;
+		entry.skillFrom = now;
+	}
+	const t = now - entry.skillFrom;
+	if (t < SKILL_OVER) {
+		// keputus di tengah (mati, dibatalin): langsung kebuka lagi
+		if (!running && t < beats.flick) entry.skillFrom = now - beats.flick;
+		return now - entry.skillFrom;
+	}
+	if (!running) entry.skillFrom = undefined;
+	return undefined;
 }
 
 function drop(character: Model) {
@@ -66,8 +88,8 @@ function step(player: Player, character: Model, dt: number) {
 			entry.aura = tier > 0 ? new SwordAura(tier, folder) : undefined;
 		}
 	}
-	const visible = sword.LocalTransparencyModifier < 0.5 && sword.Transparency < 0.9 && !inFrozenDomain(player);
-	entry.aura?.update(dt, sword, base.WorldPosition, tip.WorldPosition, root, visible);
+	const visible = sword.LocalTransparencyModifier < 0.5 && sword.Transparency < 0.9;
+	entry.aura?.update(dt, sword, base.WorldPosition, tip.WorldPosition, root, visible, skillTime(entry, player, now), beats);
 }
 
 RunService.PreRender.Connect((dt) => {

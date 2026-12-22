@@ -3,14 +3,14 @@
 -- Donghua beat sheet (seconds, v2 timing; the real numbers live in IceLotus.EVENTS):
 --   0.00 charge   dark "domain" falls over the world, ice formation opens under the feet, frost is sucked into the blade
 --   0.55 wipe     two fingers wipe the blade from guard to tip (until 1.40), frost runs along it, a glint pops at the tip
---                 (caster only: a ~1.85 s cut-in: stance -> close-up of the wipe -> face, then back to the game camera)
---   1.90 dash     blink forward ~20 studs, ice afterimages + frost spikes sprout along the path
---   2.02 cut      one draw-cut, impact frame, hit-stop; the cut is held past the enemy (zanshin)...
---   2.36 cutLand  ...and lands a beat later: a line of ice bursts along the path
---   2.62 leap     spin up with an ice spiral, 3.05 star: light spears burst from the apex
---   3.42 bloom    sword driven into the ground: the Frozen Domain rises (ReplicatedStorage.FrozenDomain), kneel 2.5 s
---   5.92 shatter  everything breaks, the domain lifts; 6.20 flick, 6.85 finish
---                 (caster only: from the leap to the shatter the cut-in camera looks at him from the front)
+--                 (caster only: one camera move without cuts for the whole skill, see "cut-in" in play())
+--   1.90 dash     blink into the enemy, ice afterimages + frost spikes sprout along the path
+--   2.12 contact  slow motion: the blade goes through the enemy, side camera close on it, a cut line stays on the body
+--   2.40 cut      he stands past them with the blade out (zanshin), the camera has pulled back: both in the picture...
+--   2.78 cutLand  ...a beat later the ice bursts out of everyone he cut
+--   3.30 leap     spin up with an ice spiral, 3.73 star: light spears burst from the apex
+--   4.10 bloom    sword driven into the ground: the Frozen Domain rises (ReplicatedStorage.FrozenDomain), kneel 2.5 s
+--   6.60 shatter  everything breaks, the domain lifts; 6.88 flick, 7.53 finish
 -- Effects are textured meshes (ReplicatedStorage.FrozenDomainAssets) + particles + beams. Quality tiers from SwordFX
 -- (phone = 1): fewer crystals/particles, no outlines.
 local Players = game:GetService("Players")
@@ -32,7 +32,10 @@ local FDA = RS:WaitForChild("FrozenDomainAssets", 10) -- the Frozen Domain pack:
 local FrozenDomain = require(RS:WaitForChild("FrozenDomain"))
 local BODY = RS:WaitForChild("IceLotusAnim", 10) -- baked v3 motion; without it the old key poses in IceLotus.CLIP play
 BODY = BODY and require(BODY)
-IceLotus.CLIP.bake = BODY
+IceLotus.CLIP.bake = BODY and { -- the baked motion, played on the stretched clock (slow motion through the enemy)
+	has = BODY.has,
+	joint = function(name, t) return BODY.joint(name, IceLotus.warp(t)) end,
+}
 SwordCombo.SKILLS.IceLotus = IceLotus.CLIP
 local EV = IceLotus.EVENTS
 
@@ -450,14 +453,11 @@ local function impactFrame(strong)
 		f.Parent = flashGui
 		flashGui.Parent = lp:WaitForChild("PlayerGui")
 	end
+	-- fast in, soft out: the old one-frame flash + dark frame read as a blink now that the camera no longer cuts on it
 	local f = flashGui.F
 	f.BackgroundColor3 = Color3.fromRGB(90, 170, 235)
-	f.BackgroundTransparency = strong and 0.62 or 0.8
-	task.delay(0.045, function()
-		f.BackgroundColor3 = Color3.fromRGB(4, 8, 20)
-		f.BackgroundTransparency = strong and 0.6 or 0.8
-		tw(f, 0.12, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.04)
-	end)
+	tw(f, 0.05, { BackgroundTransparency = strong and 0.68 or 0.84 }, Enum.EasingStyle.Sine)
+	tw(f, 0.24, { BackgroundTransparency = 1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0.05)
 end
 
 -- camera shake through Humanoid.CameraOffset (doesn't take the camera away from the player)
@@ -648,97 +648,189 @@ local function play(caster, origin, scale)
 	model.Name = "IceLotus_" .. caster.Name
 	model.Parent = fxFolder
 
+	-- who gets cut: everything alive on the dash line. x = to his left, z = ahead of him (studs from the start)
+	local S = flat * CFrame.Angles(0, math.pi, 0)
+	local function inPath()
+		local list, mons = {}, workspace:FindFirstChild("Monsters")
+		for _, m in mons and mons:GetChildren() or {} do
+			local h = m:FindFirstChildOfClass("Humanoid")
+			if h and h.Health > 0 then
+				local p = S:PointToObjectSpace(m:GetPivot().Position)
+				if p.Z > 0.5 and p.Z < dashLen - 2 and math.abs(p.X) < 6 and math.abs(p.Y) < 12 then table.insert(list, { m = m, p = p }) end
+			end
+		end
+		table.sort(list, function(a, b) return a.p.Z < b.p.Z end)
+		return list
+	end
+	local aimZ, aimX -- where the blade meets the first of them; the middle of the dash when nobody is there
+	local function aim(dt)
+		local first = inPath()[1]
+		local z = first and math.clamp(first.p.Z, 3, math.max(3, dashLen - 5)) or dashLen * 0.45
+		local x = first and math.clamp(first.p.X, -4, 4) or 0
+		local k = aimZ and 1 - math.exp(-9 * dt) or 1
+		aimZ, aimX = (aimZ or z) + (z - (aimZ or z)) * k, (aimX or x) + (x - (aimX or x)) * k
+	end
+
 	-- body motion (every client animates every caster)
 	SwordCombo.Play(char, "IceLotus", {}, nil)
 
-	-- cut-in: low front shot of the stance, tracking close-up along the blade as it is wiped, a medium shot of
-	-- the face and the readied blade, then the gameplay camera for the dash itself. Right after the cut one more
-	-- short shot from ahead: he stands still past the enemies with the blade out (zanshin), then back to the game.
+	-- cut-in: ONE camera move without cuts (approved preview: VFX/IceSkill/gabungan v2). It swings from the player's own
+	-- view to the front, closes in on the wipe, pulls back ahead of the dash, stays with the leap, backs off for the
+	-- domain, pushes in slowly while he kneels (never in and out again: will) and glides back into the player's camera.
 	local cutIn = isMe and cam and cutInWanted()
 	local domainFx -- FrozenDomain handle
 	-- the shots of the approved preview, in the domain's own frame (he faces +Z, the halo stands at -Z behind him).
 	-- Angles there are horizontal; Roblox wants vertical.
 	local O = landCF * CFrame.Angles(0, math.pi, 0)
 	local KNEEL = EV.shatter - EV.bloom
-	local C0, C1 = EV.bloom + 0.46 * KNEEL, EV.shatter - 0.5 -- the kneel from the side: a slow drift, still far (will: the close-up was too near)
-	local function domainShotId(t) return t < EV.bloom and 0 or (t >= C0 and t < C1) and 2 or 1 end
 	local function vfov(h)
 		local v = cam.ViewportSize
 		return math.deg(2 * math.atan(math.tan(math.rad(h) / 2) / math.clamp(v.X / math.max(1, v.Y), 1.2, 1.78)))
 	end
 	local function ease(x) x = math.clamp(x, 0, 1) return x * x * (3 - 2 * x) end
+	local function smoother(x) x = math.clamp(x, 0, 1) return x * x * x * (x * (6 * x - 15) + 10) end
+	local V3 = Vector3.new
+	-- every shot: time -> place, target (world), horizontal lens angle. S = ground frame of the cast, O = of the landing; +Z is in front of him
+	local function onBlade(u) -- u: 0 guard .. 1 tip
+		return blade and blade.CFrame:PointToWorldSpace(axis * half * (-0.8 + 1.75 * u)) or root.Position
+	end
+	local function shotCall(t)
+		local k = ease(t / EV.wipe)
+		return S * V3(0.6 - 0.2 * k, 1.8 + 0.6 * k, 13.5 - 1.6 * k), S * V3(0.2, 2.9, 0), 50
+	end
+	local function shotWipe(t)
+		local k = ease((t - EV.wipe) / (EV.wipeEnd - EV.wipe))
+		local x = S:PointToObjectSpace(onBlade(k)).X
+		return S * V3(x * 0.55 - 0.3, 3.6 + 0.2 * k, 9.2 + 0.4 * k), S * V3(x * 0.72 + 0.1, 3.5, 0.8), 43 - 2 * k
+	end
+	-- him and the enemy face to face, from the side
+	local function shotDuel(t)
+		local k = ease((t - EV.wipeEnd) / 0.5)
+		local z = aimZ or dashLen * 0.45
+		local wide = math.max(5.5, z / 2 + 4)
+		return S * V3(wide / math.tan(math.rad(29)) - 0.8 * k, 3.4, z / 2 + 1.5), S * V3(0, 3.1, z / 2), 66
+	end
+	-- close on the enemy while the blade goes through: a little from above and ahead, so the flat cut reads as an arc
+	local function shotPass(t)
+		local k = ease((t - EV.dash) / (EV.cut - EV.dash))
+		local z, x = aimZ or dashLen * 0.45, aimX or 0
+		return S * V3(x + 11 - 1 * k, 5.6 - 0.5 * k, z + 5.6), S * V3(x + 0.8, 3, z - 0.2 + 0.8 * k), 62
+	end
+	-- pulled back: the enemy he cut on one side, him with the blade out on the other; the ice bursts here
+	local function shotHold(t)
+		local k = ease((t - EV.cut) / (EV.leap - EV.cut))
+		local z0, z1 = aimZ or dashLen * 0.45, dashLen * 0.84
+		local wide = math.max(7, (z1 - z0) / 2 + 4)
+		return S * V3((wide / math.tan(math.rad(31))) * (1 - 0.05 * k), 4.4, (z0 + z1) / 2 + 3), S * V3(0, 3, (z0 + z1) / 2), 65
+	end
+	local function shotLeap(t)
+		local k = ease((t - EV.leap) / 0.58)
+		local c = O:PointToObjectSpace(root.Position)
+		return O * V3(8 - 2 * k, 2.4, 11 + 4 * k), O * V3(0, c.Y * 0.92 + 0.9, c.Z), 66
+	end
+	local function shotDomain(t)
+		local u = math.max(0, t - EV.bloom)
+		local k = 1 - 0.036 * (u - 0.6 * (1 - math.exp(-u / 0.6))) -- one slow push in, up to the glide back
+		return O * (V3(0, 7, 43) * k), O * V3(0, 8.4, 0), 54 -- far enough for all 12 blades inside the bars
+	end
+	-- neighbours are blended while he moves: { shot, blend from, blend to }
+	local CHAIN = {
+		{ shotWipe, EV.wipe - 0.27, EV.wipe + 0.40 }, { shotDuel, EV.wipeEnd - 0.12, EV.dash - 0.08 }, { shotPass, EV.dash - 0.10, EV.contact + 0.02 },
+		{ shotHold, EV.cut - 0.09, EV.cut + 0.27 }, { shotLeap, EV.cutLand + 0.27, EV.leap + 0.36 }, { shotDomain, EV.star - 0.10, EV.bloom + 0.26 },
+	}
+	local SWING = 0.90 -- from the player's view round to the front
+	local fromPos, fromLook, fromFov
+	local side -- which way round, picked once: he is usually seen from exactly behind, where "the shorter way" flips every frame
+	if cutIn then
+		fromPos, fromFov = cam.CFrame.Position, cam.FieldOfView
+		fromLook = fromPos + cam.CFrame.LookVector * math.max(4, (cam.Focus.Position - fromPos).Magnitude)
+	end
 	local camRay = RaycastParams.new()
 	camRay.FilterType = Enum.RaycastFilterType.Exclude
-	local function domainShot(t)
-		local id = domainShotId(t)
-		local pos, look, h
-		if id == 0 then
-			local k = ease((t - EV.leap + 0.03) / (3.2 - EV.leap))
-			local c = O:PointToObjectSpace(root.Position)
-			pos, look, h = Vector3.new(10 - 2.5 * k, 3, 20), Vector3.new(0, c.Y * 0.8 + 1.2, c.Z), 62
-		elseif id == 1 then
-			local b = t - EV.shatter
-			local k = 1 - 0.06 * ease((t - EV.bloom - 0.3) / 2) + (b > 0 and 0.03 * (1 - 2 ^ (-20 * b)) or 0)
-			pos, look, h = Vector3.new(0, 7, 43) * k, Vector3.new(0, 8.4, 0), 54 -- far enough for all 12 blades inside the bars
-		else
-			local k = (t - C0) / (C1 - C0)
-			pos, look, h = Vector3.new(-17 + 6 * k, 5.5, 41 - k), Vector3.new(0, 8.2, -2), 54
+	local function isWall(p) -- big in two directions; a light pillar or a tree trunk is not
+		local s = p.Size
+		return s.X + s.Y + s.Z - math.max(s.X, s.Y, s.Z) - math.min(s.X, s.Y, s.Z) > 9
+	end
+	local reach = 1 -- how much of the way out the camera may go before a wall; eased, so it never snaps
+	local function cameraAt(t, dt)
+		local pos, look, h = shotCall(t)
+		for _, c in CHAIN do
+			local k = smoother((t - c[2]) / (c[3] - c[2]))
+			if k >= 1 then pos, look, h = c[1](t)
+			elseif k > 0 then
+				local p2, l2, h2 = c[1](t)
+				pos, look, h = pos:Lerp(p2, k), look:Lerp(l2, k), h + (h2 - h) * k
+			end
 		end
-		-- walls and hills: never look from inside them
-		local from, to = O:PointToWorldSpace(Vector3.new(0, 4, 0)), O:PointToWorldSpace(pos)
+		local f = vfov(h)
+		local k = smoother(t / SWING)
+		if k < 1 then -- round him on an arc, never through him
+			local a, b = S:PointToObjectSpace(fromPos), S:PointToObjectSpace(pos)
+			local a0, a1 = math.atan2(a.X, a.Z), math.atan2(b.X, b.Z)
+			local turn = (a1 - a0) % (2 * math.pi)
+			if side == nil then side = turn > math.pi end
+			if side and turn > math.pi / 2 or turn > math.pi * 1.5 then turn -= 2 * math.pi end
+			local r0, r1 = math.sqrt(a.X * a.X + a.Z * a.Z), math.sqrt(b.X * b.X + b.Z * b.Z)
+			local ang, rad = a0 + turn * k, r0 + (r1 - r0) * k
+			pos = S * V3(math.sin(ang) * rad, a.Y + (b.Y - a.Y) * k, math.cos(ang) * rad)
+			look, f = fromLook:Lerp(look, k), fromFov + (f - fromFov) * k
+		end
+		-- walls and hills: never look from inside them. Posts, trees and monsters are faded by SkillCameraGuard instead
+		local from = look -- not the body: it jumps 20 studs in the dash and would drag the lens along
 		local skip, hit = { fxFolder, char, workspace:FindFirstChild("FX"), workspace:FindFirstChild("Monsters") }, nil
-		for _ = 1, 6 do
+		for _ = 1, 10 do
 			camRay.FilterDescendantsInstances = skip
-			hit = workspace:Raycast(from, to - from, camRay)
+			hit = workspace:Raycast(from, pos - from, camRay)
 			local m = hit and hit.Instance:FindFirstAncestorOfClass("Model")
 			local person = m and m:FindFirstChildOfClass("Humanoid")
-			if not hit or not (person or not hit.Instance.CanCollide or hit.Instance.Transparency > 0.5) then break end
+			if not hit or not (person or not hit.Instance.CanCollide or hit.Instance.Transparency > 0.5 or (hit.Instance ~= workspace.Terrain and not isWall(hit.Instance))) then break end
 			table.insert(skip, person and m or hit.Instance)
 			hit = nil
 		end
-		if hit then to = hit.Position + (from - to).Unit * 0.8 end
-		return CFrame.lookAt(to, O:PointToWorldSpace(look)), vfov(h)
-	end
-	-- posts and lanterns between the camera and the ice vanish on the caster's own screen, and come back with the glide
-	local hidden = {}
-	local function clearView()
-		local ov = OverlapParams.new()
-		ov.FilterType = Enum.RaycastFilterType.Exclude
-		ov.FilterDescendantsInstances = { fxFolder, char }
-		for _, p in workspace:GetPartBoundsInBox(O * CFrame.new(-2, 12, 23), Vector3.new(42, 20, 42), ov) do -- from 2 studs up: the ground stays
-			local m = p:FindFirstAncestorOfClass("Model")
-			local person = m and m:FindFirstChildOfClass("Humanoid")
-			if not person and p.Transparency < 1 and (p.Size.Magnitude < 90 or p.Name:find("Gate")) and not hidden[p] then
-				hidden[p] = p.LocalTransparencyModifier
-				for _, d in p:GetChildren() do
-					if d:IsA("Decal") then hidden[d] = d.LocalTransparencyModifier end
-				end
-			end
-		end
-	end
-	local function hide(k)
-		for p, was in hidden do p.LocalTransparencyModifier = was + (1 - was) * k end
+		local free = hit and math.clamp((hit.Distance - 0.8) / math.max(1, (pos - from).Magnitude), 0.1, 1) or 1
+		reach += (free - reach) * (1 - math.exp(-(free < reach and 22 or 5) * dt))
+		return CFrame.lookAt(from:Lerp(pos, reach), look), f
 	end
 	if cutIn then
-		local CUT_END = EV.dash - 0.05
-		local S1, S2 = EV.wipe, EV.wipeEnd + 0.05 -- shot 1 until the wipe starts, shot 2 while it runs, then the face
-		local Z0, Z1 = EV.cut + 0.03, EV.leap - 0.04 -- the zanshin shot
-		local Z2, BACK = EV.shatter + 0.35, 1.05 -- leap, Frozen Domain, shatter; then one glide back to the player, no cut
+		local Z2, BACK = EV.shatter + 0.35, 1.05 -- after the shatter: one glide back to the player, no cut
 		local backFrom, backFov
-		local head = char:FindFirstChild("Head")
-		local camCF
 		local active = true
-		local inGame = false
-		bars(true)
-		local cleared = false
-		RunService:BindToRenderStep("IceLotusCutIn", Enum.RenderPriority.Camera.Value + 1, function()
+		-- tells SkillCameraGuard what must stay visible: studs around him, studs behind him; the enemies he cuts never fade
+		local kept = {}
+		local function clear(on, radius, depth)
+			lp:SetAttribute("SkillCam", on or nil)
+			lp:SetAttribute("SkillCamRadius", radius)
+			lp:SetAttribute("SkillCamDepth", depth)
+		end
+		local function release()
+			clear(false)
+			for _, m in kept do m:SetAttribute("SkillCamKeep", nil) end
+			table.clear(kept)
+		end
+		clear(true, 4)
+		at(EV.wipeEnd, function() clear(true, 7) end)
+		for _, when in { EV.wipeEnd - 0.15, EV.hold + 0.2, EV.dash - 0.05 } do -- they walk: look again
+			at(when, function()
+				for _, e in inPath() do
+					if not e.m:GetAttribute("SkillCamKeep") then e.m:SetAttribute("SkillCamKeep", true); table.insert(kept, e.m) end
+				end
+			end)
+		end
+		at(EV.leap - 0.05, function() clear(true, 13, 9) end)
+		at(EV.leap + 0.4, function()
+			for _, m in kept do m:SetAttribute("SkillCamKeep", nil) end
+			table.clear(kept)
+		end)
+		bars(true, 0.35)
+		cam.CameraType = Enum.CameraType.Scriptable
+		RunService:BindToRenderStep("IceLotusCutIn", Enum.RenderPriority.Camera.Value + 1, function(dt)
 			local t = os.clock() - t0
 			if t >= Z2 + BACK or not root.Parent or hum.Health <= 0 then
 				active = false
 				RunService:UnbindFromRenderStep("IceLotusCutIn")
 				cam.CameraType = Enum.CameraType.Custom
 				cam.FieldOfView = 70
-				hide(0)
+				release()
 				bars(false)
 				return
 			end
@@ -759,66 +851,11 @@ local function play(caster, origin, scale)
 				local to = CFrame.lookAt(focus - look * (goal.Position - focus).Magnitude, focus)
 				cam.CFrame = backFrom:Lerp(to, k)
 				cam.FieldOfView = backFov + (70 - backFov) * k
-				hide(1 - k)
 				return
-			end
-			if t >= CUT_END and t < Z0 then
-				-- the dash plays on the normal camera
-				if not inGame then
-					inGame = true
-					cam.CameraType = Enum.CameraType.Custom
-					cam.FieldOfView = 60
-					bars(false)
-				end
-				return
-			end
-			if inGame then
-				inGame = false
-				bars(true)
 			end
 			cam.CameraType = Enum.CameraType.Scriptable
-			local rcf = root.CFrame
-			local want, f
-			if t >= Z1 then
-				if not cleared and t >= EV.bloom - 0.05 then
-					cleared = true
-					clearView()
-					hide(1)
-				end
-				want, f = domainShot(t)
-			elseif t >= Z0 then
-				-- from ahead and to the side, low: him in front, blade held out, the cut enemies behind him
-				local u = math.clamp((t - Z0) / (Z1 - Z0), 0, 1)
-				local look = rcf.Position - rcf.LookVector * 5 + Vector3.new(0, 0.4, 0)
-				want = CFrame.lookAt(rcf:PointToWorldSpace(Vector3.new(7.5 - 0.8 * u, -0.9, -10 + 1.2 * u)), look)
-				f = 42
-			elseif t < S1 then
-				local u = t / S1
-				want = CFrame.lookAt(rcf:PointToWorldSpace(Vector3.new(3.4 - 0.6 * u, -0.7, -10 + 1.5 * u)), rcf.Position + Vector3.new(0, 0.6, 0))
-				f = 46
-			elseif t < S2 and blade then
-				local u = math.clamp((t - EV.wipe) / (EV.wipeEnd - EV.wipe), 0, 1)
-				u = u * u * (3 - 2 * u)
-				local p = blade.CFrame:PointToWorldSpace(axis * half * (-0.8 + 1.75 * u))
-				-- telephoto from the front-right: a tight close-up without the camera entering the body, hair or a big blade
-				want = CFrame.lookAt(rcf:PointToWorldSpace(Vector3.new(4.2 - 1.2 * u, 0.4, -8.5)), p)
-				f = 30
-			else
-				-- medium shot: face and the readied blade together, slightly from below
-				local hp = head and head.Position or rcf.Position + Vector3.new(0, 1.6, 0)
-				local u = math.clamp((t - S2) / (CUT_END - S2), 0, 1)
-				want = CFrame.lookAt(hp + rcf.LookVector * (8.5 - 1.2 * u) + rcf.RightVector * 2.6 - Vector3.new(0, 0.9, 0), hp - Vector3.new(0, 0.7, 0))
-				f = 34
-			end
-			-- hard cuts between shots, smooth follow inside a shot
-			local shot = t >= Z1 and 5 + domainShotId(t) or t >= Z0 and 4 or t < S1 and 1 or (t < S2 and blade) and 2 or 3
-			if camCF and camCF.shot == shot then
-				camCF.cf = shot >= 6 and want or camCF.cf:Lerp(want, 0.45)
-			else
-				camCF = { shot = shot, cf = want }
-			end
-			local hum2 = char:FindFirstChildOfClass("Humanoid")
-			cam.CFrame = camCF.cf * CFrame.new(hum2 and hum2.CameraOffset or Vector3.zero)
+			local cf, f = cameraAt(t, dt)
+			cam.CFrame = cf * CFrame.new(hum.CameraOffset)
 			cam.FieldOfView = f
 		end)
 		task.delay(Z2 + BACK + 1, function()
@@ -826,7 +863,7 @@ local function play(caster, origin, scale)
 			-- (only if our cut-in never finished: never touch another system's cutscene camera)
 			if not active then return end
 			active = false
-			hide(0)
+			release()
 			pcall(function() RunService:UnbindFromRenderStep("IceLotusCutIn") end)
 			if cam.CameraType == Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Custom end
 			bars(false)
@@ -839,6 +876,7 @@ local function play(caster, origin, scale)
 		hum.AutoRotate = false
 		local ROOT = IceLotus.ROOT
 		local function rootAt(t)
+			t = IceLotus.warp(t)
 			if BODY then return BODY.root(t) end
 			for i = 1, #ROOT - 1 do
 				local a, b = ROOT[i], ROOT[i + 1]
@@ -850,8 +888,19 @@ local function play(caster, origin, scale)
 			end
 			return ROOT[#ROOT][2], ROOT[#ROOT][3]
 		end
+		-- the dash itself: snap to the enemy, crawl past it while the blade goes through, snap to the end
+		local function pass(t)
+			local z0, z1 = math.max(0, aimZ - 2.6), math.min(dashLen * 0.8, aimZ + 1.6)
+			local T1, T2 = EV.contact - 0.12, EV.cut - 0.1
+			local side = math.clamp(aimX + 2.3, -3, 5) -- he passes on its left: the blade is in his right hand
+			local a, b = math.clamp((t - EV.dash) / (T1 - EV.dash), 0, 1), math.clamp((t - T2) / (EV.cut - T2), 0, 1)
+			if t < T1 then return z0 * (1 - (1 - a) ^ 2), side * a end
+			if t < T2 then return z0 + (z1 - z0) * (t - T1) / (T2 - T1), side end
+			return z1 + (BODY and BODY.root(2.02) * scale - z1 or 0) * (1 - (1 - b) ^ 2), side * (1 - b)
+		end
 		local moving = false
-		moveConn = RunService.PreSimulation:Connect(function()
+		moveConn = RunService.PreSimulation:Connect(function(dt)
+			if os.clock() - t0 < EV.dash then aim(dt) end
 			local t = os.clock() - t0
 			if not root.Parent or hum.Health <= 0 then return end
 			-- held until the ice breaks; putting the sword away or dying lets go at once
@@ -862,9 +911,11 @@ local function play(caster, origin, scale)
 			if not moving then moving = true; hum.PlatformStand = true end
 			local fw, up = rootAt(t)
 			fw *= scale
+			local left = 0
+			if BODY and t < EV.cut then fw, left = pass(math.max(t, EV.dash)) end
 			local k = math.clamp(fw / math.max(1, dashLen), 0, 1)
 			local y = g0.Y + (landG.Y - g0.Y) * k + rootH + up
-			local p = origin.Position + dir * fw
+			local p = origin.Position + dir * fw - flat.RightVector * left
 			root.CFrame = CFrame.lookAt(Vector3.new(p.X, y, p.Z), Vector3.new(p.X, y, p.Z) + dir)
 			root.AssemblyLinearVelocity = Vector3.zero
 			root.AssemblyAngularVelocity = Vector3.zero
@@ -975,7 +1026,7 @@ local function play(caster, origin, scale)
 		trail.LightEmission, trail.LightInfluence, trail.Brightness, trail.Lifetime, trail.MinLength = 0.6, 0, 1, 0.16, 0.05
 		trail.FaceCamera, trail.Enabled = false, false
 		trail.Parent = blade
-		for _, w in { { EV.dash + 0.03, 2.4 }, { EV.leap + 0.05, EV.bloom }, { EV.flick - 0.36, EV.flick + 0.26 } } do
+		for _, w in { { EV.dash + 0.03, EV.cut + 0.3 }, { EV.leap + 0.05, EV.bloom }, { EV.flick - 0.36, EV.flick + 0.26 } } do
 			at(w[1], function() trail.Enabled = true end)
 			at(w[2], function() trail.Enabled = false end)
 		end
@@ -990,7 +1041,7 @@ local function play(caster, origin, scale)
 	-- ===== dash
 	at(EV.dash, function()
 		sfx("dash", root)
-		if isMe then fov(82, 0.12, Enum.EasingStyle.Quad) end
+		if isMe and not cutIn then fov(82, 0.12, Enum.EasingStyle.Quad) end
 		afterimage(char, 0.5, tier)
 		task.delay(0.045, function() afterimage(char, 0.45, tier) end)
 		if tier >= 2 then task.delay(0.09, function() afterimage(char, 0.4, tier) end) end
@@ -1015,12 +1066,44 @@ local function play(caster, origin, scale)
 		end
 	end)
 
-	-- ===== cut: impact frame + hit-stop + the slash held in the air
-	at(EV.cut, function()
-		sfx("cut", root); sfx("cut2", root)
-		task.delay(0.05, function() sfx("cutHit", root) end)
-		SwordCombo.HitStop(char, 0.1)
+	-- ===== contact: the blade goes through them in slow motion
+	local cutOnes = {}
+	at(EV.contact, function()
+		sfx("cut", root)
+		cutOnes = inPath()
+		if isMe then shake(0.35, 0.16) end
 		if near then impactFrame(false) end
+		for i, e in cutOnes do
+			if i > 5 then break end
+			local c, size = e.m:GetBoundingBox()
+			local mid = c.Position
+			local w = math.clamp(math.max(size.X, size.Z) * 0.75, 3.5, 9)
+			local along = (dir + flat.RightVector * 0.55 + Vector3.new(0, 0.16, 0)).Unit
+			-- the cut line stays on the body until the ice bursts out of it
+			needle(mid - along * w, mid + along * w, 0.5, C.white, EV.cutLand - EV.contact + 0.05, 2.4)
+			needle(mid - along * w * 1.2, mid + along * w * 1.2, 1.7, C.ice, EV.cutLand - EV.contact + 0.05, 1.1)
+			flatMesh("IceSlash", CFrame.lookAt(mid, mid + dir) * CFrame.Angles(0, 0, math.rad(9)), Vector3.new(3, 0.05, 3), Vector3.new(w * 2.1, 0.05, w * 2.1), 0.5, tex("slash"), C.white, 0)
+			local holder = anchorPart("Contact", CFrame.new(mid))
+			holder.Parent = model
+			burst(holder, { Texture = tex("sparkle", tex("flare")), Speed = NR(0), Lifetime = NR(0.3), Size = NSK({ { 0, 1 }, { 0.3, 3.6 }, { 1, 0 } }),
+				Transparency = NSK({ { 0, 0.05 }, { 1, 0.5 } }), Color = CS(C.pale), Brightness = 2.2, Rotation = NR(0, 45) }, 1)
+			burst(holder, { Texture = tex("streak", "rbxasset://textures/particles/sparkles_main.dds"), Speed = NR(18, 42), SpreadAngle = Vector2.new(75, 75),
+				EmissionDirection = Enum.NormalId.Front, Lifetime = NR(0.25, 0.55), Drag = 4, Size = NSK({ { 0, 0.45 }, { 1, 0 } }), Squash = NSK({ { 0, 2.5 }, { 1, 1 } }),
+				Orientation = Enum.ParticleOrientation.VelocityParallel, Transparency = NSK({ { 0, 0 }, { 1, 0.6 } }), Color = CS(C.white, C.ice), Brightness = 2.5 }, 8 * tier)
+			if tier >= 2 then
+				local hl = Instance.new("Highlight")
+				hl.FillColor, hl.OutlineColor, hl.DepthMode = C.pale, C.white, Enum.HighlightDepthMode.Occluded
+				hl.FillTransparency, hl.OutlineTransparency = 0.35, 0
+				hl.Adornee, hl.Parent = e.m, model
+				tw(hl, 0.35, { FillTransparency = 0.8, OutlineTransparency = 0.2 })
+				at(EV.cutLand, function() tw(hl, 0.25, { FillTransparency = 1, OutlineTransparency = 1 }); Debris:AddItem(hl, 0.3) end)
+			end
+		end
+	end)
+
+	-- ===== cut: he is past them, the slash hangs in the air along the whole path
+	at(EV.cut, function()
+		sfx("cut2", root)
 		if isMe then shake(0.5, 0.18) end
 		local mid = origin.Position + dir * (dashLen * 0.5)
 		local y = root.Position.Y
@@ -1035,8 +1118,29 @@ local function play(caster, origin, scale)
 
 	-- ===== cutLand: the delayed cut explodes along the path
 	at(EV.cutLand, function()
-		sfx("crackle", root)
-		if isMe then shake(0.8, 0.25) end
+		sfx("crackle", root); sfx("cutHit", root)
+		if isMe then shake(1, 0.3) end
+		-- ice breaks out of everyone he cut
+		for i, e in cutOnes do
+			if i > 5 then break end
+			local mid = e.m.Parent and e.m:GetBoundingBox().Position or S * e.p
+			local g = groundAt(mid, char)
+			local n = tier >= 3 and 7 or (tier == 2 and 5 or 3)
+			for k = 1, n do
+				local yaw = (k / n) * math.pi * 2 + math.random() * 0.5
+				local out = CFrame.new(g) * CFrame.Angles(0, yaw, 0)
+				local c = crystal(model, out * CFrame.new(0, -0.3, -0.7) * CFrame.Angles(math.rad(-math.random(18, 48)), 0, 0), math.random(48, 80) / 10, math.random(7, 11) / 10, k * 0.012, 0.1, tier)
+				if c then at(EV.bloom + 0.05, function() shatter(c, tier, g) end) end
+			end
+			ring(g + Vector3.new(0, 0.25, 0), 3, 17, 0.4, C.white, 8)
+			local holder = anchorPart("IceBurst", CFrame.new(mid))
+			holder.Parent = model
+			burst(holder, { Texture = tex("sparkle", tex("flare")), Speed = NR(0), Lifetime = NR(0.35), Size = NSK({ { 0, 2 }, { 0.25, 9 }, { 1, 0 } }),
+				Transparency = NSK({ { 0, 0.1 }, { 1, 0.6 } }), Color = CS(C.pale), Brightness = 2, Rotation = NR(0, 45) }, 1)
+			burst(holder, { Texture = tex("snow"), Shape = Enum.ParticleEmitterShape.Sphere, Speed = NR(14, 34), SpreadAngle = Vector2.new(180, 180), Lifetime = NR(0.5, 1),
+				Acceleration = Vector3.new(0, -28, 0), Drag = 2, Size = NSK({ { 0, 0.7 }, { 1, 0 } }), Transparency = NSK({ { 0, 0 }, { 1, 1 } }),
+				Color = CS(C.white, C.ice), Brightness = 1.6, Rotation = NR(0, 360), RotSpeed = NR(-200, 200) }, 9 * tier)
+		end
 		local n = tier >= 3 and 6 or (tier == 2 and 4 or 2)
 		for i = 1, n do
 			local d = dashLen * (i - 0.5) / n
