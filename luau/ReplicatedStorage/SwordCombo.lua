@@ -469,6 +469,28 @@ local function poseAt(clip, j, t)
 	return CFrame.new(x, y, z) * CFrame.Angles(math.rad(rx), math.rad(ry), math.rad(rz))
 end
 
+-- Baked clips (clip.bake = a module like ReplicatedStorage.IceLotusAnim): smooth curves and overlap are already in the data,
+-- so no per-joint lag here. They also turn the sword inside the fist (channel GRIP), which key clips can't.
+local function bakedAt(clip, name, t)
+	return CFrame.new(clip.bake.joint(name, t))
+end
+local function gripOf(char)
+	local hand = char:FindFirstChild("RightHand")
+	local weld, att = hand and hand:FindFirstChild("RightGrip"), hand and hand:FindFirstChild("RightGripAttachment")
+	if weld and att and weld:IsA("JointInstance") then return weld, att.CFrame end
+	return nil
+end
+
+-- turn of the sword hand relative to the root (R15 rig attachments are unrotated, so the joint turns just multiply)
+local ARM_CHAIN = { "LT", "UT", "RUA", "RLA", "RH" }
+local function handTurn(poses)
+	local r = CFrame.identity
+	for _, j in ARM_CHAIN do
+		if poses[j] then r *= poses[j].Rotation end
+	end
+	return r
+end
+
 local active = {} -- [character] = player state
 
 -- lower body: these follow the clip only while standing; while walking the legs keep the Animator's walk cycle
@@ -516,7 +538,18 @@ function SwordCombo.Play(char, index, hooks, styleName)
 	local st = { t = 0, freeze = 0, done = false, legW = prev and prev.legW or ((planted or not isWalking(root)) and 1 or 0) }
 	-- chained hit: blend straight from the previous follow-through into this wind-up instead of passing through the ready
 	-- pose, so the four cuts read as one flowing sword form
-	local fadeInTime = prev and math.max(FADE_IN, clip.keys[2][1] * 0.85) or FADE_IN
+	local bake = clip.bake
+	-- a baked clip ends in WeaponLife's idle carry; it holds that pose while the fade runs, right after the clip itself
+	local fadeOutTime = bake and 0.25 or FADE_OUT
+	local endAt = clip.dur + (bake and fadeOutTime or 0)
+	local fadeInTime = bake and 0.2 or prev and math.max(FADE_IN, clip.keys[2][1] * 0.85) or FADE_IN
+	-- WeaponLife owns RightGrip.C0 (carry stance, sway), so the clip turns the sword through C1 and puts C1 back at the end
+	local grip, gripBase, gripFrom, gripC1
+	if bake and bake.has("GRIP") then
+		grip, gripBase = gripOf(char)
+		if grip then gripFrom, gripC1 = grip.C0, grip.C1 end
+	end
+	local behind = 0 -- seconds lost to hit-stop, paid back afterwards (baked clips stay in sync with root motion and VFX)
 	active[char] = st
 	char:SetAttribute("SwordAttacking", true)
 	local fired, trailOn, lunged = {}, false, false
@@ -525,6 +558,7 @@ function SwordCombo.Play(char, index, hooks, styleName)
 		if st.done then return end
 		st.done = true
 		if conn then conn:Disconnect() end
+		if grip and grip.Parent then grip.C1 = gripC1 end
 		if active[char] == st then active[char] = nil end
 		if not chained then char:SetAttribute("SwordAttacking", false) end
 		if trailOn and hooks.onTrail then hooks.onTrail(false) end
@@ -538,7 +572,12 @@ function SwordCombo.Play(char, index, hooks, styleName)
 		dt = realDt * (workspace:GetAttribute("SwordComboTimeScale") or 1)
 		if st.freeze > 0 then
 			st.freeze -= dt
+			if bake then behind += dt * 0.94 end
 			dt *= 0.06 -- hit-stop: nearly frozen, not dead still
+		elseif behind > 0 then
+			local extra = math.min(behind, dt * 0.35)
+			behind -= extra
+			dt += extra
 		end
 		st.t += dt
 		local t = st.t
@@ -562,24 +601,43 @@ function SwordCombo.Play(char, index, hooks, styleName)
 		local legW = smooth(st.legW)
 		local walkW = 1 - legW
 		local fadeIn = smooth(t / fadeInTime)
-		local fadeOut = smooth((clip.dur - t) / FADE_OUT)
+		local fadeOut = smooth((endAt - t) / fadeOutTime)
+		-- WeaponLife needs ~0.4 s to bring its carry stance back: let it start under the clip, so the fade lands in it
+		if bake and t > clip.dur - 0.5 and char:GetAttribute("SwordAttacking") then
+			char:SetAttribute("SwordAttacking", false)
+		end
 		-- while walking the hips can't twist (it would twist the legs), so the twist goes into the waist instead
 		local twist = CFrame.identity
 		if walkW > 0.001 then
 			local rx, ry = poseAt(clip, "LT", math.max(0, t - (LAG.LT or 0))):ToEulerAnglesYXZ()
 			twist = CFrame.Angles(rx * 0.5 * walkW, math.clamp(ry * 0.85, -1.2, 1.2) * walkW, 0)
 		end
+		local clipPose, animPose, outPose = {}, {}, {} -- only filled for baked clips that turn the sword
 		for short, m in pairs(joints) do
 			local lag = LAG[short] or 0.03
-			local pose = poseAt(clip, short, math.max(0, t - lag))
+			local pose = bake and bakedAt(clip, short, t) or poseAt(clip, short, math.max(0, t - lag))
 			local anim = m.Transform -- what the Animator wrote this frame (walk/idle/hold)
+			if grip then clipPose[short], animPose[short] = pose, anim end
 			if short == "UT" then pose = twist * pose end
 			if LOWER[short] and legW < 0.999 then pose = anim:Lerp(pose, legW) end
 			if fadeIn < 0.999 then pose = from[short]:Lerp(pose, fadeIn) end
 			if fadeOut < 0.999 then pose = anim:Lerp(pose, fadeOut) end
+			if grip then outPose[short] = pose end
 			m.Transform = pose
 		end
-		if t >= clip.dur then st.stop() end
+		if grip and grip.Parent then
+			local c0 = bakedAt(clip, "GRIP", t) * gripBase.Rotation
+			if fadeIn < 0.999 or fadeOut < 0.999 then
+				-- crossfade the direction of the SWORD, not arm and fist separately (halfway those two don't add up)
+				local sword = handTurn(clipPose) * c0
+				if fadeIn < 0.999 then sword = (handTurn(from) * gripFrom.Rotation):Lerp(sword, fadeIn) end
+				if fadeOut < 0.999 then sword = (handTurn(animPose) * grip.C0.Rotation):Lerp(sword, fadeOut) end
+				c0 = handTurn(outPose):Inverse() * sword
+			end
+			c0 = CFrame.new(gripBase.Position) * c0.Rotation
+			grip.C1 = gripC1 * c0:Inverse() * grip.C0 -- hand * C0 * C1^-1 = hand * c0 * (tool's own C1)^-1
+		end
+		if t >= endAt then st.stop() end
 	end)
 	return st
 end

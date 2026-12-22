@@ -1,0 +1,30 @@
+{
+	"name": "qi-ice-skill-only",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"$className": "ReplicatedStorage",
+			"$ignoreUnknownInstances": true,
+			"IceLotusAnim": {
+				"$path": "luau/ReplicatedStorage/IceLotusAnim.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"SwordCombo": {
+				"$path": "luau/ReplicatedStorage/SwordCombo.lua",
+				"$ignoreUnknownInstances": true
+			}
+		},
+		"StarterPlayer": {
+			"$className": "StarterPlayer",
+			"$ignoreUnknownInstances": true,
+			"StarterPlayerScripts": {
+				"$className": "StarterPlayerScripts",
+				"$ignoreUnknownInstances": true,
+				"IceLotusClient": {
+					"$path": "luau/StarterPlayerScripts/IceLotusClient.client.lua",
+					"$ignoreUnknownInstances": true
+				}
+			}
+		}
+	}
+}

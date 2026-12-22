@@ -60,7 +60,7 @@ def solve(c, prev=None, fixed=None):
     W["UT"] = (RC, PC)
     RH = T @ ypr(*c["headR"]); W["H"] = (RH, PC + RC @ V((0, 0, NECK)))
     # sword frame: local z = blade, local x = edge
-    S = c["swordQ"].to_matrix(); S = T @ S
+    S = c["swordQ"].to_matrix() @ rz(c.get("roll", 0)); S = T @ S  # roll = sword spun about its own blade
     blade = S.col[2].copy()
     grip = T @ vec("grip")
     tw_prev = (prev or {}).get("tw", {})

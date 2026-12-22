@@ -2,11 +2,13 @@
 # Each key only lists what it changes; a channel is interpolated between the keys that name it.
 #  hip pos, hipR/chestR (yaw+ left, pitch- lean forward, roll+ to the right), headR = where the face points (body frame)
 #  grip = sword hand, blade = (direction, edge); lh = left hand; two = left hand on the hilt; rev = blade out of the pinky side
+#  roll = sword spun about its own blade (hidden in the spiral, so the clip ends with the same edge facing it began with)
 #  footR/footL = (x, y, z of the sole, yaw, heel lift); beats match IceLotus.EVENTS so the VFX stays in sync
 DUR = 5.4
+# first and last key = WeaponLife's idle carry (blade up), measured in the place, so the skill starts and ends in it
 KEYS = [
- (0.00, dict(turn=0, hip=(0,0,2.08), hipR=(10,-3,0), chestR=(8,-2,0), headR=(0,0,0), grip=(1.45,.55,2.55), blade=((.15,.9,-.35),(0,.35,.9)),
-    elbR=(1,-.8,-.4), elbL=(-1,-.7,-.3), lh=(-1.35,.35,2.45), lthumb=(.3,1,.1), two=0, rev=0, kneeR=0, kneeL=0,
+ (0.00, dict(turn=0, hip=(0,0,2.08), hipR=(10,-3,0), chestR=(8,-2,0), headR=(0,0,0), grip=(1.57,.75,2.86), blade=((.47,.06,.88),(-.2,-.95,.2)),
+    elbR=(1,-.8,-.4), elbL=(-1,-.7,-.3), lh=(-1.45,.55,2.7), lthumb=(.3,1,.1), two=0, rev=0, kneeR=0, kneeL=0,
     footR=(.62,-.35,0,-28,0), footL=(-.52,.4,0,8,0))),
  # A. present the blade across the body, two fingers wipe guard -> tip
  (0.28, dict(hip=(.08,-.12,1.95), grip=(1.5,1.0,3.0), blade=((-.35,.85,.45),(.2,-.4,.9)), lh=(-1.0,1.0,2.8), headR=(4,-6,0))),
@@ -30,11 +32,11 @@ KEYS = [
     footR=(.7,1.5,0,-10,0), footL=(-.85,-1.25,0,34,34))),
  (2.46, dict(hip=(.1,.36,1.34), hipR=(-22,-16,2), chestR=(-24,0,4), headR=(2,-2,-2), grip=(2.72,-.24,2.99), blade=((.94,-.32,.12),(-.32,-.94,0)), lh=(-1.88,.64,2.1), turn=0, rev=0, two=0)),
  # C. gather, spiral up with the sword trailing low; apex: sword hand high with the point down, left hand aims at the target; stab
- (2.62, dict(hip=(0,.2,1.2), hipR=(-22,-22,0), chestR=(-20,-14,0), headR=(4,6,0), grip=(2.05,-.5,2.15), blade=((.72,-.6,-.12),(-.6,-.72,0)), lh=(-1.45,.7,2.1), lthumb=(-.6,.4,.6), elbL=(-1,-.4,-.4), turn=6,
+ (2.62, dict(roll=0, hip=(0,.2,1.2), hipR=(-22,-22,0), chestR=(-20,-14,0), headR=(4,6,0), grip=(2.05,-.5,2.15), blade=((.72,-.6,-.12),(-.6,-.72,0)), lh=(-1.45,.7,2.1), lthumb=(-.6,.4,.6), elbL=(-1,-.4,-.4), turn=6,
     footR=(.6,.75,0,-18,8), footL=(-.62,-.5,0,20,25))),
  (2.78, dict(hip=(0,.1,2.15), hipR=(4,2,0), chestR=(-10,4,0), headR=(14,12,0), grip=(2.2,.15,3.4), blade=((.86,-.3,.4),(-.3,-.9,0)), lh=(-1.35,1.05,3.8), lthumb=(-.2,.5,1), turn=95, elbR=(.8,-.6,-.4), rev=0,
     footR=(.5,.2,.05,-10,50), footL=(-.45,-.35,.1,10,60))),
- (2.94, dict(hip=(0,.03,2.2), hipR=(4,6,0), chestR=(-6,8,0), headR=(8,-4,0), grip=(1.95,.6,4.85), blade=((.55,.8,.2),(.3,-.2,.9)), lh=(-1.0,1.4,4.2), lthumb=(.2,.2,1), turn=250, rev=.5,
+ (2.94, dict(roll=180, hip=(0,.03,2.2), hipR=(4,6,0), chestR=(-6,8,0), headR=(8,-4,0), grip=(1.95,.6,4.85), blade=((.55,.8,.2),(.3,-.2,.9)), lh=(-1.0,1.4,4.2), lthumb=(.2,.2,1), turn=250, rev=.5,
     footR=(.5,.6,1.0,0,40), footL=(-.45,-.8,.75,0,75))),
  (3.12, dict(hip=(0,0,2.2), hipR=(-8,8,0), chestR=(-14,12,0), headR=(6,-20,0), grip=(1.4,.45,5.15), blade=((-.12,.5,-.86),(1,0,-.1)), turn=352, rev=1, elbR=(1,-.5,.1), elbL=(-1,-.3,-.5), lh=(-.85,1.55,3.8),
     footR=(.5,.55,1.3,0,30), footL=(-.45,-1.35,1.1,0,85))),
@@ -55,9 +57,9 @@ KEYS = [
  (4.75, dict(grip=(1.1,1.65,3.45), blade=((.05,.98,.12),(.4,-.1,.9)))),
  (4.86, dict(hip=(.05,.12,1.86), hipR=(-10,-6,0), chestR=(-14,-4,0), headR=(-6,-4,0), grip=(1.95,.85,2.8), blade=((.74,.58,-.32),(.4,-.1,.9)), lh=(-1.45,.5,2.7), lthumb=(-.2,1,.2), elbR=(1,-.6,-.4), elbL=(-1,-.6,-.4))),
  (4.98, dict(hip=(.05,.08,1.92), hipR=(-16,-4,0), chestR=(-18,-2,0), headR=(-8,-3,0), grip=(1.98,.25,2.55), blade=((.72,.42,-.4),(.4,-.1,.9)), lh=(-1.5,.4,2.65), footR=(.62,.35,.18,-14,12), footL=(-.56,-.7,0,18,14))),
- (5.12, dict(hip=(.02,.02,2.02), hipR=(-2,-3,0), chestR=(-4,-2,0), headR=(-2,-1,0), grip=(1.7,.4,2.5), blade=((.4,.75,-.4),(.2,.3,.9)), footR=(.62,-.25,0,-26,0), footL=(-.52,.3,.05,8,0))),
- (5.40, dict(turn=360, hip=(0,0,2.08), hipR=(10,-3,0), chestR=(8,-2,0), headR=(0,0,0), grip=(1.45,.55,2.55), blade=((.15,.9,-.35),(0,.35,.9)),
-    elbR=(1,-.8,-.4), elbL=(-1,-.7,-.3), lh=(-1.35,.35,2.45), lthumb=(.3,1,.1), two=0, rev=0, footR=(.62,-.35,0,-28,0), footL=(-.52,.4,0,8,0))),
+ (5.12, dict(hip=(.02,.02,2.02), hipR=(-2,-3,0), chestR=(-4,-2,0), headR=(-2,-1,0), grip=(1.8,.5,2.65), blade=((.72,.6,.1),(.4,-.1,.9)), footR=(.62,-.25,0,-26,0), footL=(-.52,.3,.05,8,0))),
+ (5.40, dict(turn=360, hip=(0,0,2.08), hipR=(10,-3,0), chestR=(8,-2,0), headR=(0,0,0), grip=(1.57,.75,2.86), blade=((.47,.06,.88),(-.2,-.95,.2)),
+    elbR=(1,-.8,-.4), elbL=(-1,-.7,-.3), lh=(-1.45,.55,2.7), lthumb=(.3,1,.1), two=0, rev=0, footR=(.62,-.35,0,-28,0), footL=(-.52,.4,0,8,0))),
 ]
 # root motion (t, forward, up)
 ROOT = [(0,0,0),(1.86,0,0),(1.93,4,0),(2.02,20,0),(2.12,21,0),(2.6,21.2,0),(2.68,21.3,1.2),(2.84,22.2,6.4),(3.05,23.2,9.9),(3.2,23.6,10.5),(3.3,23.7,9.6),(3.42,24,0),(5.4,24,0)]

@@ -27,6 +27,9 @@ local SwordFX = require(RS:WaitForChild("SwordFX"))
 local R = RS:WaitForChild("QiRemotes")
 local Remote = R:WaitForChild("IceLotus")
 local ASSETS = RS:WaitForChild("IceLotusAssets", 10) -- MeshPart templates (meshes can't be set from a script)
+local BODY = RS:WaitForChild("IceLotusAnim", 10) -- baked v3 motion; without it the old key poses in IceLotus.CLIP play
+BODY = BODY and require(BODY)
+IceLotus.CLIP.bake = BODY
 SwordCombo.SKILLS.IceLotus = IceLotus.CLIP
 local EV = IceLotus.EVENTS
 
@@ -615,6 +618,7 @@ local function play(caster, origin, scale)
 		hum.AutoRotate = false
 		local ROOT = IceLotus.ROOT
 		local function rootAt(t)
+			if BODY then return BODY.root(t) end
 			for i = 1, #ROOT - 1 do
 				local a, b = ROOT[i], ROOT[i + 1]
 				if t >= a[1] and t <= b[1] then

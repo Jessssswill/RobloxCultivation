@@ -75,6 +75,11 @@ end
 return M
 '''
 open(OUT, "w", encoding="utf8", newline="\n").write(src); print("EXPORT", len(src), "bytes", len(F), "frames")
-print("GRIP at start (deg from tool grip)", round(__import__("math").degrees(2 * __import__("math").acos(min(1, abs(tr["GRIP"][0][3]))))))
+# WeaponLife's idle turn of the sword in the fist (Euler XYZ 128,-1,38, measured in play): start and end should sit close to it
+from mathutils import Quaternion as Q
+import math
+idle = (M.Rotation(math.radians(128), 3, "X") @ M.Rotation(math.radians(-1), 3, "Y") @ M.Rotation(math.radians(38), 3, "Z")).to_quaternion()
+for n in (0, -1):
+    g = tr["GRIP"][n]; print("GRIP vs idle, frame", n, round(math.degrees(2 * math.acos(min(1, abs(Q((g[3], *g[:3])).dot(idle)))))), "deg")
 if "--" in sys.argv:
     json.dump(dict(j=[[t, {k: v for k, v in c.items()}] for t, c in B], root=[[t, *anim.root(t)] for t, _ in B]), open(sys.argv[sys.argv.index("--") + 1], "w"))
