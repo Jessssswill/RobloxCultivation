@@ -7,6 +7,21 @@ Keputusan will 23 Des: desain pedang es, aura, dan kamera skill V dianggap aman 
 - Basic attack, kena musuh, langkah kaki, dan aura: nggak ketemu script yang muterin suara. Ini lubang terbesar, karena paling sering kedengeran.
 - Auman naga di `CombatCore.lua` (`ROAR_ID`) ditulis "the Skyrim mp3". Itu suara dari game lain, melanggar aturan "tanpa aset rip". Perlu diganti sebelum rilis. Di luar kerjaan pedang es, tunggu keputusan will.
 
+## Pilihan basic attack + kena musuh (23 Des, TUNGGU will pilih)
+Cara dengerin: Play di Studio, panel ada di kanan layar. Klik A/B/C = bunyi sendiri sesuai waktu combo asli, dan pilihan biru langsung kepakai pas nebas pakai Sky Sword.
+
+| | A | B | C |
+|---|---|---|---|
+| Ayunan | Angin tipis | Bilah baja | Tebal berdesing (tajam + badan rendah) |
+| Kena musuh | Hantaman + sayatan | Es pecah | Bacokan berat |
+
+- Tiap pilihan punya versi pukulan biasa, tusukan akhir combo, dan (khusus ayunan) putaran. File dan pitch diacak biar nggak kedengeran diulang.
+- 39 file, semuanya akun ProSoundEffects (7462895450). Nggak ada yang di-upload.
+- Script: `ReplicatedStorage.SwordSfx` (isi pilihan) + `StarterPlayerScripts.SwordSfxPicker` (panel sementara, cuma di Studio dan cuma buat akun pemilik place). Script combat BELUM diubah, panelnya cuma nempel ke `SwordFX.Spawn` pas Play. Jadi di game asli basic attack masih bisu.
+- Dites di Play 23 Des ke musuh boneka: suara kena paling keras 10-40 ms sesudah kontak, puncak ayunan di sekitar momen kena, tombol jalan. Belum dites: monster asli, dua pemain, HP.
+- Habis will pilih: hapus pilihan yang kalah + panelnya, panggil `SwordSfx.Swing` / `SwordSfx.Hit` dari `SwordComboClient` dan `SwordComboRemote`.
+- Cara ngukur suara tanpa denger: `AudioPlayer` -> `Wire` -> `AudioAnalyzer` jalan di mode Edit tanpa bunyi. Nyari yang resmi: `AssetService:SearchAudioAsync`, saring `Artist` = "Pro Sound Effects".
+
 ## Pendapat will sebelumnya
 - SFX foley library v1: "jelek, murahan". Maunya suara tebasan pedang asli.
 - Upload audio belum diizinin. Tiap upload minta OK dulu.

@@ -47,6 +47,10 @@
 				"$path": "luau/ReplicatedStorage/SwordFX.lua",
 				"$ignoreUnknownInstances": true
 			},
+			"SwordSfx": {
+				"$path": "luau/ReplicatedStorage/SwordSfx.lua",
+				"$ignoreUnknownInstances": true
+			},
 			"SwordComboClient": {
 				"$path": "luau/ReplicatedStorage/SwordComboClient.lua",
 				"$ignoreUnknownInstances": true
@@ -219,6 +223,10 @@
 				},
 				"MountCamFX": {
 					"$path": "luau/StarterPlayerScripts/MountCamFX.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"SwordSfxPicker": {
+					"$path": "luau/StarterPlayerScripts/SwordSfxPicker.client.lua",
 					"$ignoreUnknownInstances": true
 				},
 				"SwordComboRemote": {
