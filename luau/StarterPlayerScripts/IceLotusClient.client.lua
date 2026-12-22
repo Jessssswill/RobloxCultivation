@@ -777,13 +777,14 @@ local function play(caster, origin, scale)
 		end
 		-- walls and hills: never look from inside them. Posts, trees and monsters are faded by SkillCameraGuard instead
 		local from = look -- not the body: it jumps 20 studs in the dash and would drag the lens along
+		local wide = t > EV.leap -- the domain needs the full distance: buildings in the way fade too, only the ground stops the lens
 		local skip, hit = { fxFolder, char, workspace:FindFirstChild("FX"), workspace:FindFirstChild("Monsters") }, nil
 		for _ = 1, 10 do
 			camRay.FilterDescendantsInstances = skip
 			hit = workspace:Raycast(from, pos - from, camRay)
 			local m = hit and hit.Instance:FindFirstAncestorOfClass("Model")
 			local person = m and m:FindFirstChildOfClass("Humanoid")
-			if not hit or not (person or not hit.Instance.CanCollide or hit.Instance.Transparency > 0.5 or (hit.Instance ~= workspace.Terrain and not isWall(hit.Instance))) then break end
+			if not hit or not (person or not hit.Instance.CanCollide or hit.Instance.Transparency > 0.5 or (hit.Instance ~= workspace.Terrain and (wide or not isWall(hit.Instance)))) then break end
 			table.insert(skip, person and m or hit.Instance)
 			hit = nil
 		end

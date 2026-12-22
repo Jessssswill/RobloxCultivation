@@ -34,6 +34,12 @@
 				},
 				"SkillCameraGuard": {
 					"$path": "out/client/skillCameraGuard.client.luau"
+				},
+				"SwordAuraPlayer": {
+					"$path": "out/client/swordAuraPlayer.client.luau"
+				},
+				"swordAura": {
+					"$path": "out/client/swordAura"
 				}
 			}
 		},
