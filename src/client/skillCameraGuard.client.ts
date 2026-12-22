@@ -3,6 +3,7 @@
 // Works by itself whenever a script films the local character (CameraType Scriptable). A skill can say more with attributes on the
 // LocalPlayer: SkillCam = true (keep it on, also while gliding back on the normal camera), SkillCamRadius = how much around the
 // caster must stay visible in studs (default 4), SkillCamDepth = how far behind the caster it must be clear too (default 0).
+// SkillCamSolo = true: only the caster is in the picture (close-up of the sword), all monsters and people are gone for a moment.
 // SkillCamKeep = true on a monster: part of the shot (being cut right now), only fades when the lens is about to enter it.
 // Most of the map's plants have CanQuery off, so rays and normal overlap queries never see them.
 
@@ -14,6 +15,7 @@ const lp = Players.LocalPlayer;
 const SCAN = new Vector3(150, 80, 150);
 const FADE_IN = 14; // per second
 const FADE_OUT = 3.5;
+const FADE_OUT_PERSON = 7;
 const PERSON = 2.4; // people and monsters only go when they cover the caster himself, not when they stand beside the ice
 
 type Fadeable = BasePart | Decal;
@@ -192,8 +194,10 @@ RunService.BindToRenderStep("SkillCameraGuard", Enum.RenderPriority.Camera.Value
 			const v = cam.ViewportSize;
 			const t = math.tan(math.rad(cam.FieldOfView) / 2);
 			const spread = t * math.sqrt(1 + (v.X / math.max(1, v.Y)) ** 2);
+			const solo = lp.GetAttribute("SkillCamSolo") === true;
 			for (const [key, u] of units) {
-				u.want = false;
+				u.want = solo && u.person;
+				if (u.want) continue;
 				const keep = u.person && key.GetAttribute("SkillCamKeep") === true;
 				for (const p of u.parts) {
 					if (blocks(p, u.person, from, dir, keep ? math.min(reach, 5) : u.person ? reach : reach + depth, u.person ? PERSON : radius, spread)) {
@@ -214,7 +218,7 @@ RunService.BindToRenderStep("SkillCameraGuard", Enum.RenderPriority.Camera.Value
 	for (const [key, u] of units) {
 		const goal = on && u.want ? 1 : 0;
 		if (u.k !== goal) {
-			u.k = goal > u.k ? math.min(1, u.k + FADE_IN * dt) : math.max(0, u.k - FADE_OUT * dt);
+			u.k = goal > u.k ? math.min(1, u.k + FADE_IN * dt) : math.max(0, u.k - (u.person ? FADE_OUT_PERSON : FADE_OUT) * dt);
 			setFade(u, u.k);
 		}
 		if (u.k > 0) busy = true;

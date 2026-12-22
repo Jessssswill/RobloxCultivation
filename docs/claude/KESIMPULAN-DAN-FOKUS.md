@@ -50,6 +50,9 @@ Cerita, cutscene (PR #4), ult Ink Brush, aura pedang, pedang lain, skill baru, b
 1. **Pandangan harus bersih.** Monster, pohon, daun, semak, tiang, dan rumput nggak boleh nutupin adegan. `SkillCameraGuard` (`src/client/skillCameraGuard.client.ts`) ngurus ini otomatis buat kamera `Scriptable` yang nyorot pemain: yang ngalangin dibikin transparan di layar pemain itu aja, lensa diangkat ke atas rumput, dan nyala terus sampai pandangan bersih habis skill.
 2. **Momen kena harus kelihatan.** Bilah dan musuh yang ditebas ada di satu frame: sebelum kena, pas bilah lewat, dan sesudahnya. Jangan cuma nyorot muka atau punggung pemain.
 3. **Pengaturan per skill** lewat atribut di `LocalPlayer`: `SkillCam`, `SkillCamRadius` (seberapa lebar area sekitar pemain yang harus bersih), `SkillCamDepth` (sampai seberapa jauh di belakang pemain). Musuh yang lagi ditebas dikasih `SkillCamKeep = true` biar nggak ikut transparan. Semuanya dibersihin pas skill selesai.
+   Buat close-up pedang: `SkillCamSolo = true` (semua monster dan orang hilang sebentar).
+   **Jaraknya cukup jauh.** Patokan will: gerakan kamera `SkillV_Pedang_Aura_v3.mp4`, tapi di momen tebasan mundur sampai pemain, bilah, dan semua musuh masuk frame utuh. Kira-kira 17-22 stud, dari atas sedikit (y 7-10) biar rumput nggak nutupin kaki.
+   **Panggungnya bersih.** Musuh jangan numpuk di badan pemain pas disorot. Di skill V musuh biasa digeser ke depan dulu, dan rumput di bawah skill membeku (material terrain diganti di layar pemain aja, terus dibalikin).
 4. **Dites di hutan sambil dikerubungin monster** sebelum dibilang jadi, bukan cuma di lapangan kosong.
 5. Hampir semua tanaman di map `CanQuery = false`, jadi raycast biasa nggak ngelihat mereka. Jangan ngandelin raycast buat ngecek kamera ketutupan.
 

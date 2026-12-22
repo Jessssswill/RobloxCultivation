@@ -1,5 +1,5 @@
 // Aura pedang es (Tool dengan attribute Element = "Ice") buat semua karakter di layar pemain ini.
-// Reaksinya: diam = muter pelan, lari = ketarik ke belakang, nebas = muter cepat + nyembur salju, skill V = kesedot ke bilah, kebuka lagi habis kibasan.
+// Reaksinya: diam = muter pelan, jalan/lari = nyusut ke gagang, gantinya bayangan bilah, nebas = muter cepat + nyembur salju, skill V = kesedot ke bilah, kebuka lagi habis kibasan.
 // Nggak berat: jumlah helaian dan partikel ikut tier SwordFX (attribute FXQuality 1-3 di Player).
 
 import { Players, ReplicatedStorage, RunService, Workspace } from "@rbxts/services";

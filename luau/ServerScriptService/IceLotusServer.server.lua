@@ -101,6 +101,51 @@ local function hitList(plr, list, base, kb)
 	for _, m in list do Core.dealDamage(plr, m, base * DMG_MULT, "sword", kb or 0) end
 end
 
+-- The wipe breathes frost over everyone in front: normal enemies slide back into a loose group ahead of him and stand still
+-- until the cut has landed. Without it they pile up on his body and neither he nor the cut can be seen (will: the enemy has
+-- to be visible while it is slashed). Slots: x = to his left, z = ahead; he passes on the +x side, the blade reaches to -x.
+local SLOTS = { { 0, 9 }, { -3.8, 10.5 }, { -1.4, 13.8 }, { -5, 14.6 }, { -3, 17.4 } }
+local SLIDE = 0.45
+local wallRp = RaycastParams.new()
+wallRp.FilterType = Enum.RaycastFilterType.Exclude
+local function lineUp(char, origin, skip)
+	local S = origin * CFrame.Angles(0, math.pi, 0)
+	local list = {}
+	for _, m in Core.enemiesInRadius(origin.Position, 18) do
+		local p = S:PointToObjectSpace(m:GetPivot().Position)
+		if not m:GetAttribute("Boss") and not m:GetAttribute("Heavy") and p.Z > -3 and math.abs(p.X) < 10 then
+			table.insert(list, { m = m, p = p })
+		end
+	end
+	table.sort(list, function(a, b) return a.p.Z < b.p.Z end)
+	wallRp.FilterDescendantsInstances = skip
+	for i, slot in SLOTS do
+		local e = list[i]
+		if not e then break end
+		local m, from = e.m, e.m:GetPivot()
+		local spot = S * Vector3.new(slot[1], 0, slot[2])
+		local floor = Core.ground(spot)
+		-- no wall in between and no cliff, roof or hole at the spot; otherwise it just stays where it is
+		if not workspace:Raycast(origin.Position, spot - origin.Position, wallRp) and math.abs(floor.Y - Core.ground(origin.Position).Y) < 4 then
+			local box, size = m:GetBoundingBox()
+			local to = floor + Vector3.new(0, from.Position.Y - (box.Position.Y - size.Y / 2), 0) -- from its own feet: it may stand on another one
+			local face = CFrame.lookAt(to, Vector3.new(origin.Position.X, to.Y, origin.Position.Z))
+			stun(m, EV.bloom - EV.wipe + 0.1)
+			task.spawn(function()
+				local t0 = os.clock()
+				repeat
+					local k = math.min((os.clock() - t0) / SLIDE, 1)
+					if not m.Parent or not Core.alive(m) then return end
+					m:PivotTo(from:Lerp(face, 1 - (1 - k) ^ 3))
+					local r = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+					if r then r.AssemblyLinearVelocity = Vector3.zero end
+					game:GetService("RunService").Heartbeat:Wait()
+				until k >= 1
+			end)
+		end
+	end
+end
+
 Remote.OnServerEvent:Connect(function(plr, what, look)
 	if what ~= "cast" or typeof(look) ~= "Vector3" then return end
 	local char, root = charOf(plr)
@@ -136,6 +181,9 @@ Remote.OnServerEvent:Connect(function(plr, what, look)
 
 	local cutLen = 20 * scale
 	local land = Core.ground(origin.Position + dir * dash)
+	if dash >= 20 then
+		task.delay(EV.wipe, function() lineUp(char, origin, skip) end)
+	end
 	task.delay(EV.dash, function() -- normal enemies in the path stand still while the blade passes in slow motion
 		local mid = origin.Position + dir * (cutLen / 2)
 		for _, m in Core.enemiesInBox(CFrame.lookAt(mid, mid + dir), Vector3.new(10, 9, cutLen + 4)) do
@@ -146,7 +194,7 @@ Remote.OnServerEvent:Connect(function(plr, what, look)
 		local mid = origin.Position + dir * (cutLen / 2)
 		local list = Core.enemiesInBox(CFrame.lookAt(mid, mid + dir), Vector3.new(10, 9, cutLen + 4))
 		hitList(plr, list, HIT.cut.dmg)
-		for _, m in list do stun(m, 0.5) end
+		for _, m in list do if not m:GetAttribute("Boss") then stun(m, EV.bloom - HIT.cut.at + 0.1) else stun(m, 0.5) end end -- they stay where they were cut until the domain takes them
 	end)
 	task.delay(HIT.bloom.at, function()
 		local list = Core.enemiesInRadius(land, HIT.bloom.radius)

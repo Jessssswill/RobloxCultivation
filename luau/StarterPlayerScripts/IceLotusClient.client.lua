@@ -614,6 +614,54 @@ local function afterimage(char, life, tier)
 	Debris:AddItem(m, life + 0.1)
 end
 
+-- ---------------------------------------------------------------- frozen ground
+-- Terrain grass is ~2 studs high and hides the feet, the enemy and the kneeling caster, and nothing can fade it. So the grass
+-- under the skill freezes over (only the material, only on this client, nothing is saved) and thaws again afterwards.
+-- Every cell remembers its own material and how many casts hold it, so two casters side by side never leave ice behind.
+local frozen = {}
+local GRASS = { [Enum.Material.Grass] = true, [Enum.Material.LeafyGrass] = true }
+local function eachCell(center, radius, fn)
+	local v = Vector3.new(radius, 10, radius)
+	local region = Region3.new(center - v, center + v):ExpandToGrid(4)
+	local ok, mats, occ = pcall(workspace.Terrain.ReadVoxels, workspace.Terrain, region, 4)
+	if not ok then return end
+	local low, size, touched = region.CFrame.Position - region.Size / 2, mats.Size, false
+	for x = 1, size.X do
+		for z = 1, size.Z do
+			local wx, wz = low.X + x * 4 - 2, low.Z + z * 4 - 2
+			if (wx - center.X) ^ 2 + (wz - center.Z) ^ 2 <= radius * radius then
+				for y = 1, size.Y do
+					local m = fn(Vector3.new(wx, low.Y + y * 4 - 2, wz), mats[x][y][z])
+					if m then mats[x][y][z] = m; touched = true end
+				end
+			end
+		end
+	end
+	if touched then workspace.Terrain:WriteVoxels(region, 4, mats, occ) end
+end
+local function freezeGround(mine, center, radius)
+	eachCell(center, radius, function(key, mat)
+		if mine[key] then return end
+		local f = frozen[key]
+		if f then f.n += 1; mine[key] = true; return end
+		if not GRASS[mat] then return end
+		frozen[key] = { n = 1, mat = mat }
+		mine[key] = true
+		return Enum.Material.Glacier
+	end)
+end
+local function thawGround(mine, center, radius)
+	eachCell(center, radius, function(key)
+		if not mine[key] then return end
+		mine[key] = nil
+		local f = frozen[key]
+		f.n -= 1
+		if f.n > 0 then return end
+		frozen[key] = nil
+		return f.mat
+	end)
+end
+
 -- ---------------------------------------------------------------- the skill
 local playing = {}
 
@@ -662,13 +710,30 @@ local function play(caster, origin, scale)
 		table.sort(list, function(a, b) return a.p.Z < b.p.Z end)
 		return list
 	end
+	local groupZ -- how far the last of them stands
 	local aimZ, aimX -- where the blade meets the first of them; the middle of the dash when nobody is there
 	local function aim(dt)
-		local first = inPath()[1]
+		local all = inPath()
+		local first, last = all[1], all[#all]
+		local far = last and math.clamp(last.p.Z, 3, dashLen * 0.7) or dashLen * 0.45
 		local z = first and math.clamp(first.p.Z, 3, math.max(3, dashLen - 5)) or dashLen * 0.45
 		local x = first and math.clamp(first.p.X, -4, 4) or 0
 		local k = aimZ and 1 - math.exp(-9 * dt) or 1
+		groupZ = (groupZ or far) + (far - (groupZ or far)) * k
 		aimZ, aimX = (aimZ or z) + (z - (aimZ or z)) * k, (aimX or x) + (x - (aimX or x)) * k
+	end
+
+	if near then
+		local mine, mid = {}, g0:Lerp(landG, 0.5)
+		at(0.12, function() freezeGround(mine, g0, 6) end)
+		at(0.3, function() freezeGround(mine, g0, 10) end)
+		at(EV.wipe, function() freezeGround(mine, mid, dashLen / 2) end) -- under the enemies, before the blade gets there
+		at(EV.leap, function() freezeGround(mine, landG, 10) end)
+		at(EV.bloom, function() freezeGround(mine, landG, 17) end)
+		-- it thaws under the burst of the shatter: in normal daylight the ice would be a glaring white patch
+		at(EV.flick + 0.05, function() thawGround(mine, g0, 11) end)
+		at(EV.flick + 0.1, function() thawGround(mine, mid, dashLen / 2 + 1) end)
+		at(EV.flick + 0.15, function() thawGround(mine, landG, 18) end)
 	end
 
 	-- body motion (every client animates every caster)
@@ -694,49 +759,51 @@ local function play(caster, origin, scale)
 	local function onBlade(u) -- u: 0 guard .. 1 tip
 		return blade and blade.CFrame:PointToWorldSpace(axis * half * (-0.8 + 1.75 * u)) or root.Position
 	end
+	-- Distances: at h = 58 the picture between the bars is about half the distance high and 1.1 times the distance wide, so a
+	-- whole person with the blade out needs 16+ studs (will: far enough to see everything, the enemy while it is cut too).
+	-- All of them look down a little: from eye height the grass covers the feet and the enemy.
+	local WIDE = 1.12
 	local function shotCall(t)
 		local k = ease(t / EV.wipe)
-		return S * V3(0.6 - 0.2 * k, 1.8 + 0.6 * k, 13.5 - 1.6 * k), S * V3(0.2, 2.9, 0), 50
+		return S * V3(5 - 2 * k, 4.4, 16.5 - 2 * k), S * V3(0, 3.5, 0), 56
 	end
 	local function shotWipe(t)
 		local k = ease((t - EV.wipe) / (EV.wipeEnd - EV.wipe))
 		local x = S:PointToObjectSpace(onBlade(k)).X
-		return S * V3(x * 0.55 - 0.3, 3.6 + 0.2 * k, 9.2 + 0.4 * k), S * V3(x * 0.72 + 0.1, 3.5, 0.8), 43 - 2 * k
+		return S * V3(2.4 + x * 0.35, 4.4, 13.2 - 0.7 * k), S * V3(x * 0.5, 3.6, 0.6), 51
 	end
 	-- him and the enemy face to face, from the side
 	local function shotDuel(t)
 		local k = ease((t - EV.wipeEnd) / 0.5)
-		local z = aimZ or dashLen * 0.45
-		local wide = math.max(5.5, z / 2 + 4)
-		return S * V3(wide / math.tan(math.rad(29)) - 0.8 * k, 3.4, z / 2 + 1.5), S * V3(0, 3.1, z / 2), 66
+		local z = groupZ or dashLen * 0.45
+		return S * V3(math.max(17, (z + 12) / WIDE) - 0.8 * k, 7.5, z / 2 + 4), S * V3(0, 3, z / 2 + 0.8), 58
 	end
-	-- close on the enemy while the blade goes through: a little from above and ahead, so the flat cut reads as an arc
+	-- the blade goes through: from ahead and above, on the diagonal, so him, the blade and the enemy are all in the picture
 	local function shotPass(t)
 		local k = ease((t - EV.dash) / (EV.cut - EV.dash))
 		local z, x = aimZ or dashLen * 0.45, aimX or 0
-		return S * V3(x + 11 - 1 * k, 5.6 - 0.5 * k, z + 5.6), S * V3(x + 0.8, 3, z - 0.2 + 0.8 * k), 62
+		return S * V3(x + 14 + 3 * k, 9.2, z + 13.5 + 4.5 * k), S * V3(x, 2.7, z + 0.6 + 2 * k), 58 -- backs off as he comes at the lens
 	end
 	-- pulled back: the enemy he cut on one side, him with the blade out on the other; the ice bursts here
 	local function shotHold(t)
 		local k = ease((t - EV.cut) / (EV.leap - EV.cut))
 		local z0, z1 = aimZ or dashLen * 0.45, dashLen * 0.84
-		local wide = math.max(7, (z1 - z0) / 2 + 4)
-		return S * V3((wide / math.tan(math.rad(31))) * (1 - 0.05 * k), 4.4, (z0 + z1) / 2 + 3), S * V3(0, 3, (z0 + z1) / 2), 65
+		return S * V3(math.max(20, (z1 - z0 + 14) / WIDE) * (1 - 0.05 * k), 8.6, (z0 + z1) / 2 + 5), S * V3(0, 3.6, (z0 + z1) / 2 + 1), 60
 	end
 	local function shotLeap(t)
 		local k = ease((t - EV.leap) / 0.58)
 		local c = O:PointToObjectSpace(root.Position)
-		return O * V3(8 - 2 * k, 2.4, 11 + 4 * k), O * V3(0, c.Y * 0.92 + 0.9, c.Z), 66
+		return O * V3(11 - 3 * k, 6.5 + 1.5 * k, 19 + 5 * k), O * V3(0, c.Y * 0.7 + 0.9, c.Z), 64
 	end
 	local function shotDomain(t)
 		local u = math.max(0, t - EV.bloom)
 		local k = 1 - 0.036 * (u - 0.6 * (1 - math.exp(-u / 0.6))) -- one slow push in, up to the glide back
-		return O * (V3(0, 7, 43) * k), O * V3(0, 8.4, 0), 54 -- far enough for all 12 blades inside the bars
+		return O * (V3(0, 10, 42) * k), O * V3(0, 7.8, 0), 54 -- far enough for all 12 blades inside the bars, high enough to see him over the grass
 	end
 	-- neighbours are blended while he moves: { shot, blend from, blend to }
 	local CHAIN = {
 		{ shotWipe, EV.wipe - 0.27, EV.wipe + 0.40 }, { shotDuel, EV.wipeEnd - 0.12, EV.dash - 0.08 }, { shotPass, EV.dash - 0.10, EV.contact + 0.02 },
-		{ shotHold, EV.cut - 0.09, EV.cut + 0.27 }, { shotLeap, EV.cutLand + 0.27, EV.leap + 0.36 }, { shotDomain, EV.star - 0.10, EV.bloom + 0.26 },
+		{ shotHold, EV.contact + 0.02, EV.cut + 0.14 }, { shotLeap, EV.cutLand + 0.27, EV.leap + 0.36 }, { shotDomain, EV.star - 0.10, EV.bloom + 0.26 },
 	}
 	local SWING = 0.90 -- from the player's view round to the front
 	local fromPos, fromLook, fromFov
@@ -798,6 +865,23 @@ local function play(caster, origin, scale)
 		local active = true
 		-- tells SkillCameraGuard what must stay visible: studs around him, studs behind him; the enemies he cuts never fade
 		local kept = {}
+		-- loot of the enemies he just killed: its light pillars and names stand right in the picture. Hidden here only, back at the end.
+		-- The red attack warnings too (he can't be hurt during the scene); those come back as soon as the player is in control again
+		local loot = {}
+		local function hideLoot()
+			for _, p in workspace:FindFirstChild("FX") and workspace.FX:GetChildren() or {} do
+				if p:IsA("BasePart") and loot[p] == nil then
+					local tag = p:FindFirstChildOfClass("BillboardGui")
+					local pillar = p:IsA("Part") and p.Shape == Enum.PartType.Cylinder and p.Size.X == 16 and p.Size.Y < 0.7
+					local warning = p.Size.Y < 0.3 and p.Color.R > 0.9 and p.Color.G < 0.25 and p.Color.B < 0.25
+					if pillar or warning or (tag and p.Size.X < 1.5) then
+						loot[p] = tag or false
+						p.LocalTransparencyModifier = 1
+						if tag then tag.Enabled = false end
+					end
+				end
+			end
+		end
 		local function clear(on, radius, depth)
 			lp:SetAttribute("SkillCam", on or nil)
 			lp:SetAttribute("SkillCamRadius", radius)
@@ -805,10 +889,18 @@ local function play(caster, origin, scale)
 		end
 		local function release()
 			clear(false)
+			lp:SetAttribute("SkillCamSolo", nil)
 			for _, m in kept do m:SetAttribute("SkillCamKeep", nil) end
 			table.clear(kept)
+			for p, tag in loot do
+				p.LocalTransparencyModifier = 0
+				if tag then tag.Enabled = true end
+			end
+			table.clear(loot)
 		end
 		clear(true, 4)
+		at(0.2, function() if active then lp:SetAttribute("SkillCamSolo", true) end end) -- the wipe belongs to him and the sword
+		at(EV.wipeEnd - 0.12, function() lp:SetAttribute("SkillCamSolo", nil) end)
 		at(EV.wipeEnd, function() clear(true, 7) end)
 		for _, when in { EV.wipeEnd - 0.15, EV.hold + 0.2, EV.dash - 0.05 } do -- they walk: look again
 			at(when, function()
@@ -840,6 +932,7 @@ local function play(caster, origin, scale)
 				-- hand it, so the glide ends in exactly the view the player gets: nothing jumps when we let go
 				if not backFrom then
 					backFrom, backFov = cam.CFrame, cam.FieldOfView
+					for p in loot do if p.Size.Y < 0.3 then p.LocalTransparencyModifier = 0 end end
 					cam.CameraType = Enum.CameraType.Custom
 					bars(false, BACK * 0.7)
 					return
@@ -855,6 +948,7 @@ local function play(caster, origin, scale)
 				return
 			end
 			cam.CameraType = Enum.CameraType.Scriptable
+			hideLoot()
 			local cf, f = cameraAt(t, dt)
 			cam.CFrame = cf * CFrame.new(hum.CameraOffset)
 			cam.FieldOfView = f
