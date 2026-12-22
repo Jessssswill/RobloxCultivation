@@ -4,6 +4,8 @@
 -- client to play it. Motion + effects are drawn by StarterPlayerScripts.IceLotusClient on each client.
 -- Beats (IceLotus.EVENTS, seconds after the cast): cutLand 2.36 the dash cut lands along the path, bloom 3.42 the ice
 -- lotus blooms where the sword is driven into the ground (freeze), shatter 4.47 the lotus shatters (big hit + knockback).
+-- Kneel = bloom to shatter, always taken from EVENTS: enemies in the circle are frozen, bosses are only slowed, the caster
+-- can't be hurt. PvP does not exist yet (Core.enemiesIn* only see monsters); when it does, players freeze 1.5 s at most.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Core = require(game:GetService("ServerScriptService"):WaitForChild("CombatCore"))
@@ -22,9 +24,12 @@ local DMG_MULT = 1.1 -- Ice sword stat, same as WeaponSkills STATS.Ice
 local EV = IceLotus.EVENTS -- hit times follow the clip's beats
 local HIT = {
 	cut = { at = EV.cutLand, dmg = 26 },
-	bloom = { at = EV.bloom, dmg = 34, radius = 14, freeze = 1.0 },
+	bloom = { at = EV.bloom, dmg = 34, radius = 14 },
 	shatter = { at = EV.shatter, dmg = 52, radius = 17, kb = 45 },
 }
+
+local KNEEL = EV.shatter - EV.bloom
+local BOSS_SPEED = 0.5 -- bosses keep moving and attacking at half walk speed
 
 local busy, nextAt = {}, {}
 Players.PlayerRemoving:Connect(function(p) busy[p] = nil; nextAt[p] = nil end)
@@ -41,6 +46,55 @@ end
 
 local function stun(m, t)
 	m:SetAttribute("StunUntil", math.max(m:GetAttribute("StunUntil") or 0, os.clock() + t))
+end
+
+-- same attributes as slow() in WeaponSkills, so the two never halve the speed twice
+local function slow(m, t)
+	local h = Core.alive(m)
+	if not h then return end
+	local token = os.clock()
+	if not m:GetAttribute("FrostSlow") then
+		m:SetAttribute("FrostBase", h.WalkSpeed)
+		h.WalkSpeed *= BOSS_SPEED
+	end
+	m:SetAttribute("FrostSlow", token)
+	FxRemote:FireAllClients("Frost", m, t)
+	task.delay(t, function()
+		if m.Parent and m:GetAttribute("FrostSlow") == token then
+			m:SetAttribute("FrostSlow", nil)
+			-- give back what was taken instead of the old value: a boss gets faster when phase 2 starts
+			h.WalkSpeed += (m:GetAttribute("FrostBase") or 0) * (1 - BOSS_SPEED)
+		end
+	end)
+end
+
+-- runs while the caster kneels; ends at the shatter, or early if they die or put the sword away
+local function kneel(plr, char, tool, land)
+	local tEnd = os.clock() + KNEEL
+	local seen = {}
+	while charOf(plr) == char and tool.Parent == char do
+		local now = os.clock()
+		local left = tEnd - now
+		if left <= 0 then break end
+		-- short and renewed: a dash overwrites IFrameUntil, and an early end must not leave the caster immune
+		char:SetAttribute("IFrameUntil", math.max(char:GetAttribute("IFrameUntil") or 0, now + math.min(left, 0.25)))
+		-- 0.05 early: frozen enemies take 1.3x damage, the shatter should not get that by accident
+		local t = left - 0.05
+		if t > 0.1 then
+			for _, m in Core.enemiesInRadius(land, HIT.bloom.radius) do
+				if not seen[m] then
+					seen[m] = true
+					if m:GetAttribute("Boss") then
+						slow(m, t)
+					else
+						stun(m, t)
+						FxRemote:FireAllClients("Freeze", m, t)
+					end
+				end
+			end
+		end
+		task.wait(0.1)
+	end
 end
 
 local function hitList(plr, list, base, kb)
@@ -91,11 +145,8 @@ Remote.OnServerEvent:Connect(function(plr, what, look)
 	task.delay(HIT.bloom.at, function()
 		local list = Core.enemiesInRadius(land, HIT.bloom.radius)
 		hitList(plr, list, HIT.bloom.dmg)
-		for _, m in list do
-			stun(m, HIT.bloom.freeze)
-			FxRemote:FireAllClients("Freeze", m, HIT.bloom.freeze)
-		end
 		Core.shakeNear(land, 0.9, 0.35)
+		kneel(plr, char, tool, land)
 	end)
 	task.delay(HIT.shatter.at, function()
 		local list = Core.enemiesInRadius(land, HIT.shatter.radius)
