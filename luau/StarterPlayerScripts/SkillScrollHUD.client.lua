@@ -4,6 +4,8 @@
 -- v2: tampilan gulungan dibuat sendiri (ubin pernis hitam-emas, cap merah, kertas tua). Slot asli dari
 -- QiClient dan WeaponSkillClient tetap jalan tapi disembunyikan; tiap frame isinya (nama, cooldown, terkunci)
 -- disalin ke ubin gulungan, jadi script aslinya tidak perlu diubah.
+-- v3: selama pedang ber-skill dipegang, teknik umum yang tombolnya dipakai pedang (Z/X/G) disembunyikan, dan
+-- skill V pedang es (IceLotus) ikut tampil di Weapon Arts. Jadi satu tombol selalu cuma punya satu ubin.
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
@@ -195,7 +197,11 @@ end)
 
 local weaponHead = section("兵法", "Weapon Arts", 5)
 local weaponBox = make("Frame", {Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 6, ZIndex = 3}, content)
-make("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, weaponBox)
+-- 3 skill = satu baris, 4 skill = 2 x 2 (ukuran ubin diatur di refreshWeaponArts)
+local weaponLayout = make("UIGridLayout", {CellSize = UDim2.fromOffset(92, 42), CellPadding = UDim2.fromOffset(6, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, weaponBox)
+weaponLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	weaponBox.Size = UDim2.new(1, 0, 0, weaponLayout.AbsoluteContentSize.Y + 2)
+end)
 weaponHead.Visible = false
 weaponBox.Visible = false
 
@@ -295,6 +301,8 @@ end)
 -- ===================== salin isi slot asli ke ubin =====================
 local mirrors = {}
 local weaponBar = nil
+local iceTile = nil -- ubin skill V pedang es
+local iceCooldown, iceReadyAt = 12, 0
 
 local function isSlot(f)
 	return f:IsA("Frame") and f.Size.X.Offset == 64 and f.Size.Y.Offset == 64
@@ -365,20 +373,52 @@ local function adoptWeaponHUD(hud)
 				end
 			end
 			local tile = makeTile(weaponBox, 92, 42, true)
-			tile.frame.LayoutOrder = c.LayoutOrder
+			tile.frame.LayoutOrder = c.LayoutOrder * 10
 			table.insert(mirrors, {kind = "weapon", src = c, parts = p, tile = tile})
 		end
 	end
-	return i > 0
+	if i == 0 then return false end
+	iceTile = makeTile(weaponBox, 92, 42, true)
+	iceTile.frame.LayoutOrder = 25 -- di antara X (20) dan G (30)
+	iceTile.frame.Visible = false
+	iceTile.key.Text = "V"
+	iceTile.name.Text = "Frozen Domain"
+	iceTile.cd.BackgroundTransparency = 0.45
+	return true
+end
+
+local function holdingIce()
+	local char = player.Character
+	local tool = char and char:FindFirstChildOfClass("Tool")
+	return tool ~= nil and tool:GetAttribute("Element") == "Ice"
+end
+
+-- tampilkan Weapon Arts kalau pedang ber-skill dipegang, dan sembunyikan teknik umum yang tombolnya dipakai pedang itu
+local function refreshWeaponArts()
+	local on = weaponBar ~= nil and weaponBar.Visible
+	weaponHead.Visible = on
+	weaponBox.Visible = on
+	local ice = on and holdingIce()
+	if iceTile then iceTile.frame.Visible = ice end
+	weaponLayout.CellSize = UDim2.fromOffset(ice and 141 or 92, 42)
+	local taken = {}
+	if on then
+		for _, m in mirrors do
+			if m.kind == "weapon" and m.parts.key then taken[m.parts.key.Text] = true end
+		end
+	end
+	for _, m in mirrors do
+		if m.kind == "qi" then m.tile.frame.Visible = not (m.parts.key and taken[m.parts.key.Text]) end
+	end
 end
 
 RunS.RenderStepped:Connect(function()
-	if weaponBar then
-		local v = weaponBar.Visible
-		weaponHead.Visible = v
-		weaponBox.Visible = v
-	end
+	refreshWeaponArts()
 	if not open then return end
+	if iceTile and iceTile.frame.Visible then
+		iceTile.bar.BackgroundColor3 = Color3.fromRGB(130, 215, 255)
+		iceTile.cd.Size = UDim2.fromScale(math.clamp((iceReadyAt - os.clock()) / iceCooldown, 0, 1), 1)
+	end
 	for _, m in mirrors do
 		local p, t = m.parts, m.tile
 		if p.key then t.key.Text = p.key.Text end
@@ -422,4 +462,16 @@ task.spawn(function()
 			task.wait(0.25)
 		end
 	end
+end)
+-- cooldown skill V: dihitung dari saat server menyetujui cast
+task.spawn(function()
+	local RS = game:GetService("ReplicatedStorage")
+	local remotes = RS:WaitForChild("QiRemotes", 30)
+	local remote = remotes and remotes:WaitForChild("IceLotus", 30)
+	local module = RS:WaitForChild("IceLotus", 30)
+	if not (remote and module) then return end
+	iceCooldown = require(module).COOLDOWN
+	remote.OnClientEvent:Connect(function(what, caster)
+		if what == "play" and caster == player then iceReadyAt = os.clock() + iceCooldown end
+	end)
 end)

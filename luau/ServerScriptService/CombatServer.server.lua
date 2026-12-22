@@ -5,9 +5,9 @@ local RunS = game:GetService("RunService")
 local Core = require(script.Parent:WaitForChild("CombatCore"))
 local R = RS:WaitForChild("QiRemotes")
 
-local COOLDOWN = {Crescent = 3, SwordRain = 8, QiPalm = 5, GroundShock = 7, SkySword = 25, HeavenPalm = 25, DivineDragon = 1}
+local COOLDOWN = {Crescent = 3, SwordRain = 8, QiPalm = 5, SkySword = 25, HeavenPalm = 25, DivineDragon = 1}
 -- jeda biar efek pas sama marker "Cast" di animasi
-local DELAY = {Crescent = 0.26, SwordRain = 0.3, QiPalm = 0.23, GroundShock = 0.32, SkySword = 0, HeavenPalm = 0, DivineDragon=0}
+local DELAY = {Crescent = 0.26, SwordRain = 0.3, QiPalm = 0.23, SkySword = 0, HeavenPalm = 0, DivineDragon=0}
 local REQ = {HeavenPalm = 7, DivineDragon = 1}
 local cds = {}
 

@@ -780,33 +780,6 @@ function Skills.QiPalm(plr, char, root, aim)
 	fadeModel(palm, 0.25)
 end
 
--- V: hentakan bumi di sekitar diri
-function Skills.GroundShock(plr, char, root)
-	local d = Core.Data[plr]
-	local lvl2 = Core.daoLevel(d.PalmDao) >= 2
-	local radius = lvl2 and 20 or 16
-	local pos = ground(root.Position)
-	Core.ring(pos + Vector3.new(0, 0.2, 0), radius, GOLD, 0.45, 0.6)
-	Core.ring(pos + Vector3.new(0, 0.3, 0), radius * 0.6, Color3.new(1, 1, 1), 0.3, 0.4)
-	for i = 0, 11 do
-		local a = i / 12 * math.pi * 2
-		task.delay(i * 0.015, function()
-			local at = pos + Vector3.new(math.cos(a), 0, math.sin(a)) * radius * 0.6
-			local cf = CFrame.new(at - Vector3.new(0, 2, 0)) * CFrame.Angles(math.rad(math.random(-20, 20)), a, math.rad(math.random(-20, 20)))
-			local rock = Core.part(Vector3.new(2, 4, 2), cf, Color3.fromRGB(120, 110, 100), {Material = Enum.Material.Slate})
-			TS:Create(rock, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {CFrame = cf + Vector3.new(0, 3.5, 0)}):Play()
-			Core.fade(rock, 0.5, Vector3.new(1, 1, 1), 0.6)
-		end)
-	end
-	Core.sparks(pos + Vector3.new(0, 1, 0), Color3.fromRGB(230, 210, 170), 30, 25)
-	for _, m in Core.enemiesInRadius(pos, radius) do
-		Core.dealDamage(plr, m, lvl2 and 32 or 25, "palm", 20)
-		m:SetAttribute("StunUntil", os.clock() + 0.7)
-		if not m:GetAttribute("Heavy") then m.HumanoidRootPart.AssemblyLinearVelocity += Vector3.new(0, 45, 0) end
-	end
-	shakeNear(pos, 0.7, 0.3, 40)
-end
-
 -- G (ultimate): Galaxy Severing Blade. Avatar emas raksasa muncul di belakang,
 -- semua tenaga dipadatkan jadi satu garis putih, tebasan emas membelah bola dunia.
 -- Efeknya pakai Beam, Trail dan ParticleEmitter biar halus dan glowing (gaya donghua).
