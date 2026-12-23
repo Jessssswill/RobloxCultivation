@@ -25,7 +25,7 @@ local function charOf(plr)
 end
 
 local function onPlayer(plr)
-	Core.load(plr)
+	if not Core.load(plr) then return end
 	plr.CharacterAdded:Connect(function(char)
 		char:WaitForChild("Humanoid")
 		char:WaitForChild("UpperTorso", 5)
@@ -209,17 +209,19 @@ prompt(world:FindFirstChild("DaoTrialSite", true), "Begin Dao Trial", 14, Core.s
 
 -- ===== Simpan data =====
 Players.PlayerRemoving:Connect(function(plr)
-	Core.save(plr)
-	Core.Data[plr] = nil
 	cds[plr] = nil
+	Core.unload(plr)
 end)
 game:BindToClose(function()
-	for _, p in Players:GetPlayers() do Core.save(p) end
+	-- Core.Data, bukan GetPlayers: yang barusan keluar mungkin simpannya belum kelar
+	for p in table.clone(Core.Data) do task.spawn(Core.unload, p) end
+	local t0 = os.clock()
+	while next(Core.Data) and os.clock() - t0 < 25 do task.wait(0.1) end
 end)
 task.spawn(function()
 	while true do
 		task.wait(120)
-		for _, p in Players:GetPlayers() do Core.save(p) end
+		for _, p in Players:GetPlayers() do task.spawn(Core.save, p) end
 	end
 end)
 print("[QiSword] CombatServer jalan")

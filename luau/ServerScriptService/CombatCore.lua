@@ -36,6 +36,24 @@ pcall(function() store = DSS:GetDataStore("QiCultivation_v1") end)
 local function defaults()
 	return {Qi = 0, Stage = 1, Race = "", SwordDao = 0, PalmDao = 0, Mats = {}, Lore = {}}
 end
+-- Cuma pemain yang datanya beneran kebaca yang boleh disimpan. Kalau muatnya gagal, data awal
+-- nggak boleh nimpa progres asli.
+local canSave = {}
+local leaving = {}
+local function dataKey(plr) return "u" .. plr.UserId end
+local function tryStore(tries, what, fn)
+	local delay = 1
+	for i = 1, tries do
+		local ok, res = pcall(fn)
+		if ok then return true, res end
+		warn(("[QiSword] DataStore %s failed (%d/%d): %s"):format(what, i, tries, tostring(res)))
+		if i < tries then
+			task.wait(delay)
+			delay *= 2
+		end
+	end
+	return false
+end
 
 function Core.sync(plr)
 	local d = Core.Data[plr]
@@ -58,12 +76,27 @@ function Core.sync(plr)
 	end
 end
 
+-- true = data siap dipakai. false = pemain keburu keluar atau dikeluarin karena datanya gagal dimuat.
 function Core.load(plr)
+	local studio = RunS:IsStudio()
 	local d
+	local ok, res = false, nil
 	if store then
-		local ok, res = pcall(function() return store:GetAsync("u" .. plr.UserId) end)
-		if ok and type(res) == "table" then d = res end
-		if not ok then warn("[QiSword] DataStore not active (needs publish + API access):", res) end
+		ok, res = tryStore(studio and 1 or 4, "load " .. plr.Name, function() return store:GetAsync(dataKey(plr)) end)
+	end
+	if not plr:IsDescendantOf(Players) then return false end
+	if ok and res ~= nil and type(res) ~= "table" then
+		warn("[QiSword] saved data has a wrong format, not touching it:", plr.Name, type(res))
+		ok = false
+	end
+	if ok then
+		d = res -- nil = pemain baru
+		canSave[plr] = true
+	elseif studio then
+		warn("[QiSword] Studio: playing with starter data, nothing will be saved (needs publish + API access)")
+	else
+		plr:Kick("Your progress couldn't be loaded, so we stopped here to keep it safe. Please rejoin in a moment.")
+		return false
 	end
 	local def = defaults()
 	d = d or def
@@ -83,13 +116,27 @@ function Core.load(plr)
 	Core.sync(plr)
 	plr:SetAttribute("TribReady", d.Stage % 3 == 0 and d.Stage < 9 and d.Qi >= Core.qiNeed(d.Stage))
 	plr:SetAttribute("DataLoaded", true)
+	return true
 end
 
 function Core.save(plr)
 	local d = Core.Data[plr]
-	if store and d then
-		pcall(function() store:SetAsync("u" .. plr.UserId, d) end)
-	end
+	if not (store and d and canSave[plr]) then return false end
+	return (tryStore(3, "save " .. plr.Name, function()
+		store:UpdateAsync(dataKey(plr), function()
+			-- pemainnya udah selesai disimpan dan keluar: percobaan yang telat jangan nulis lagi
+			if Core.Data[plr] ~= d then return nil end
+			return d, {plr.UserId}
+		end)
+	end))
+end
+
+-- Simpan terakhir pas pemain keluar atau server mati. Data dilepas SETELAH simpannya kelar.
+function Core.unload(plr)
+	if leaving[plr] then return end
+	leaving[plr] = true
+	Core.save(plr)
+	Core.Data[plr], canSave[plr], leaving[plr] = nil, nil, nil
 end
 
 -- ===== Helper VFX =====
