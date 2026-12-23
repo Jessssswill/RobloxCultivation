@@ -6,7 +6,7 @@ sys.path[:0] = [_h, os.path.join(_h, "../IceSkill/anim_v3")]
 from mathutils import Vector as V, Matrix as M, Quaternion as Q
 import importlib.util, rig
 _s = importlib.util.spec_from_file_location("combo_keys", os.path.join(_h, "keys.py")); keys = importlib.util.module_from_spec(_s); _s.loader.exec_module(keys)
-SIG = dict(blade=.013, grip=.015, footR=.007, footL=.007, turn=.022, headR=.04, lh=.028, elbR=.03, elbL=.03, lthumb=.03)   # gaussian seconds, default .02
+SIG = dict(blade=.0085, grip=.011, footR=.011, footL=.011, turn=.022, headR=.04, lh=.028, elbR=.03, elbL=.03, lthumb=.03)   # gaussian seconds, default .02
 LAG = dict(chestR=.012, headR=.03, lh=.03, elbL=.03)   # overlap: these trail the hips
 MONO = ("turn", "footR", "footL")                      # no overshoot allowed; the rest takes round (Catmull) curves
 def curve(ts, ys, t, mono):
