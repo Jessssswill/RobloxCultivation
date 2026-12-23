@@ -712,6 +712,17 @@ end
 
 -- ---------------------------------------------------------------- the skill
 local playing = {}
+local function smooth01(x) x = math.clamp(x, 0, 1) return x * x * (3 - 2 * x) end
+-- player attribute SkillLock: basic attacks, dash, parry and every other skill wait until this one is over
+-- (read by SwordComboClient, WeaponSkillClient and QiClient)
+local lockId = 0
+local function lock(seconds)
+	lockId += 1
+	local id = lockId
+	lp:SetAttribute("SkillLock", true)
+	task.delay(seconds, function() if id == lockId then lp:SetAttribute("SkillLock", nil) end end)
+end
+local function unlock() lockId += 1; lp:SetAttribute("SkillLock", nil) end
 
 local function play(caster, origin, scale)
 	local char = caster.Character
@@ -797,6 +808,7 @@ local function play(caster, origin, scale)
 	-- view to the front, closes in on the wipe, pulls back ahead of the dash, stays with the leap, backs off for the
 	-- domain, pushes in slowly while he kneels (never in and out again: will) and glides back into the player's camera.
 	local cutIn = isMe and cam and cutInWanted()
+	local letGo = false -- sword put away: he can walk again, so the camera goes back to the player too
 	local domainFx -- FrozenDomain handle
 	-- the shots of the approved preview, in the domain's own frame (he faces +Z, the halo stands at -Z behind him).
 	-- Angles there are horizontal; Roblox wants vertical.
@@ -844,15 +856,16 @@ local function play(caster, origin, scale)
 		local z0, z1 = aimZ or dashLen * 0.45, dashLen * 0.84
 		return S * V3(math.max(20, (z1 - z0 + 14) / WIDE) * (1 - 0.05 * k), 8.6, (z0 + z1) / 2 + 5), S * V3(0, 3.6, (z0 + z1) / 2 + 1), 60
 	end
+	local hill = 0 -- extra height for the domain camera when the ground rises where it stands (see pickSide)
 	local function shotLeap(t)
 		local k = ease((t - EV.leap) / 0.58)
 		local c = O:PointToObjectSpace(root.Position)
-		return O * V3(11 - 3 * k, 6.5 + 1.5 * k, 19 + 5 * k), O * V3(0, c.Y * 0.7 + 0.9, c.Z), 64
+		return O * V3(11 - 3 * k, 6.5 + 1.5 * k + hill * 0.55, 19 + 5 * k), O * V3(0, c.Y * 0.7 + 0.9, c.Z), 64
 	end
 	local function shotDomain(t)
 		local u = math.max(0, t - EV.bloom)
 		local k = 1 - 0.036 * (u - 0.6 * (1 - math.exp(-u / 0.6))) -- one slow push in, up to the glide back
-		return O * (V3(0, 10, 42) * k), O * V3(0, 7.8, 0), 54 -- far enough for all 12 blades inside the bars, high enough to see him over the grass
+		return O * (V3(0, 10 + hill, 42) * k), O * V3(0, 7.8, 0), 54 -- far enough for all 12 blades inside the bars, high enough to see him over the grass
 	end
 	-- neighbours are blended while he moves: { shot, blend from, blend to }
 	local CHAIN = {
@@ -869,36 +882,12 @@ local function play(caster, origin, scale)
 	local camRay = RaycastParams.new()
 	camRay.FilterType = Enum.RaycastFilterType.Exclude
 	local function isWall(p) -- big in two directions; a light pillar or a tree trunk is not
+		if p.Name:find("^Bark") or p.Name:find("Trunk") then return false end -- the firs are one mesh with their branches: big, but SkillCameraGuard fades them
 		local s = p.Size
 		return s.X + s.Y + s.Z - math.max(s.X, s.Y, s.Z) - math.min(s.X, s.Y, s.Z) > 9
 	end
-	local reach = 1 -- how much of the way out the camera may go before a wall; eased, so it never snaps
-	local function cameraAt(t, dt)
-		local pos, look, h = shotCall(t)
-		for _, c in CHAIN do
-			local k = smoother((t - c[2]) / (c[3] - c[2]))
-			if k >= 1 then pos, look, h = c[1](t)
-			elseif k > 0 then
-				local p2, l2, h2 = c[1](t)
-				pos, look, h = pos:Lerp(p2, k), look:Lerp(l2, k), h + (h2 - h) * k
-			end
-		end
-		local f = vfov(h)
-		local k = smoother(t / SWING)
-		if k < 1 then -- round him on an arc, never through him
-			local a, b = S:PointToObjectSpace(fromPos), S:PointToObjectSpace(pos)
-			local a0, a1 = math.atan2(a.X, a.Z), math.atan2(b.X, b.Z)
-			local turn = (a1 - a0) % (2 * math.pi)
-			if side == nil then side = turn > math.pi end
-			if side and turn > math.pi / 2 or turn > math.pi * 1.5 then turn -= 2 * math.pi end
-			local r0, r1 = math.sqrt(a.X * a.X + a.Z * a.Z), math.sqrt(b.X * b.X + b.Z * b.Z)
-			local ang, rad = a0 + turn * k, r0 + (r1 - r0) * k
-			pos = S * V3(math.sin(ang) * rad, a.Y + (b.Y - a.Y) * k, math.cos(ang) * rad)
-			look, f = fromLook:Lerp(look, k), fromFov + (f - fromFov) * k
-		end
-		-- walls and hills: never look from inside them. Posts, trees and monsters are faded by SkillCameraGuard instead
-		local from = look -- not the body: it jumps 20 studs in the dash and would drag the lens along
-		local wide = t > EV.leap -- the domain needs the full distance: buildings in the way fade too, only the ground stops the lens
+	-- how much of the way from the target out to the lens is free of walls (0.1 .. 1). wide: only the ground counts
+	local function room(from, pos, wide)
 		local skip, hit = { fxFolder, char, workspace:FindFirstChild("FX"), workspace:FindFirstChild("Monsters") }, nil
 		for _ = 1, 10 do
 			camRay.FilterDescendantsInstances = skip
@@ -909,9 +898,89 @@ local function play(caster, origin, scale)
 			table.insert(skip, person and m or hit.Instance)
 			hit = nil
 		end
-		local free = hit and math.clamp((hit.Distance - 0.8) / math.max(1, (pos - from).Magnitude), 0.1, 1) or 1
+		return hit and math.clamp((hit.Distance - 0.8) / math.max(1, (pos - from).Magnitude), 0.1, 1) or 1
+	end
+	-- the slash is filmed from ahead of him. With a rock or a wall right there the lens was squeezed onto his back and he ran out
+	-- of the picture: then the same three shots are taken from behind, or from his other side, whichever has room
+	local SLASH = { [shotDuel] = EV.hold, [shotPass] = EV.contact, [shotHold] = EV.cut }
+	local LIFT = { [shotDuel] = 0.25, [shotPass] = 0.5, [shotHold] = 0.75 } -- up or down a hill: the shot goes along, or he leaves it at the top
+	local rise = landG.Y - g0.Y
+	local flipX, flipZ
+	local function flipped(pos, look, x, z)
+		local d = S:VectorToObjectSpace(pos - look)
+		return look + S:VectorToWorldSpace(V3(d.X * x, d.Y, d.Z * z))
+	end
+	local function pickSide()
+		local best = 0
+		flipX, flipZ = 1, 1
+		for _, f in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
+			local least = 1
+			for shot, t in SLASH do
+				local pos, look = shot(t)
+				local lift = V3(0, rise * LIFT[shot], 0)
+				pos, look = pos + lift, look + lift
+				least = math.min(least, room(look, flipped(pos, look, f[1], f[2]), false))
+			end
+			if least > best + 0.15 then best, flipX, flipZ = least, f[1], f[2] end
+			if best >= 0.8 then break end
+		end
+		while hill < 30 and room(O * V3(0, 7.8, 0), O * V3(0, 10 + hill, 42), true) < 0.97 do hill += 5 end
+	end
+	local function take(shot, t)
+		local pos, look, h = shot(t)
+		if SLASH[shot] then
+			if not flipX then pickSide() end
+			local lift = V3(0, rise * LIFT[shot], 0)
+			pos, look = flipped(pos, look, flipX, flipZ) + lift, look + lift
+		end
+		return pos, look, h
+	end
+	local reach = 1 -- how much of the way out the camera may go before a wall; eased, so it never snaps
+	local function cameraAt(t, dt)
+		local pos, look, h = shotCall(t)
+		for _, c in CHAIN do
+			local k = smoother((t - c[2]) / (c[3] - c[2]))
+			if k >= 1 then pos, look, h = take(c[1], t)
+			elseif k > 0 then
+				local p2, l2, h2 = take(c[1], t)
+				pos, look, h = pos:Lerp(p2, k), look:Lerp(l2, k), h + (h2 - h) * k
+			end
+		end
+		local f = vfov(h)
+		local k = smoother(t / SWING)
+		if k < 1 then -- round him on an arc, never through him
+			local a, b = S:PointToObjectSpace(fromPos), S:PointToObjectSpace(pos)
+			local a0, a1 = math.atan2(a.X, a.Z), math.atan2(b.X, b.Z)
+			local turn = (a1 - a0) % (2 * math.pi)
+			if side == nil then
+				side = turn > math.pi
+				if turn > math.pi / 2 and turn < math.pi * 1.5 then -- both ways are fine: take the one without a rock in it
+					local function free(way)
+						local least = 1
+						for _, u in { 0.3, 0.55, 0.8 } do
+							local g = a0 + way * u
+							least = math.min(least, room(root.Position + V3(0, 1.5, 0), S * V3(math.sin(g) * 13, a.Y + (b.Y - a.Y) * u, math.cos(g) * 13), false))
+						end
+						return least
+					end
+					local plus, minus = free(turn), free(turn - 2 * math.pi)
+					if math.abs(plus - minus) > 0.15 then side = minus > plus end
+				end
+			end
+			if side and turn > math.pi / 2 or turn > math.pi * 1.5 then turn -= 2 * math.pi end
+			local r0, r1 = math.sqrt(a.X * a.X + a.Z * a.Z), math.sqrt(b.X * b.X + b.Z * b.Z)
+			local ang, rad = a0 + turn * k, r0 + (r1 - r0) * k
+			pos = S * V3(math.sin(ang) * rad, a.Y + (b.Y - a.Y) * k, math.cos(ang) * rad)
+			look, f = fromLook:Lerp(look, k), fromFov + (f - fromFov) * k
+		end
+		-- walls and hills: never look from inside them. Posts, trees and monsters are faded by SkillCameraGuard instead
+		local from = look -- not the body: it jumps 20 studs in the dash and would drag the lens along
+		local wide = t > EV.leap -- the domain needs the full distance: buildings in the way fade too, only the ground stops the lens
+		local free = room(from, pos, wide)
 		reach += (free - reach) * (1 - math.exp(-(free < reach and 22 or 5) * dt))
-		return CFrame.lookAt(from:Lerp(pos, reach), look), f
+		local lens = from:Lerp(pos, reach)
+		if not wide and t > EV.wipeEnd then look = look:Lerp(root.Position, math.clamp((0.6 - reach) / 0.3, 0, 1)) end -- walls all round: at least keep him in the middle
+		return CFrame.lookAt(lens, look), f
 	end
 	if cutIn then
 		local Z2, BACK = EV.shatter + 0.35, 1.05 -- after the shatter: one glide back to the player, no cut
@@ -955,15 +1024,15 @@ local function play(caster, origin, scale)
 		clear(true, 4)
 		at(0.2, function() if active then lp:SetAttribute("SkillCamSolo", true) end end) -- the wipe belongs to him and the sword
 		at(EV.wipeEnd - 0.12, function() lp:SetAttribute("SkillCamSolo", nil) end)
-		at(EV.wipeEnd, function() clear(true, 7) end)
+		at(EV.wipeEnd, function() if active then clear(true, 7) end end)
 		for _, when in { EV.wipeEnd - 0.15, EV.hold + 0.2, EV.dash - 0.05 } do -- they walk: look again
 			at(when, function()
-				for _, e in inPath() do
+				for _, e in active and inPath() or {} do
 					if not e.m:GetAttribute("SkillCamKeep") then e.m:SetAttribute("SkillCamKeep", true); table.insert(kept, e.m) end
 				end
 			end)
 		end
-		at(EV.leap - 0.05, function() clear(true, 13, 9) end)
+		at(EV.leap - 0.05, function() if active then clear(true, 13, 9) end end)
 		at(EV.leap + 0.4, function()
 			for _, m in kept do m:SetAttribute("SkillCamKeep", nil) end
 			table.clear(kept)
@@ -972,6 +1041,7 @@ local function play(caster, origin, scale)
 		cam.CameraType = Enum.CameraType.Scriptable
 		RunService:BindToRenderStep("IceLotusCutIn", Enum.RenderPriority.Camera.Value + 1, function(dt)
 			local t = os.clock() - t0
+			if letGo then Z2 = math.min(Z2, t) end
 			if t >= Z2 + BACK or not root.Parent or hum.Health <= 0 then
 				active = false
 				RunService:UnbindFromRenderStep("IceLotusCutIn")
@@ -1023,6 +1093,7 @@ local function play(caster, origin, scale)
 	local moveConn
 	if isMe then
 		hum.AutoRotate = false
+		lock(EV.finish)
 		local ROOT = IceLotus.ROOT
 		local function rootAt(t)
 			t = IceLotus.warp(t)
@@ -1047,32 +1118,33 @@ local function play(caster, origin, scale)
 			if t < T2 then return z0 + (z1 - z0) * (t - T1) / (T2 - T1), side end
 			return z1 + (BODY and BODY.root(2.02) * scale - z1 or 0) * (1 - (1 - b) ^ 2), side * (1 - b)
 		end
-		local moving = false
-		local turn0 = root.CFrame.Rotation
+		-- held from the first moment, not only from the dash: the camera is fixed on the cast spot, and whoever cast it at a run
+		-- used to run on, straight out of the picture. He glides onto the spot while the camera swings round, turning to the front.
+		local HOLD_END = EV.flick + 0.25 -- the ground has thawed by then (rewriting the terrain can drop him through it)
+		local standing = hum.HipHeight + root.Size.Y / 2
+		if rootH > standing + 1 then rootH = standing end -- cast in the middle of a jump
+		local from, spot = root.CFrame, flat.Rotation + Vector3.new(origin.Position.X, g0.Y + rootH, origin.Position.Z)
+		local held, free = false, false
 		moveConn = RunService.PreSimulation:Connect(function(dt)
 			if os.clock() - t0 < EV.dash then aim(dt) end
 			local t = os.clock() - t0
-			if not root.Parent or hum.Health <= 0 then return end
-			-- held until the ice breaks; putting the sword away or dying lets go at once
-			if t < EV.dash - 0.02 or t > EV.shatter + 0.2 or (tool and tool.Parent ~= char) then
-				if moving then moving = false; hum.PlatformStand = false end
-				-- freezeGround / thawGround rewrite the terrain under his feet, and for a moment nothing carries him: seen once, he
-				-- fell through the map in the middle of the skill. Sunk into the spot he was cast on or landed on = back on top.
-				-- the camera films him from the front of the cast, so he turns there at once: cast while he ran sideways or towards
-				-- the player, the whole wipe used to show his back
-				if t < EV.dash and (not tool or tool.Parent == char) then
-					root.CFrame = turn0:Lerp(flat.Rotation, math.clamp(t / 0.25, 0, 1)) + root.Position
-					root.AssemblyAngularVelocity = Vector3.zero
-				end
-				local g = t < EV.dash and g0 or landG
-				local off = root.Position - g
-				if off.Y < rootH - 2 and off.Y > -60 and (off * Vector3.new(1, 0, 1)).Magnitude < 6 then
-					root.CFrame = root.CFrame.Rotation + Vector3.new(root.Position.X, g.Y + rootH + 0.1, root.Position.Z)
-					root.AssemblyLinearVelocity = Vector3.zero
-				end
+			if free or not root.Parent then return end
+			-- putting the sword away or dying lets go at once
+			if t > HOLD_END or hum.Health <= 0 or (tool and tool.Parent ~= char) then
+				free = true
+				letGo = t <= HOLD_END
+				hum.PlatformStand = false
+				unlock()
 				return
 			end
-			if not moving then moving = true; hum.PlatformStand = true end
+			if not held then held = true; hum.PlatformStand = true end
+			if t < EV.dash - 0.02 then
+				-- the way there slows down like a runner braking (the spot lies a few studs ahead of him, see onAction)
+				root.CFrame = from.Rotation:Lerp(spot.Rotation, smooth01(t / 0.45)) + from.Position:Lerp(spot.Position, 1 - (1 - math.clamp(t / 0.45, 0, 1)) ^ 2)
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+				return
+			end
 			local fw, up = rootAt(t)
 			fw *= scale
 			local left = 0
@@ -1492,12 +1564,33 @@ local function iceTool()
 	local t = char and char:FindFirstChildOfClass("Tool")
 	return t and t:GetAttribute("Element") == "Ice" and t or nil
 end
+-- where he comes to a stand: at a run a few studs ahead, not where the server still sees him (that is ~5 studs behind)
+local function castSpot()
+	local root = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+	local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+	if not (root and hum) then return nil end
+	local function down(p) -- on his feet, also when he casts it in a jump: the hitboxes start at this height
+		return Vector3.new(p.X, math.min(p.Y, groundAt(p, lp.Character).Y + hum.HipHeight + root.Size.Y / 2), p.Z)
+	end
+	local v = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+	if v.Magnitude < 4 then return down(root.Position) end
+	local ahead = v.Unit * math.min(v.Magnitude * (0.2 + math.min(lp:GetNetworkPing(), 0.15)), 9)
+	local rp = RaycastParams.new()
+	rp.FilterDescendantsInstances = { lp.Character, fxFolder, workspace:FindFirstChild("FX"), workspace:FindFirstChild("Monsters") }
+	if workspace:Raycast(root.Position, ahead + v.Unit * 2, rp) then return down(root.Position) end -- not into a wall
+	if math.abs(groundAt(root.Position + ahead, lp.Character).Y - groundAt(root.Position, lp.Character).Y) > 2.5 then return down(root.Position) end -- not over an edge
+	return down(root.Position + ahead)
+end
 local function onAction(_, state)
 	if state ~= Enum.UserInputState.Begin then return Enum.ContextActionResult.Pass end
 	if not iceTool() or os.clock() < readyAt then return Enum.ContextActionResult.Pass end
+	if lp:GetAttribute("SkillLock") or lp:GetAttribute("Casting") or lp:GetAttribute("Meditating") or lp:GetAttribute("Flying") then
+		return Enum.ContextActionResult.Pass
+	end
 	readyAt = os.clock() + IceLotus.COOLDOWN
+	lock(0.8) -- until the server answers; play() then holds it for the whole skill
 	local cam = workspace.CurrentCamera
-	Remote:FireServer("cast", cam and cam.CFrame.LookVector or Vector3.new(0, 0, -1))
+	Remote:FireServer("cast", cam and cam.CFrame.LookVector or Vector3.new(0, 0, -1), castSpot())
 	return Enum.ContextActionResult.Sink
 end
 local bound = false

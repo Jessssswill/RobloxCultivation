@@ -41,6 +41,7 @@ return function(tool)
 
 	local function blocked()
 		return player:GetAttribute("Meditating") or player:GetAttribute("Flying") or player:GetAttribute("Casting")
+			or player:GetAttribute("SkillLock") -- the ice sword's V
 	end
 
 	local step, lastEnd, current, queued, chainAt = 0, 0, nil, false, 0

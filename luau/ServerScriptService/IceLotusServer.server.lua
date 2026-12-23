@@ -146,7 +146,7 @@ local function lineUp(char, origin, skip)
 	end
 end
 
-Remote.OnServerEvent:Connect(function(plr, what, look)
+Remote.OnServerEvent:Connect(function(plr, what, look, at)
 	if what ~= "cast" or typeof(look) ~= "Vector3" then return end
 	local char, root = charOf(plr)
 	if not char or busy[plr] or plr:GetAttribute("Meditating") or plr:GetAttribute("Flying") then return end
@@ -159,24 +159,41 @@ Remote.OnServerEvent:Connect(function(plr, what, look)
 	local dir = Vector3.new(look.X, 0, look.Z)
 	if dir.Magnitude < 0.1 or dir.Magnitude ~= dir.Magnitude then dir = root.CFrame.LookVector * Vector3.new(1, 0, 1) end
 	dir = dir.Unit
-	local origin = CFrame.lookAt(root.Position, root.Position + dir)
+	-- the player's own spot: a runner is seen here ~5 studs behind where he is on his screen and would be pulled back.
+	-- Never more than 16 studs away, and not through a wall
+	local start = root.Position
+	if typeof(at) == "Vector3" and at.Magnitude < 1e5 then -- NaN fails this too
+		local d = at - start
+		if math.abs(d.Y) < 8 and d.Magnitude > 0.1 then
+			if d.Magnitude > 16 then d = d.Unit * 16 end
+			rp.FilterDescendantsInstances = { char, workspace:FindFirstChild("FX"), workspace:FindFirstChild("Monsters"), workspace:FindFirstChild("IceLotusFX") }
+			if not workspace:Raycast(start, d, rp) then start += d end
+		end
+	end
+	local origin = CFrame.lookAt(start, start + dir)
 	-- dash length: stop 3 studs before a wall
 	-- the iaido cut passes THROUGH people (players, dummies, NPCs); only walls stop it
 	local skip = { char, workspace:FindFirstChild("FX"), workspace:FindFirstChild("Monsters"), workspace:FindFirstChild("IceLotusFX") }
 	local res
 	for _ = 1, 6 do
 		rp.FilterDescendantsInstances = skip
-		res = workspace:Raycast(root.Position, dir * (IceLotus.DASH + 3), rp)
+		res = workspace:Raycast(start, dir * (IceLotus.DASH + 3), rp)
 		local m = res and res.Instance:FindFirstAncestorOfClass("Model")
 		if not (m and m:FindFirstChildOfClass("Humanoid")) and not (res and not res.Instance.CanCollide) then break end
 		table.insert(skip, (m and m:FindFirstChildOfClass("Humanoid")) and m or res.Instance)
 		res = nil
 	end
-	local dash = res and math.max(2.4, (res.Position - root.Position).Magnitude - 3) or IceLotus.DASH
+	local dash = res and math.max(2.4, (res.Position - start).Magnitude - 3) or IceLotus.DASH
+	-- right in front of a rock the landing spot would be on top of it: stop in front of it instead
+	if res then
+		local floor = Core.ground(start).Y
+		while dash > 0.6 and Core.ground(start + dir * dash).Y > floor + 3 do dash = math.max(0.5, dash - 0.5) end
+	end
 	local scale = dash / IceLotus.DASH
 
 	-- caster can't be hurt while leaping/landing (same guard the ultimates use)
 	char:SetAttribute("UltGuardUntil", math.max(char:GetAttribute("UltGuardUntil") or 0, os.clock() + EV.bloom + 0.2))
+	char:SetAttribute("ComboLockUntil", os.clock() + EV.flick) -- SwordComboServer takes no basic attacks until then
 	Remote:FireAllClients("play", plr, origin, scale)
 
 	local cutLen = 20 * scale

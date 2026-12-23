@@ -852,7 +852,7 @@ local function cast(key)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local root = char:FindFirstChild("HumanoidRootPart")
 	if not (hum and root) or hum.Health <= 0 then return end
-	if player:GetAttribute("Casting") or player:GetAttribute("Meditating") or player:GetAttribute("Flying") then return end
+	if player:GetAttribute("SkillLock") or player:GetAttribute("Casting") or player:GetAttribute("Meditating") or player:GetAttribute("Flying") then return end
 	local s = SKILLS[el][key]
 	local id = el .. key
 	local now = os.clock()

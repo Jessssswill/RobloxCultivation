@@ -392,7 +392,7 @@ end
 player.CharacterAdded:Connect(onChar)
 if player.Character then task.spawn(onChar, player.Character) end
 
-local function alive() return char and hum and hum.Health > 0 and root end
+local function alive() return char and hum and hum.Health > 0 and root and not player:GetAttribute("SkillLock") end -- SkillLock = skill V pedang es lagi jalan
 
 local function cancelActions()
 	for _, t in animator:GetPlayingAnimationTracks() do
