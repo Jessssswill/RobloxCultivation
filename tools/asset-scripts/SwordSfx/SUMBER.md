@@ -1,6 +1,6 @@
 # Suara basic attack pedang es: cara bikin + sumber
 
-`design.py` meracik 17 suara (10-29 lapis per suara) dari 90 rekaman, tiap bagian (`swing`, `hit12`, `hit34`, `ice12`, `ice34`, `flesh`, `scale`) di prosesnya sendiri; tambahin nama bagiannya di akhir perintah kalau mau bikin satu aja. `scene.py` bikin adegan Blender-nya: gerakan dan waktu kena dibaca dari `../IceCombo/keys.py` (basic attack v2), hit-stop sama kayak di game, jadi kalau combo berubah tinggal dijalanin ulang. Tiap suara dipasang di (waktu kena - `at` di `bank.json`). `render.py` buat render framenya. `video.py` masang suara ke frame yang udah ada, jadi ganti suara nggak perlu render ulang.
+`design.py` meracik 13 suara (10-29 lapis per suara) dari 55 rekaman, tiap bagian (`swing`, `ice12`, `ice34`, `flesh12`, `flesh34`) di prosesnya sendiri; tambahin nama bagiannya di akhir perintah kalau mau bikin satu aja. `scene.py` bikin adegan Blender-nya: gerakan dan waktu kena dibaca dari `../IceCombo/keys.py` (basic attack v2), hit-stop sama kayak di game, jadi kalau combo berubah tinggal dijalanin ulang. Tiap suara dipasang di (waktu kena - `at` di `bank.json`). `render.py` buat render framenya. `video.py` masang suara ke frame yang udah ada, jadi ganti suara nggak perlu render ulang. `wolf.py` = serigala samsak buat video tes, bukan aset game.
 
 File kerja (di luar repo): `ROBLOX/SFX/ComboEs/` isinya `ComboEs.blend`, video, `suara/` (hasil), `sumber_cc0/` (rekaman yang kepakai).
 
@@ -24,8 +24,7 @@ blender -b <hasil.blend> --python render.py -- encode <folder frame> <hasil.mp4>
 | sfx100__ | opengameart.org/content/100-cc0-sfx | rubberduck |
 | sfx100v2__ | opengameart.org/content/100-cc0-sfx-2 | rubberduck |
 | rpg80__ | opengameart.org/content/80-cc0-rpg-sfx | rubberduck |
-| splat__ | opengameart.org/content/2-wooden-squish-splatter-sequences | independent.nu |
 | wetimp__ | opengameart.org/content/8-wet-squish-slurp-impacts | independent.nu |
-| squish__ | opengameart.org/content/squish-sounds-effects | ezduzziteh |
+| body__ | opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds | qubodup (halaman: CC0; info di arsipnya masih MIT/zlib, dua-duanya boleh komersial) |
 
 Yang dibuat kode (bukan rekaman): angin, bass, gema, udara malam.

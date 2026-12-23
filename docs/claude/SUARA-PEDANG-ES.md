@@ -14,7 +14,16 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
-## v8: bacokan daging buat monster (24 Des 2026, TUNGGU will dengerin)
+## v9: versi sederhana + serigala samsak (24 Des 2026, TUNGGU will dengerin)
+- will: hantaman v7 kedengeran kayak **mukul kayu**, v8 kayak **plastik**. Penyebab yang keukur: hantaman lama isinya rekaman kayu + ketokan bass 210 ke 90 Hz; lapisan daging v8 isinya squish yang berdenging 20 dB di 1-2,5 kHz.
+- **Keputusan will: versi sederhana.** Ayunan v3 jadi suara utama. Kena monster = satu bacokan daging pendek. Es tipis di pukulan 1-3, penuh di tusukan. Sisik dan bahan lain ditunda sampai musuhnya ada (kodenya ada di git, commit v8).
+- Total 13 file: 5 ayunan (v3), 4 es (v7), 4 daging (`flesh_1..3`, `flesh_heavy`). `hit_*` dan `scale_*` nggak dipakai lagi.
+- Daging baru: kain basah dihantam ke punggung orang asli, rekaman flesh-hit pilihan will, mata pedang lewat, semua denging 150 Hz-6 kHz diratain, bass pendek tanpa ketokan, mati dalam sekitar 0,1 detik.
+- **Aturan suara kena daging: nggak boleh punya nada.** Jangan pakai rekaman wood/squish/bite yang berdenging. Cek pakai puncak nada dibanding sekitarnya.
+- Di game: satu tebasan kena banyak musuh = cukup satu suara kena.
+- Video `ComboEs_v9.mp4`: nebas angin, lalu combo ke serigala roh. Serigalanya (`wolf.py`) cuma samsak buat tes suara, bukan aset game.
+
+## v8: bacokan daging buat monster (24 Des 2026, DITOLAK will: kayak plastik)
 - Permintaan will: kena monster harus "beneran kayak suara ngebacok daging, ngelukain kulit monster".
 - Baru: `flesh_1..3`, `flesh_heavy`, diputar bareng `hit_*` + `ice_*`. Urutannya: mata pedang masuk, urat/tulang retak, kulit kesobek, daging kebuka, darah nyiprat. Rekaman basah dan tulang retak CC0, dekat nada aslinya.
 - Es diturunin 4 dB kalau yang kena daging, biar bacokannya nggak ketutup.
