@@ -24,11 +24,17 @@ def curve(ts, ys, t, mono):
 def gauss(A, s, fps):
     r = int(3.5*s*fps)+1; w = np.exp(-.5*(np.arange(-r, r+1)/(s*fps))**2); w /= w.sum()
     P = np.pad(A, ((r, r), (0, 0)), "edge"); return np.stack([np.convolve(P[:, c], w, "valid") for c in range(A.shape[1])], 1)
-def tracks(fps):
+CUT = None
+def split(K, R, L):       # one list of (time, value) per channel
     TR = {}
-    for t, d in keys.K:
+    for t, d in K:
         for k, v in d.items(): TR.setdefault(k, []).append((t, tuple(v) if hasattr(v, "__len__") else (v,)))
-    TR["footR"] = [(r[0], r[1:]) for r in keys.R]; TR["footL"] = [(r[0], r[1:]) for r in keys.L]
+    TR["footR"] = [(r[0], r[1:]) for r in R]; TR["footL"] = [(r[0], r[1:]) for r in L]; return TR
+def tracks(fps):
+    TR = split(keys.K, keys.R, keys.L)
+    if CUT:               # an ending: the full combo, sampled finely up to the cut, then the keys of the ending
+        for k, tr in CUT[1].items():
+            ts = [a for a, _ in tr]; TR[k] = [(t, tuple(curve(ts, [b[c] for _, b in tr], t, k in MONO) for c in range(len(tr[0][1])))) for t in np.arange(0, CUT[0]+.001, .005)]+[x for x in TR[k] if x[0] > CUT[0]+.01]
     N = round(keys.DUR*fps)+1; sub = 4; out = {}
     for k, tr in TR.items():
         ts = [a for a, _ in tr]; lag = LAG.get(k, 0); A = []
@@ -36,7 +42,13 @@ def tracks(fps):
             t = i/(fps*sub); t = max(0, t-lag*min(1, (keys.DUR-t)/.3)); A.append([curve(ts, [b[c] for _, b in tr], t, k in MONO) for c in range(len(tr[0][1]))])
         out[k] = gauss(np.array(A), SIG.get(k, .02), fps*sub)[::sub]
     return out, N
+def ending(n, fps=60):    # hits 1..n and then the closing move
+    global CUT; bake(fps); old = keys.K, keys.R, keys.L, keys.DUR
+    c, K, R, L, d = keys.ending(n); CUT = (c, split(*old[:3]))
+    try: keys.K, keys.R, keys.L, keys.DUR = K, R, L, d; return bake(fps)
+    finally: (keys.K, keys.R, keys.L, keys.DUR), CUT = old, None
 def bake(fps=60):
+    global EDGES
     A, N = tracks(fps); tm = np.arange(N)/fps
     A["blade"] /= np.linalg.norm(A["blade"], axis=1)[:, None]
     br = np.sin(tm*2*np.pi/2.6); A["chestR"][:, 1] += .7*br; A["z"][:, 0] += .01*br
@@ -49,6 +61,11 @@ def bake(fps=60):
         b = wb[i]; Pm = np.eye(3)-np.outer(b, b); q = T[i] @ rest; q = np.array(tuple(q)); w0 = 1.2*(max(0, 1-tm[i]/.12)+max(0, 1-(keys.DUR-tm[i])/.35))**2
         m = Pm @ (ten[i].reshape(3, 3)+w0*20*np.outer(q, q)) @ Pm; w, v = np.linalg.eigh(m); e = V(v[:, 2]); e = -e if e.dot(last) < 0 else e; last = e; e_.append(tuple(e))
     e_ = gauss(np.array(e_), .02, fps)
+    if CUT:                    # the roll of the blade is the full combo's up to the cut, then eases into the ending's own
+        for i in range(N):
+            u = min(1, max(0, (tm[i]-CUT[0])/.18)); u = u*u*(3-2*u); b = V(wb[i]).normalized(); o_ = V(EDGES[min(i, round(CUT[0]*fps))]); o_ = (o_-b*o_.dot(b)).normalized(); n_ = V(e_[i]); n_ = (n_-b*n_.dot(b)).normalized()
+            a_ = math.atan2(b.dot(o_.cross(n_)), o_.dot(n_)); e_[i] = tuple(Q(b, a_*u) @ o_)
+    else: EDGES = e_
     C = []; prev_q = None
     for i in range(N):
         Ti = T[i].transposed(); o = V((*A["pos"][i], 0)); c = dict(turn=A["turn"][i, 0], hip=(0, 0, A["z"][i, 0]), two=0, rev=0, kneeR=0, kneeL=0)

@@ -5,7 +5,7 @@ import math, os, numpy as np, bpy
 from mathutils import Vector as V, Matrix as M
 HERE = os.path.dirname(os.path.abspath(__file__)); VFX = os.path.normpath(os.path.join(HERE, "../../../../VFX"))
 PACK = VFX+"/IceSkill/roblox_pack/"; T1 = VFX+"/textures_v1/"; TEX = os.environ.get("TEX", VFX+"/BasicAttack/tex/")
-FPS = 60; TIP = 4.75; EDGE = .90; TIER = int(os.environ.get("TIER", 3)); BOW = [float(x) for x in os.environ.get("BOW", "-2.6,-2.6,1.2").split(",")]; COL, ROW = 72, 7; H0 = .26
+FPS = 60; TIP = 4.75; EDGE = .90; TIER = int(os.environ.get("TIER", 3)); BOW = [float(x) for x in os.environ.get("BOW", "-2.6,3.0,1.2").split(",")]; COL, ROW = 72, 7; SIZE = (.8, .8, 1.); H0 = .26   # SIZE: how much of the full sheet hits 1-3 keep (will, 23 Dec: 20% smaller on 1 and 2)
 ICE, WHT, DEEP = np.array((.30,.70,1.)), np.array((.90,.98,1.)), np.array((.08,.30,.85))
 ss = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
 def img(p): return bpy.data.images.load(p, check_existing=True)
@@ -28,10 +28,10 @@ class Cards(Mesh):
         if a <= .004 or s.n >= s.max: return
         b = s.n*4; p, ax, ay = np.asarray(p), np.asarray(ax), np.asarray(ay); s.P[b:b+4] = p-ax-ay, p+ax-ay, p+ax+ay, p-ax+ay; s.C[b:b+4] = (*col, a); s.U[b:b+4] = (uv[0],uv[1]), (uv[2],uv[1]), (uv[2],uv[3]), (uv[0],uv[3]); s.n += 1
 class Fx:
-    def __init__(s, den, sub, play, keys, cam):
+    def __init__(s, den, sub, play, keys, cam, end=0):
         s.A, s.sp = den; s.sub, s.play, s.keys, s.cam = sub, play, keys, cam; s.rng = np.random.default_rng(3); s.first = {}
         for i, k in enumerate(play): s.first.setdefault(k, i)
-        s.tipp = s.A[:, :3]+s.A[:, 3:]*TIP; s.C = keys.CONTACT
+        s.tipp = s.A[:, :3]+s.A[:, 3:]*TIP; s.end = end; s.C = keys.CONTACT[:end or 4]; s.nh = len(s.C)
         s.tc = [s.rt(c) for c in s.C]; grid = [(h*(COL*ROW)+c*ROW+r, h*(COL*ROW)+c*ROW+r+1, h*(COL*ROW)+(c+1)*ROW+r+1, h*(COL*ROW)+(c+1)*ROW+r) for h in range(6) for c in range(COL-1) for r in range(ROW-1)]
         s.slash = Mesh("fx_slash", 6*COL*ROW, grid, material("fx_slash", TEX+"/slash_ice.png", 1.15)); s.spear = Cards("fx_spear", 8, TEX+"/thrust_ice.png", 1.15); s.frost = Cards("fx_frost", 3, TEX+"/frost_sweep.png", 1.0)
         s.glow = Cards("fx_glow", 260, PACK+"tex/glow.png", 1.2); s.star = Cards("fx_star", 24, PACK+"tex/star.png", 1.4); s.mist = Cards("fx_mist", 90, PACK+"tex/puff.png", .9); s.need = Cards("fx_need", 40, PACK+"tex/needle.png", 1.3); s.ring = Cards("fx_ring", 10, T1+"shock_ring.png", 1.1); s.flake = Cards("fx_flake", 30, PACK+"tex/snowflake.png", 1.1)
@@ -58,7 +58,7 @@ class Fx:
             me = bpy.data.meshes.new("dummy"); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
             for v in bm.verts: v.co = V([v.co[i]*sz[i]+c[i] for i in range(3)])
             bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(sz)*.16, segments=3, affect="EDGES"); bm.to_mesh(me); bm.free(); me.materials.append(s.dm); o = bpy.data.objects.new("dummy", me); bpy.context.scene.collection.objects.link(o); s.do.append(o)
-        s.push = [(s.tc[0], .35, (-5, 3)), (s.tc[1], .35, (6, 4)), (s.tc[2], .8, (7, 7)), (s.tc[3]+.05, 2.6, (0, 13))]; s.Y0 = 6.5
+        s.push = [(t+dt_, d, a) for t, (dt_, d, a) in zip(s.tc, ((0, .35, (-5, 3)), (0, .35, (6, 4)), (0, .8, (7, 7)), (.05, 2.6, (0, 13))))]; s.Y0 = 6.5
     def dy(s, T): return s.Y0+sum(d*(1-math.exp(-(T-t0)/.09)) for t0, d, _ in s.push if T > t0)
     def pose_dummy(s, T):
         r = p = 0
@@ -71,13 +71,17 @@ class Fx:
     def arcs(s):
         """the path of the blade of each cut becomes one fixed mesh (baked per hit for the game as well)"""
         s.arc = []; sp = np.linalg.norm(np.gradient(s.tipp, axis=0), axis=1)*FPS*s.sub
-        for h, lim in enumerate((70, 70, 85)):
+        for h, lim in enumerate((70, 70, 85)[:s.nh]):
             c = round(s.C[h]*FPS*s.sub); a = b = c
             while sp[a-1] > lim: a -= 1
             while sp[b+1] > lim: b += 1
             a = max(a, round((.247, .655, 1.19)[h]*FPS*s.sub))     # not the part that starts behind the back, right in front of the camera
+            if SIZE[h] < 1:         # drop the part above and behind the head: the start of the falling cut, the end of the rising one
+                L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(s.tipp[a:b+1], axis=0), axis=1))]); x = np.arange(a, b+1)
+                if h == 0: a = round(np.interp(L[-1]*(1-SIZE[h]), L, x))
+                else: b = round(np.interp(L[-1]*SIZE[h], L, x))
             L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(s.tipp[a:b+1], axis=0), axis=1))]); u = np.linspace(0, L[-1], COL); f = np.interp(u, L, np.arange(a, b+1)); g = np.array([[np.interp(x, np.arange(len(s.A)), s.A[:, k]) for k in range(6)] for x in f]); d = g[:, 3:]/np.linalg.norm(g[:, 3:], axis=1)[:, None]
-            hs = H0+(1-H0)/EDGE*np.linspace(0, 1, ROW); P = g[:, None, :3]+d[:, None]*TIP*hs[None, :, None]
+            h0 = 1-(1-H0)*SIZE[h]; hs = h0+(1-h0)/EDGE*np.linspace(0, 1, ROW); P = g[:, None, :3]+d[:, None]*TIP*hs[None, :, None]
             n = np.cross(d[0], d[COL//2])+np.cross(d[COL//2], d[-1]); n /= np.linalg.norm(n); un = u/L[-1]      # bowl: the inner side leans out of the plane, so the sheet opens towards a camera behind the player
             P = P+n*BOW[h]*((1-np.linspace(0, 1, ROW))**1.3)[None, :, None]*(np.sin(np.pi*np.clip(un*.85+.12, 0, 1))**.7)[:, None, None]; s.arc.append(dict(P=P, u=u/L[-1], L=L[-1], a=a, b=b, idx=np.arange(a, b+1), s=L/L[-1])); print("arc", h+1, "t %.3f-%.3f" % (a/FPS/s.sub, b/FPS/s.sub), "len", round(L[-1], 1))
     def emit(s):
@@ -100,8 +104,15 @@ class Fx:
                 for j in range(3): add("flake", t0+.02, r.uniform(.5, .95), p+r.normal(0, .5, 3), r.normal(0, 2, 3)+(0,1.5,1.5), -3, 2, r.uniform(.12, .24), WHT, .8, r.uniform(-3, 3))
         # feet: every plant, take-off and landing gives a low puff of snow
         for t0, x, y, n, sp in ((.30,.66,1.7,4,2.4), (.665,-.55,2.2,4,2.0), (.965,.2,1.6,7,3.0), (1.27,.1,2.1,12,6.0), (1.82,-.6,1.1,6,4.0), (1.885,.42,4.5,7,3.4)):
+            if s.end and t0 > s.keys.CHAIN[s.end-1]: continue
             for j in range(int(n*k)):
                 a = r.uniform(0, 2*math.pi) if t0 != 1.82 else r.uniform(-2.2, -.9); add("mist", s.rt(t0)+r.uniform(0, .03), r.uniform(.35, .7), np.array((x, y, .15))+r.normal(0, .1, 3)*(1,1,.3), np.array((math.cos(a), math.sin(a), .22))*sp*r.uniform(.6, 1.3), .4, 4, r.uniform(.45, .8), ICE*.45+WHT*.55, .26, r.uniform(-1, 1))
+        if s.end:                                               # closing moves: only a little snow
+            f0, n = ((.60, 16), (1.10, 8), (1.70, 8))[s.end-1]
+            for j in range(int(n*k)):
+                t = f0+r.uniform(0, (.06, .16, .16)[s.end-1]); q = round(t*FPS*s.sub); q = min(q, len(s.A)-2); v = (s.tipp[q+1]-s.tipp[q-1])*FPS*s.sub/2; add("glow", s.rt(t), r.uniform(.25, .6), s.A[q, :3]+s.A[q, 3:]*r.uniform(2.6, TIP), v*r.uniform(.15, .45)+r.normal(0, .7, 3), -5, 2.5, r.uniform(.03, .08), WHT, .85, 0)
+        s.spk, s.row = [], []
+        if s.nh < 4: return
         # thrust: a few points of snow are pulled along the spear
         t0 = s.tc[3]
         for j in range(int(34*k)): a = r.uniform(0, 6.28); q = r.uniform(.15, .9); add("glow", t0-.02+r.uniform(0, .06), r.uniform(.2, .55), np.array((q*math.cos(a), r.uniform(4, 9), 3+q*math.sin(a))), np.array((.6*math.cos(a), r.uniform(8, 26), .6*math.sin(a))), -1.5, 3.2, r.uniform(.03, .09), WHT, .9, 0)
@@ -140,12 +151,12 @@ class Fx:
                     for g_ in (1, -1): s.need.add(p+d*g_*Ls*.5, side*.20*(1-q), d*g_*Ls*.5, WHT, (1-q)**.5)
                 z = (.95 if not big else 1.5)*(.6+.8*min(1, q*4))*(1-q*.55); an = (.5, -.4, .2, 0)[h]; cs, sn = math.cos(an), math.sin(an); s.star.add(p, (R*cs+U*sn)*z, (U*cs-R*sn)*z, WHT, (1-q)**.8)
         # the glint that runs up the blade in the still beat before the thrust
-        t0 = s.rt(1.655); a = T-t0
+        t0 = s.rt(1.655) if s.nh == 4 else s.rt(1.90) if s.end == 3 else 99; a = T-t0      # (ending 3: when the blade stands before the face)
         if 0 <= a < .20:
             q = a/.20; g, d = s.A[ks, :3], s.A[ks, 3:]; p = g+d*(1.0+(TIP-1.0)*min(1, q/.55)); z = .35+1.0*ss(.45, .62, q)*(1-ss(.7, 1, q)); s.star.add(p-np.array((0,.2,0)), R*z, U*z, WHT, 1-ss(.8, 1, q))
-        s.thrust(T, ks, R, U, cp)
+        if s.nh == 4: s.thrust(T, ks, R, U, cp)
         # frost left on the ground by the spin
-        a = T-s.tc[2]+.03
+        a = T-s.tc[2]+.03 if s.nh > 2 else -1
         if 0 <= a < .85: z = 6.0*(.55+.45*(1-math.exp(-a/.05))); s.frost.add((.03, 2.1, .05), (z*math.cos(.4), z*math.sin(.4), 0), (-z*math.sin(.4), z*math.cos(.4), 0), (1,1,1), .62*(1-ss(.22, .85, a)))
         for c in s.cards+[s.cr, s.slash]: c.flush()
     def slashes(s, T, ks):

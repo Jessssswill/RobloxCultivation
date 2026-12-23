@@ -6,7 +6,8 @@ from mathutils import Vector as V, Matrix as M
 import bake, old
 rig, keys = bake.rig, bake.keys
 a = sys.argv[sys.argv.index("--")+1:]; out, mode = a[0], a[1]; os.makedirs(out, exist_ok=True)
-FPS = 60; NEW, CH = bake.bake(FPS); OLD, OLDC = old.bake(FPS); TIP = 4.75
+FPS = 60; E_ = int(os.environ.get("END", 0)); NEW, CH = bake.ending(E_, FPS) if E_ else bake.bake(FPS); CON = keys.CONTACT[:E_] if E_ else keys.CONTACT   # END=1..3: stop after that hit
+OLD, OLDC = old.bake(FPS); TIP = 4.75
 def stats(name, S, spans, contacts):
     P = {k: np.array([tuple(W[k][1]) for W in S]) for k in ("LT", "RF", "LF", "SW")}; tip = np.array([tuple(W["SW"][1]+W["SW"][0] @ V((0, 0, TIP))) for W in S])
     sp = np.linalg.norm(np.diff(tip, axis=0), axis=1)*FPS; grip = np.array([tuple(W["SW"][1]) for W in S]); print("==", name, "tip min z", tip[:, 2].min().round(2), "at", round(tip[:, 2].argmin()/FPS, 2), "hip travel", (P["LT"][-1]-P["LT"][0]).round(2), "hip z", P["LT"][:, 2].min().round(2), P["LT"][:, 2].max().round(2))
@@ -20,7 +21,11 @@ def stats(name, S, spans, contacts):
     v = np.array([x[0] for x in J]); print("  jolts >600:", int((v > 600).sum()), ">1000:", int((v > 1000).sum()), "rms", round(float(np.sqrt((v**2).mean()))), "in", round(len(S)/FPS, 2), "s; worst", [(round(x), j, t) for x, j, t in sorted(J, reverse=True)[:10]])
 if mode == "check":
     stats("OLD", OLD, old.SPANS, OLDC)
-    S = [W for _, W, _ in NEW]; c = keys.CONTACT; stats("NEW", S, list(zip([0]+keys.CHAIN, keys.CHAIN+[2.3])), c)
+    S = [W for _, W, _ in NEW]; c = CON; stats("NEW", S, list(zip([0]+keys.CHAIN, keys.CHAIN[:len(c)]+[2.3])), c)
+    if E_:                          # the ending must leave the full combo without a step
+        F, _ = bake.bake(FPS)
+        for t in (CON[-1], keys.CHAIN[E_-1]-.03, keys.CHAIN[E_-1]): i = round(t*FPS); X, Y = F[i][1], S[i]; print("  against the full combo at %.2f: place %.3f stud, turn %.1f deg" % (t, max((X[k][1]-Y[k][1]).length for k in X), max(math.degrees((X[k][0].transposed() @ Y[k][0]).to_quaternion().angle) for k in X)))
+    if E_: stats("ENDING", S[round(keys.CHAIN[E_-1]*FPS):], [], [])
     for k_, lim in (("Rreach", .12), ("Lreach", .3), ("Rfoot", .06), ("Lfoot", .06)):
         b = [(round(t, 2), round(i[k_], 2)) for t, _, i in NEW if i[k_] > lim]; print("  over", k_, len(b), b[::max(1, len(b)//8)])
     for t in c:
@@ -116,7 +121,7 @@ nr = len(ROWS); tm_ = bpy.data.meshes.new("trail"); tm_.from_pydata([(0,0,-9)]*(
 tc = tm_.color_attributes.new("A", "FLOAT_COLOR", "POINT"); TO = bpy.data.objects.new("trail", tm_); sc.collection.objects.link(TO); tmat = bpy.data.materials.new("trail"); tmat.use_nodes = True; nt = tmat.node_tree; nt.nodes.clear(); tmat.surface_render_method = "BLENDED"; tmat.use_backface_culling = False
 nn = lambda t: nt.nodes.new("ShaderNode"+t); vc, em, tr_, mx, ou = nn("VertexColor"), nn("Emission"), nn("BsdfTransparent"), nn("MixShader"), nn("OutputMaterial"); vc.layer_name = "A"; em.inputs[1].default_value = 1.35
 nt.links.new(vc.outputs[0], em.inputs[0]); nt.links.new(vc.outputs[1], mx.inputs[0]); nt.links.new(tr_.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], ou.inputs[0]); tm_.materials.append(tmat); TO.visible_shadow = False
-THR = dict(new=keys.CONTACT[3], old=OLDC[3])
+THR = dict(new=CON[3] if len(CON) > 3 else 99, old=OLDC[3])
 def trail(ver, i):
     A, sp = DEN[ver]; k0 = min(i*SUBF, len(A)-1); P = np.zeros((COLS_*nr+8, 3)); P[:, 2] = -9; C_ = np.zeros((COLS_*nr+8, 4)); ice, wht = np.array((.18, .55, 1.)), np.array((.92, .98, 1.))
     for c in range(COLS_):
@@ -129,14 +134,14 @@ def trail(ver, i):
     tm_.vertices.foreach_set("co", P.astype(np.float32).ravel()); tc.data.foreach_set("color", C_.astype(np.float32).ravel()); tm_.update()
 def played(S, con):   # frame list with the game's hit-stop: 0.055 s per hit, 0.1 s on the finisher
     o = []
-    for i in range(len(S)): o += [i]*(1+(3 if any(round(c*FPS) == i for c in con[:3]) else 6 if round(con[3]*FPS) == i else 0))
+    for i in range(len(S)): o += [i]*(1+(3 if any(round(c*FPS) == i for c in con[:3]) else 6 if len(con) > 3 and round(con[3]*FPS) == i else 0))
     return o
-PLAY = dict(new=played(SN, keys.CONTACT), old=played(OLD, OLDC))
+PLAY = dict(new=played(SN, CON), old=played(OLD, OLDC))
 FX = None
 if mode in ("fxsheet", "fx", "live"):   # the ice effects (fx.py) instead of the plain trail
     import fx; VIEWS["main"] = ((2.9,-12.6,5.0), 24.5); bg.inputs[0].default_value = (.022,.04,.085,1); ck.inputs["Color1"].default_value = (.035,.045,.065,1); ck.inputs["Color2"].default_value = (.05,.064,.09,1)
     for l_ in bpy.data.lights: l_.energy *= .8; l_.shadow_filter_radius = 3; l_.shadow_maximum_resolution = .02; l_.angle = .02
-    bpy.data.objects.remove(TO); FX = fx.Fx(DEN["new"], SUBF, PLAY["new"]+[len(SN)-1]*20, keys, co)
+    bpy.data.objects.remove(TO); FX = fx.Fx(DEN["new"], SUBF, PLAY["new"]+[len(SN)-1]*(8 if E_ else 20), keys, co, E_)
 def fxframe(i, view="main"): k_ = FX.play[min(i, len(FX.play)-1)]; place("new", k_); f_ = FOL["new"][min(k_, len(FOL["new"])-1)]; look(view, (f_[0], f_[1]+(3 if view == "side" else 0), 3.0)); bpy.context.view_layer.update(); FX.update(i)
 if mode == "fxsheet":   # fxsheet f0,f1,.. [views]: played frames (hit-stop included)
     n = int(os.environ.get("PX", 480)); sc.render.resolution_x, sc.render.resolution_y = n, n*9//16; sc.eevee.taa_render_samples = 6; C = int(os.environ.get("COLS", 4)); fs = [int(x) for x in a[2].split(",")]; rows = []
@@ -150,12 +155,13 @@ elif mode == "live":   # opened in Blender's window (buka_basic_attack.bat): pre
     sc.render.fps = FPS; sc.frame_start, sc.frame_end = 0, len(FX.play)-1; sc.render.resolution_x, sc.render.resolution_y = 1280, 720; sc.sync_mode = "NONE"
     for n_, t_ in zip(("1 tebas turun", "2 sabet naik", "3 putar", "4 tusuk"), FX.tc): sc.timeline_markers.new(n_, frame=round(t_*FPS))
     def live_(sc_, dg=None): fxframe(sc_.frame_current, bpy.context.scene.get("view", "main"))
-    bpy.app.handlers.frame_change_pre.append(live_); sc.frame_set(round(FX.tc[2]*FPS)+6); live_(sc)
+    bpy.app.handlers.frame_change_pre.append(live_); sc.frame_set(round(FX.tc[-1]*FPS)+6); live_(sc)
     for scr in bpy.data.screens:
         for ar in scr.areas:
             if ar.type == "VIEW_3D": ar.spaces[0].region_3d.view_perspective = "CAMERA"; ar.spaces[0].shading.type = "RENDERED"; ar.spaces[0].overlay.show_overlays = False
 elif mode == "fx":   # fx [first last]
-    sc.render.resolution_x, sc.render.resolution_y = 1280, 720; sc.eevee.taa_render_samples = 8
+    sc.render.resolution_x, sc.render.resolution_y = 1280, 720; sc.eevee.taa_render_samples = 6
+    if os.environ.get("LAB"): lab = bpy.data.curves.new("lab", "FONT"); lab.size = .2; lab.body = os.environ["LAB"]; lo = bpy.data.objects.new("lab", lab); sc.collection.objects.link(lo); lab.materials.append(mat("lab", (1, 1, 1), emit=1)); lo.parent = co; lo.location = (-3.45, 1.72, -5); lo.visible_shadow = False
     for i in range(int(a[2]) if len(a) > 2 else 0, int(a[3]) if len(a) > 3 else len(FX.play)): fxframe(i, os.environ.get("VIEW", "main")); sc.render.filepath = "%s/f_%04d.png" % (out, i); bpy.ops.render.render(write_still=True)
 if mode == "sheet":
     ver = os.environ.get("VER", "new"); n = int(os.environ.get("PX", 300)); sc.render.resolution_x = sc.render.resolution_y = n; sc.eevee.taa_render_samples = 6; ts = [float(x) for x in a[2].split(",")]; vs = (a[3] if len(a) > 3 else "main,side").split(","); C = int(os.environ.get("COLS", 8)); rows = []

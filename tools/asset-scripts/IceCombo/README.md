@@ -16,4 +16,9 @@ v2 ala donghua: tebas turun, sabet naik, putar 360 sambil lompat, tusuk. Ancang-
 - Boneka latihan, lantai, dan warna latar cuma buat preview.
 
 Kontak: 0.30 / 0.72 / 1.28 / 1.86 detik (dihitung dari klik pertama, kalau klik terus). Tiap pukulan kena 1 kali.
-Belum ada: akhiran per pukulan kalau pemain berhenti di tengah combo, versi sambil jalan, ekspor ke Lua.
+## Penutup kalau pemain berhenti klik
+`END` di `keys.py`, dipilih pakai `END=1/2/3` di depan perintah `render.py` (check, fxsheet, fx, live). Sampai titik potong (`CHAIN`) gerakannya salinan persis combo penuh, habis itu baru titik kunci penutup. Berhenti di tempat, balik ke pose siaga, dan boleh dipotong klik berikutnya.
+1. habis tebas turun (0,70 dtk): kibas salju dari bilah. 2. habis sabet naik (0,74 dtk): bilah muter sekali di samping badan. 3. habis putaran (1,0 dtk): bilah tegak di depan wajah. Pukulan 4 udah punya penutup sendiri.
+`join.py` = gabungin beberapa folder frame jadi satu video.
+
+Belum ada: versi sambil jalan, ekspor ke Lua.
