@@ -380,18 +380,23 @@ local function burst(at, props, n)
 end
 
 -- ---------------------------------------------------------------- domain (dark world, only the ice glows)
-local domain = { depth = 0 }
+local domain = { depth = 0, run = 0 }
 local function domainOn(strength)
 	domain.depth += 1
 	if domain.depth > 1 then return end
+	domain.run += 1
 	local atm = Lighting:FindFirstChildOfClass("Atmosphere")
 	-- zone look scripts (ZonaLookV3) re-apply Lighting every frame; this attribute tells them to pause while the domain is up
 	Lighting:SetAttribute("FxLightingLock", (Lighting:GetAttribute("FxLightingLock") or 0) + 1)
-	local saved = { Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient,
+	-- still fading back from the last domain: the look on screen is half dark, the real one is the one already saved
+	local fading = domain.saved ~= nil
+	local saved = domain.saved or { Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient,
 		EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale, EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
 		ExposureCompensation = Lighting.ExposureCompensation, ClockTime = Lighting.ClockTime }
 	domain.saved = saved
-	if atm then
+	if fading then
+		atm = domain.atm
+	elseif atm then
 		domain.atmSaved = { Density = atm.Density, Color = atm.Color, Decay = atm.Decay, Glare = atm.Glare, Haze = atm.Haze, Offset = atm.Offset }
 	else
 		atm = Instance.new("Atmosphere")
@@ -432,16 +437,19 @@ local function domainOff(t)
 	if domain.saved.ClockTime > 12 then Lighting.ClockTime = 23.99 end -- back the way it came, not through a bright noon
 	tw(Lighting, t, domain.saved)
 	if domain.atmSaved then tw(domain.atm, t, domain.atmSaved) end
-	if domain.tempAtm then tw(domain.tempAtm, t, { Density = 0 }); Debris:AddItem(domain.tempAtm, t + 0.1) end
+	if domain.tempAtm then tw(domain.tempAtm, t, { Density = 0 }) end
 	tw(domain.cc, t, { Brightness = 0, Saturation = 0, Contrast = 0, TintColor = Color3.new(1, 1, 1) })
+	local run = domain.run
 	task.delay(t + 0.05, function()
 		local n = (Lighting:GetAttribute("FxLightingLock") or 1) - 1
 		Lighting:SetAttribute("FxLightingLock", n > 0 and n or nil)
+		if domain.run ~= run then return end -- someone cast again during the fade: that domain still needs the saved look
+		if domain.tempAtm then domain.tempAtm:Destroy() end
+		domain.saved, domain.atmSaved, domain.tempAtm = nil, nil, nil
 	end)
 	tw(domain.bloom, t, { Intensity = 0 })
 	Debris:AddItem(domain.cc, t + 0.1)
 	Debris:AddItem(domain.bloom, t + 0.1)
-	domain.saved, domain.atmSaved, domain.tempAtm = nil, nil, nil
 end
 
 -- what stands behind the scene in the approved video: a deep blue glow over low banks of mist. One picture that always

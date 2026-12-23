@@ -8,7 +8,8 @@ Dari agen `pengecek-aturan`. Nomor 1-5 udah dibuka lagi di kodenya. Yang udah di
 2. **Auman naga Skyrim** (`CombatCore.lua:1356, 1360`, dipakai di 1405, 1450, 1949). Wajib diganti sebelum rilis. `ROAR_ID = ""` balik ke suara bawaan Roblox.
 3. **Jejak tebasan basic attack = lempengan Neon** (`SwordFX.lua:406-425`). Kerjain bareng efek combo baru.
 4. **Skill Z/X/G tanpa tier HP dan banyak Neon** (`WeaponSkillClient.client.lua:70`, `CombatCore.lua:103`).
-5. **Cahaya bisa ketinggalan redup** (`IceLotusClient.client.lua:384-393, 429-444`) kalau dua pemain es cast beruntun dalam 1 detik. Dari baca kode.
+5. **Cahaya bisa ketinggalan redup: BERES 23 Des** (`IceLotusClient.client.lua`, `domainOn` / `domainOff`). Bug-nya beneran ada: kalau skill V kedua mulai pas cahaya skill pertama lagi dibalikin (detik 6,95 sampai 7,95), nilai setengah redup kesimpan sebagai nilai asli. Di `DemonRealm` brightness nyangkut di 0,246, harusnya 0,8. Di zona yang dipegang `ZonaLookV3` (hutan, desa, sekte) cahayanya pulih sendiri, jadi yang kena cuma tempat kayak `DemonRealm` dan `TrialArena`. Sekarang nilai asli disimpan sampai cahaya selesai balik.
+   - Dites di Play: satu cast, cast kedua di detik 3 / 7,05 / 7,6, tiga cast beruntun, tanpa Atmosphere, dan di hutan pakai tombol V. Semua balik ke nilai awal. Pemain kedua masih tiruan (badan kembaran di satu client), belum dites pakai dua pemain asli.
 
 Perlu dicek di Studio / Creator Store (laporan agen, belum dicek ulang):
 - Asal dan lisensi `InkM1Assets` (`SwordFX.lua:2-3, 82-83, 286-291`).
@@ -19,3 +20,7 @@ Bersih: nggak ada `require(angka)`, `loadstring`, `HttpService`, secret, atau ko
 
 Ketemu pas tes Play 23 Des:
 - `StarterPack.QiSword.HitServer` gagal jalan gara-gara sisa tanda di baris 29: **BERES 23 Des** (di Studio; script di dalam Tool, belum ada salinannya di repo). Damage nggak dobel: 7 ayunan di Play = 7 kali damage (15/15/15/35, sekali 23 karena crit).
+
+Ketemu pas ngerjain nomor 5, dicatat aja, belum dikerjain:
+- `Workspace` punya dua model `DemonRealm`, masing-masing 2.493 part di posisi yang sama. Kemungkinan dobel, tanya map designer sebelum ada yang dihapus.
+- Dari baca kode, belum dites: kalau pemain pindah zona pas skill V orang lain lagi jalan, cahaya bisa balik ke zona lama (`ZoneLighting` cuma nulis sekali pas ganti zona).
