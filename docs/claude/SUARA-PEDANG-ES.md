@@ -14,7 +14,19 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
-## v6: nggak nusuk telinga, es lebih padat, combo jadi nada (23 Des 2026, TUNGGU will dengerin)
+## v7: balik ke v3, tusukan baru, es jadi lapisan sendiri (24 Des 2026, TUNGGU will dengerin)
+- will soal v6: "jadi jelek". Yang dia suka **suara pedang v3, karena ayunannya kerasa real banget**. Yang kurang di v3 cuma dua: hantaman tusukan jelek, suara es kurang.
+- **Patokan mulai sekarang: rasa real.** Bahan dari rekaman yang nadanya nggak ditarik jauh. Jangan ada denting bernada, jangan ada bass buatan yang panjang.
+- Dari v3, identik bit per bit: 5 ayunan + `hit_1`, `hit_2`, `hit_3`. JANGAN diubah.
+- Kesalahan gua di v4-v6: file ayunannya sama, tapi di video volumenya diturunin dan combo nebas angin dibuang, jadi ayunannya selalu ketutup hantaman. Di v7 combo angin balik dan volume ayunan dinaikin lagi. Di game: ayunan jangan lebih pelan dari perbandingan di `video.py`.
+- `hit_heavy` baru: resep pukulan 1-3 yang diberatin (tikaman, badan, satu bass 52 Hz yang jatuh dan cepat hilang). Tanpa gong, guntur, atau nada panjang.
+- `ice_1..3`, `ice_heavy` baru: es pecah asli (retak, remuk, serpihan jatuh satu-satu), mulai sekitar 20 ms sesudah kontak biar hantaman v3 nggak berubah.
+- Bahan: `hit_*` udah berisi daging. Zirah sisik = `hit_*` + `ice_*` + `scale_*` di atasnya. Total tetap 17 file (5 ayunan, 4 hantaman, 4 es, 4 sisik).
+- Video: `ComboEs_v7.mp4` (angin, daging, sisik), dirakit `video.py` dari frame yang udah ada. Yang lama: `suara_v6/`, `ComboEs_v6.blend`.
+- Baru diukur, belum dinilai telinga.
+- Buat pemasangan di game (dari sesi animasi, 24 Des): gerakan baru udah aktif di `SwordCombo.STYLES.Moon`. Kena tiap klip dihitung dari awal klip: 0.30 / 0.2533 / 0.3967 / 0.3933 detik, pukulan berikut paling cepat (`clip.chain`) 0.4667 / 0.4167 / 0.5833 / 0.64. `at` putaran dan tusukan 0.40, lebih 3-7 ms, jadi mulai dari `TimePosition` selisihnya.
+
+## v6: nggak nusuk telinga, es lebih padat, combo jadi nada (23 Des 2026, DITOLAK will: "jadi jelek")
 - Permintaan will soal v5: jangan bikin sakit telinga, bikin nagih, suara es dibenerin lagi. Video: `ComboEs_v6.mp4`. Yang lama: `suara_v5/`, `ComboEs_v5.blend`.
 - Penyebab sakitnya (diukur, dibanding hantaman di dua video TikTok patokan): frekuensi 2-10 kHz lebih menonjol 5-10 dB, ada denging tunggal dari kaca, dan bagian tengah (250 Hz-2 kHz) kosong.
 - **Nggak nusuk**: `unwhistle()` neken denging tunggal, `tame()` ngasih batas atas buat 2 kHz ke atas. Hantaman ke daging sekarang di tengah rentang patokan, ke sisik di batas atasnya (sengaja, biar tetap kedengeran logam).
