@@ -88,7 +88,7 @@ local function kneel(plr, char, tool, land)
 						slow(m, t)
 					else
 						stun(m, t)
-						FxRemote:FireAllClients("Freeze", m, t)
+						FxRemote:FireAllClients("Freeze", m, t, true)
 					end
 				end
 			end
@@ -172,7 +172,7 @@ Remote.OnServerEvent:Connect(function(plr, what, look)
 		table.insert(skip, (m and m:FindFirstChildOfClass("Humanoid")) and m or res.Instance)
 		res = nil
 	end
-	local dash = res and math.max(4, (res.Position - root.Position).Magnitude - 3) or IceLotus.DASH
+	local dash = res and math.max(2.4, (res.Position - root.Position).Magnitude - 3) or IceLotus.DASH
 	local scale = dash / IceLotus.DASH
 
 	-- caster can't be hurt while leaping/landing (same guard the ultimates use)
@@ -180,7 +180,13 @@ Remote.OnServerEvent:Connect(function(plr, what, look)
 	Remote:FireAllClients("play", plr, origin, scale)
 
 	local cutLen = 20 * scale
-	local land = Core.ground(origin.Position + dir * dash)
+	local spot = origin.Position + dir * dash
+	local land = Core.ground(spot)
+	if land.Y > spot.Y + 2.5 then -- same rule as groundAt in IceLotusClient: he lands under a branch, not on it
+		rp.FilterDescendantsInstances = skip
+		local low = workspace:Raycast(spot + Vector3.new(0, 2.5, 0), Vector3.new(0, -50, 0), rp)
+		if low and land.Y - low.Position.Y > 5.5 then land = low.Position end
+	end
 	if dash >= 20 then
 		task.delay(EV.wipe, function() lineUp(char, origin, skip) end)
 	end

@@ -138,6 +138,10 @@ rp.FilterType = Enum.RaycastFilterType.Exclude
 local function groundAt(pos, ignore)
 	rp.FilterDescendantsInstances = { fxFolder, ignore, workspace:FindFirstChild("FX"), workspace:FindFirstChild("Monsters") }
 	local res = workspace:Raycast(pos + Vector3.new(0, 12, 0), Vector3.new(0, -60, 0), rp)
+	if res and res.Position.Y > pos.Y + 2.5 then -- a branch or a roof with room to stand under it: the floor below is meant
+		local low = workspace:Raycast(pos + Vector3.new(0, 2.5, 0), Vector3.new(0, -50, 0), rp)
+		if low and res.Position.Y - low.Position.Y > 5.5 then res = low end
+	end
 	return res and res.Position or Vector3.new(pos.X, pos.Y - 3, pos.Z)
 end
 
@@ -385,7 +389,7 @@ local function domainOn(strength)
 	Lighting:SetAttribute("FxLightingLock", (Lighting:GetAttribute("FxLightingLock") or 0) + 1)
 	local saved = { Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient,
 		EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale, EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
-		ExposureCompensation = Lighting.ExposureCompensation }
+		ExposureCompensation = Lighting.ExposureCompensation, ClockTime = Lighting.ClockTime }
 	domain.saved = saved
 	if atm then
 		domain.atmSaved = { Density = atm.Density, Color = atm.Color, Decay = atm.Decay, Glare = atm.Glare, Haze = atm.Haze, Offset = atm.Offset }
@@ -405,12 +409,15 @@ local function domainOn(strength)
 	bloom.Parent = Lighting
 	domain.cc, domain.bloom = cc, bloom
 	local t = 0.35
-	tw(Lighting, t, { Brightness = saved.Brightness * (1 - 0.85 * strength), Ambient = Color3.fromRGB(18, 26, 48),
-		OutdoorAmbient = Color3.fromRGB(22, 32, 60), EnvironmentDiffuseScale = 0.15, EnvironmentSpecularScale = 0.4,
-		ExposureCompensation = math.min(saved.ExposureCompensation, 0) - 0.5 * strength })
+	-- night: far things fade into the colour of the SKY, so under an afternoon sky the dark Atmosphere still came out as pale
+	-- fog behind the ice. With the sky black the ambient can be higher, so he and the enemies stay readable.
+	tw(Lighting, t, { Brightness = saved.Brightness * (1 - 0.85 * strength), Ambient = Color3.fromRGB(36, 50, 92),
+		OutdoorAmbient = Color3.fromRGB(42, 58, 108), EnvironmentDiffuseScale = 0.15, EnvironmentSpecularScale = 0.4,
+		ExposureCompensation = math.min(saved.ExposureCompensation, 0) - 0.15 * strength,
+		ClockTime = saved.ClockTime > 12 and 23.99 or 0 })
 	tw(atm, t, { Density = 0.62 * strength, Color = Color3.fromRGB(7, 12, 28), Decay = Color3.fromRGB(3, 6, 15), Glare = 0, Haze = 0, Offset = 0 })
 	-- the CC is ours alone, so it darkens even if some other script fights the Lighting values
-	tw(cc, t, { Brightness = -0.12 * strength, Saturation = -0.1 * strength, Contrast = 0.12 * strength, TintColor = Color3.fromRGB(200, 216, 255) })
+	tw(cc, t, { Brightness = -0.04 * strength, Saturation = -0.1 * strength, Contrast = 0.12 * strength, TintColor = Color3.fromRGB(200, 216, 255) })
 	tw(bloom, t, { Intensity = 0.35 * strength })
 end
 -- the glow of the ice itself: wider and stronger bloom, only while the Frozen Domain stands
@@ -422,6 +429,7 @@ end
 local function domainOff(t)
 	domain.depth -= 1
 	if domain.depth > 0 or not domain.saved then return end
+	if domain.saved.ClockTime > 12 then Lighting.ClockTime = 23.99 end -- back the way it came, not through a bright noon
 	tw(Lighting, t, domain.saved)
 	if domain.atmSaved then tw(domain.atm, t, domain.atmSaved) end
 	if domain.tempAtm then tw(domain.tempAtm, t, { Density = 0 }); Debris:AddItem(domain.tempAtm, t + 0.1) end
@@ -434,6 +442,46 @@ local function domainOff(t)
 	Debris:AddItem(domain.cc, t + 0.1)
 	Debris:AddItem(domain.bloom, t + 0.1)
 	domain.saved, domain.atmSaved, domain.tempAtm = nil, nil, nil
+end
+
+-- what stands behind the scene in the approved video: a deep blue glow over low banks of mist. One picture that always
+-- hangs BACK_DIST studs behind the caster as the camera sees him; it also covers the trees back there.
+local BACK_DIST = 30
+local function backdrop(root, floorY, life)
+	local p = anchorPart("Backdrop", CFrame.new(0, -500, 0))
+	p.Size = Vector3.new(200, 74, 0.05)
+	local g = Instance.new("SurfaceGui")
+	g.Face, g.LightInfluence, g.Brightness = Enum.NormalId.Back, 0, 1.6
+	g.SizingMode, g.CanvasSize = Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(1200, 440)
+	g.Parent = p
+	local group = Instance.new("CanvasGroup")
+	group.BackgroundTransparency, group.Size, group.GroupTransparency = 1, UDim2.fromScale(1, 1), 1
+	group.Parent = g
+	local function img(image, x, y, w, h, color, transparency)
+		local i = Instance.new("ImageLabel")
+		i.BackgroundTransparency, i.AnchorPoint, i.Image = 1, Vector2.new(0.5, 0.5), image
+		i.Position, i.Size, i.ImageColor3, i.ImageTransparency = UDim2.fromScale(x, y), UDim2.fromScale(w, h), color, transparency
+		i.Parent = group
+	end
+	img(tex("glow"), 0.5, 0.62, 1.15, 1.3, Color3.fromRGB(16, 66, 150), 0.1)
+	local puff = FDA and FDA:GetAttribute("puff") or ""
+	for i = 0, 7 do
+		img(puff, 0.06 + i * 0.125, 0.8 + (i % 3) * 0.03, 0.26, 0.24, Color3.fromRGB(34, 74, 150), 0.55 + (i % 2) * 0.12)
+	end
+	tw(group, 0.4, { GroupTransparency = 0 })
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local cam = workspace.CurrentCamera
+		if not p.Parent then conn:Disconnect() return end
+		local look = cam.CFrame.LookVector * Vector3.new(1, 0, 1)
+		if look.Magnitude < 0.05 or not root.Parent then return end
+		local pos = cam.CFrame.Position
+		local at = pos + look.Unit * (math.max(0, (root.Position - pos):Dot(look.Unit)) + BACK_DIST)
+		at = Vector3.new(at.X, floorY + 24, at.Z)
+		p.CFrame = CFrame.lookAt(at, at + look) -- its Back face looks at the camera
+	end)
+	task.delay(life, function() tw(group, 0.6, { GroupTransparency = 1 }) end)
+	Debris:AddItem(p, life + 0.7)
 end
 
 -- impact frame: one white frame, one dark frame (classic anime hit)
@@ -688,6 +736,12 @@ local function play(caster, origin, scale)
 	local rootH = origin.Position.Y - g0.Y -- hip height above ground at the cast
 	local dashLen = IceLotus.DASH * scale
 	local landG = groundAt(origin.Position + dir * dashLen, char)
+	-- ground beside the dash line. The ray can end on a branch or a roof, then ice would grow in mid air: keep to the slope he runs on
+	local function pathGround(pos)
+		local p = groundAt(pos, char)
+		local y = g0.Y + (landG.Y - g0.Y) * math.clamp((pos - g0):Dot(dir) / math.max(1, dashLen), 0, 1)
+		return p.Y > y + 2.5 and Vector3.new(p.X, y, p.Z) or p
+	end
 	local flat = CFrame.lookAt(g0, g0 + dir) -- ground frame at the start
 	local landCF = CFrame.lookAt(landG, landG + dir)
 	local cam = workspace.CurrentCamera
@@ -715,7 +769,7 @@ local function play(caster, origin, scale)
 	local function aim(dt)
 		local all = inPath()
 		local first, last = all[1], all[#all]
-		local far = last and math.clamp(last.p.Z, 3, dashLen * 0.7) or dashLen * 0.45
+		local far = last and math.min(math.max(last.p.Z, 3), dashLen * 0.7) or dashLen * 0.45 -- no clamp: a wall right ahead makes dashLen < 5
 		local z = first and math.clamp(first.p.Z, 3, math.max(3, dashLen - 5)) or dashLen * 0.45
 		local x = first and math.clamp(first.p.X, -4, 4) or 0
 		local k = aimZ and 1 - math.exp(-9 * dt) or 1
@@ -994,6 +1048,7 @@ local function play(caster, origin, scale)
 			return z1 + (BODY and BODY.root(2.02) * scale - z1 or 0) * (1 - (1 - b) ^ 2), side * (1 - b)
 		end
 		local moving = false
+		local turn0 = root.CFrame.Rotation
 		moveConn = RunService.PreSimulation:Connect(function(dt)
 			if os.clock() - t0 < EV.dash then aim(dt) end
 			local t = os.clock() - t0
@@ -1001,6 +1056,20 @@ local function play(caster, origin, scale)
 			-- held until the ice breaks; putting the sword away or dying lets go at once
 			if t < EV.dash - 0.02 or t > EV.shatter + 0.2 or (tool and tool.Parent ~= char) then
 				if moving then moving = false; hum.PlatformStand = false end
+				-- freezeGround / thawGround rewrite the terrain under his feet, and for a moment nothing carries him: seen once, he
+				-- fell through the map in the middle of the skill. Sunk into the spot he was cast on or landed on = back on top.
+				-- the camera films him from the front of the cast, so he turns there at once: cast while he ran sideways or towards
+				-- the player, the whole wipe used to show his back
+				if t < EV.dash and (not tool or tool.Parent == char) then
+					root.CFrame = turn0:Lerp(flat.Rotation, math.clamp(t / 0.25, 0, 1)) + root.Position
+					root.AssemblyAngularVelocity = Vector3.zero
+				end
+				local g = t < EV.dash and g0 or landG
+				local off = root.Position - g
+				if off.Y < rootH - 2 and off.Y > -60 and (off * Vector3.new(1, 0, 1)).Magnitude < 6 then
+					root.CFrame = root.CFrame.Rotation + Vector3.new(root.Position.X, g.Y + rootH + 0.1, root.Position.Z)
+					root.AssemblyLinearVelocity = Vector3.zero
+				end
 				return
 			end
 			if not moving then moving = true; hum.PlatformStand = true end
@@ -1022,16 +1091,47 @@ local function play(caster, origin, scale)
 	if tier >= 2 then
 		rim = Instance.new("Highlight")
 		rim.FillColor = C.ice
-		rim.FillTransparency = 0.92
+		rim.FillTransparency = 0.84
 		rim.OutlineColor = C.pale
-		rim.OutlineTransparency = 0.35
+		rim.OutlineTransparency = 0.1
 		rim.DepthMode = Enum.HighlightDepthMode.Occluded
 		rim.Parent = char
+	end
+
+	-- key light: a soft white lamp between him and the camera, so his body and the blade read even in black clothes
+	if near then
+		local lamp = anchorPart("KeyLight", CFrame.new(root.Position))
+		lamp.Parent = model
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(190, 215, 255), 13, 0, false
+		l.Parent = lamp
+		tw(l, 0.4, { Brightness = 0.8 })
+		at(EV.bloom, function() tw(l, 0.3, { Brightness = 0.35 }) end)
+		at(EV.shatter + 0.35, function() tw(l, 0.8, { Brightness = 0 }) end)
+		local conn
+		conn = RunService.RenderStepped:Connect(function()
+			if not (lamp.Parent and root.Parent) then conn:Disconnect() return end
+			local to = isMe and cam and (cam.CFrame.Position - root.Position) * Vector3.new(1, 0, 1) or root.CFrame.LookVector
+			to = to.Magnitude > 0.1 and to.Unit or root.CFrame.LookVector
+			lamp.CFrame = CFrame.new(root.Position + to * 7 + Vector3.new(0, 4.5, 0))
+		end)
 	end
 
 	-- ===== charge
 	at(EV.charge, function()
 		if near then domainOn(isMe and 1 or 0.8) end
+		if isMe then backdrop(root, g0.Y, EV.shatter + 0.3) end
+		if near then -- glittering frost hangs in the air over the whole path
+			local air = anchorPart("Air", CFrame.new(g0:Lerp(landG, 0.6) + Vector3.new(0, 9, 0)))
+			air.Size = Vector3.new(54, 18, 54)
+			air.Parent = model
+			local e = emitter(air, { Texture = tex("glow"), Shape = Enum.ParticleEmitterShape.Box, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume,
+				Speed = NR(0.2, 0.9), SpreadAngle = Vector2.new(180, 180), Lifetime = NR(1.6, 2.6), Brightness = 1.6, Color = CS(C.white, C.pale),
+				Size = NSK({ { 0, 0 }, { 0.2, 0.16 }, { 0.8, 0.13 }, { 1, 0 } }), Transparency = NS(0.1), Rate = 32 * tier })
+			e:Emit(30 * tier)
+			e.Enabled = true
+			at(EV.shatter, function() e.Enabled = false end)
+		end
 		sfx("qi", root)
 		if near then sfx("domain", root) end
 		local disc, img = groundDisc(tex("formation"), g0, 13, 0.45, 160, 1.3)
@@ -1155,9 +1255,10 @@ local function play(caster, origin, scale)
 		for i = 1, n do
 			local d = i * step
 			local side = (i % 2 == 0) and 1 or -1
-			local p = groundAt(origin.Position + dir * d + flat.RightVector * side * math.random(10, 26) / 10, char)
+			local p = pathGround(origin.Position + dir * d + flat.RightVector * side * math.random(10, 26) / 10)
 			local base = CFrame.lookAt(p, p + dir) * CFrame.Angles(math.rad(-20 + math.random(-10, 10)), 0, math.rad(-side * math.random(20, 40)))
-			crystal(model, base, math.random(18, 32) / 10, math.random(4, 6) / 10, 0.12 * (d / dashLen), 0.14, tier)
+			local c = crystal(model, base, math.random(30, 52) / 10, math.random(9, 14) / 10, 0.12 * (d / dashLen), 0.14, tier)
+			if c then at(EV.bloom + 0.05, function() shatter(c, 1, p) end) end -- gone when the domain rises, as in the video
 		end
 	end)
 
@@ -1219,12 +1320,12 @@ local function play(caster, origin, scale)
 		for i, e in cutOnes do
 			if i > 5 then break end
 			local mid = e.m.Parent and e.m:GetBoundingBox().Position or S * e.p
-			local g = groundAt(mid, char)
+			local g = pathGround(mid)
 			local n = tier >= 3 and 7 or (tier == 2 and 5 or 3)
 			for k = 1, n do
 				local yaw = (k / n) * math.pi * 2 + math.random() * 0.5
 				local out = CFrame.new(g) * CFrame.Angles(0, yaw, 0)
-				local c = crystal(model, out * CFrame.new(0, -0.3, -0.7) * CFrame.Angles(math.rad(-math.random(18, 48)), 0, 0), math.random(48, 80) / 10, math.random(7, 11) / 10, k * 0.012, 0.1, tier)
+				local c = crystal(model, out * CFrame.new(0, -0.3, -0.7) * CFrame.Angles(math.rad(-math.random(18, 48)), 0, 0), math.random(65, 105) / 10, math.random(15, 23) / 10, k * 0.012, 0.1, tier)
 				if c then at(EV.bloom + 0.05, function() shatter(c, tier, g) end) end
 			end
 			ring(g + Vector3.new(0, 0.25, 0), 3, 17, 0.4, C.white, 8)
@@ -1239,7 +1340,7 @@ local function play(caster, origin, scale)
 		local n = tier >= 3 and 6 or (tier == 2 and 4 or 2)
 		for i = 1, n do
 			local d = dashLen * (i - 0.5) / n
-			local p = groundAt(origin.Position + dir * d, char)
+			local p = pathGround(origin.Position + dir * d)
 			local holder = anchorPart("Burst", CFrame.new(p + Vector3.new(0, 2, 0)))
 			holder.Parent = model
 			burst(holder, { Texture = tex("burst", tex("flare")), FlipbookLayout = (TEX.burst ~= "" and Enum.ParticleFlipbookLayout.Grid4x4) or Enum.ParticleFlipbookLayout.None,
@@ -1250,7 +1351,7 @@ local function play(caster, origin, scale)
 				Color = CS(C.pale, C.ice), Brightness = 1, Rotation = NR(0, 360), RotSpeed = NR(-200, 200), Drag = 2 }, 4 * tier)
 			-- spikes erupting out of the cut line (they shatter when he lands)
 			local base = CFrame.lookAt(p, p + dir) * CFrame.Angles(math.rad(math.random(-25, 25)), 0, math.rad(math.random(-30, 30)))
-			local c = crystal(model, base, math.random(40, 60) / 10, math.random(6, 9) / 10, (i - 1) * 0.025, 0.12, tier)
+			local c = crystal(model, base, math.random(60, 90) / 10, math.random(13, 20) / 10, (i - 1) * 0.025, 0.12, tier)
 			if c then at(EV.bloom + 0.05, function() shatter(c, tier, p) end) end
 		end
 	end)
