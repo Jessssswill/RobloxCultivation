@@ -21,4 +21,9 @@ Kontak: 0.30 / 0.72 / 1.28 / 1.86 detik (dihitung dari klik pertama, kalau klik 
 1. habis tebas turun (0,70 dtk): kibas salju dari bilah. 2. habis sabet naik (0,74 dtk): bilah muter sekali di samping badan. 3. habis putaran (1,0 dtk): bilah tegak di depan wajah. Pukulan 4 udah punya penutup sendiri.
 `join.py` = gabungin beberapa folder frame jadi satu video.
 
-Belum ada: versi sambil jalan, ekspor ke Lua.
+## Ke Roblox
+`blender -b --factory-startup --python-exit-code 1 -P export.py` nulis `luau/ReplicatedStorage/IceComboAnim.lua` (gerakan 60 fps, titik efek, ukuran mesh; bagian pembacanya di `reader.lua`) dan `VFX/BasicAttack/IceSlash_Pack.fbx` (33 mesh: langkah sabit, tahap pecah, tombak). Efeknya dimainin `IceComboFX.lua`.
+Boneka Blender pinggulnya 2,193 stud dari lantai. Avatar yang kakinya beda panjang disesuaiin sendiri (`SwordCombo.LegScale`): turunnya pinggul, langkah maju, dan tinggi sabit.
+Nambah script ke `ice.project.json` waktu Rojo lagi nyambung bikin salinan kedua di Studio, bukan nimpa. Cek dobel habis itu.
+
+Belum ada: versi sambil jalan.

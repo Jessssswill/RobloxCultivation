@@ -2,6 +2,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local SwordCombo = require(RS:WaitForChild("SwordCombo"))
 local SwordFX = require(RS:WaitForChild("SwordFX"))
+local IceComboFX = require(RS:WaitForChild("IceComboFX"))
 local relay = RS:WaitForChild("SwordComboRelay")
 
 relay.OnClientEvent:Connect(function(char, tool, step)
@@ -17,14 +18,17 @@ relay.OnClientEvent:Connect(function(char, tool, step)
 	for _, d in ipairs(tool:GetDescendants()) do
 		if d:IsA("Trail") then table.insert(trails, d) end
 	end
+	local ice = clip.chain and IceComboFX.Ready and tool:GetAttribute("Element") == "Ice" -- own effects instead of the ribbon trail
 	SwordCombo.Play(char, step, {
 		onTrail = function(on)
-			for _, t in ipairs(trails) do t.Enabled = on end
+			if not ice then
+				for _, t in ipairs(trails) do t.Enabled = on end
+			end
 			if on then SwordFX.Spawn(char, tool, clip, "Swing") end
 		end,
 		onContact = function()
 			SwordFX.Spawn(char, tool, clip, "Contact")
-			SwordCombo.HitStop(char, clip.heavy and 0.1 or 0.055)
+			if not ice or IceComboFX.Target(root, clip) then SwordCombo.HitStop(char, clip.heavy and 0.1 or 0.055) end
 		end,
 		onEnd = function(chained)
 			if not chained then char:SetAttribute("SwordAttacking", false) end

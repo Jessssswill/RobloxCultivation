@@ -561,7 +561,7 @@ end
 
 -- local player only: camera shake, FOV punch, a one-frame colour "impact frame" on the finisher
 local fovBase, fovUntil = nil, 0
-local function feel(char, strength, heavy)
+local function feel(char, strength, heavy, noFlash)
 	if Players.LocalPlayer.Character ~= char then return end
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local cam = workspace.CurrentCamera
@@ -583,7 +583,7 @@ local function feel(char, strength, heavy)
 	fovUntil = now + 0.25 * slow() + 0.03
 	cam.FieldOfView = fovBase + (heavy and 6 or 2.5)
 	TweenService:Create(cam, TI(0.25, Enum.EasingStyle.Quad), { FieldOfView = fovBase }):Play()
-	if heavy then
+	if heavy and not noFlash then
 		local cc = Instance.new("ColorCorrectionEffect")
 		cc.Contrast, cc.Saturation, cc.Brightness = 0.6, -0.6, 0.15
 		cc.Parent = Lighting
@@ -591,6 +591,10 @@ local function feel(char, strength, heavy)
 		Debris:AddItem(cc, 0.25)
 	end
 end
+
+-- the ice sword draws its own effects (textured slash meshes baked with the motion, no Neon plates)
+SwordFX.Lib = { burst = burst, folder = folderFx, feel = feel, ground = groundBelow }
+local iceFx -- required on first use: that module loads its meshes
 
 -- phase "Swing" at the start of the cut, "Contact" on each hit time
 function SwordFX.Spawn(char, tool, clip, phase)
@@ -603,6 +607,13 @@ function SwordFX.Spawn(char, tool, clip, phase)
 	local el = tool and tool:GetAttribute("Element")
 	local fx = clip.fx
 	local cf = root.CFrame
+	if fx.ice and el == "Ice" then
+		iceFx = iceFx or require(RS:WaitForChild("IceComboFX"))
+		if iceFx.Ready then
+			iceFx.Spawn(char, tool, clip, phase, tier, SwordFX.Lib)
+			return
+		end
+	end
 	if phase == "Swing" then
 		if fx.thrust then
 			-- spiral spear of light straight ahead

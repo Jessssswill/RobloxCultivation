@@ -20,6 +20,22 @@
 			"FrozenDomain": {
 				"$path": "luau/ReplicatedStorage/FrozenDomain.lua",
 				"$ignoreUnknownInstances": true
+			},
+			"IceComboAnim": {
+				"$path": "luau/ReplicatedStorage/IceComboAnim.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"IceComboFX": {
+				"$path": "luau/ReplicatedStorage/IceComboFX.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"SwordFX": {
+				"$path": "luau/ReplicatedStorage/SwordFX.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"SwordComboClient": {
+				"$path": "luau/ReplicatedStorage/SwordComboClient.lua",
+				"$ignoreUnknownInstances": true
 			}
 		},
 		"StarterPlayer": {
@@ -40,6 +56,10 @@
 				},
 				"swordAura": {
 					"$path": "out/client/swordAura"
+				},
+				"SwordComboRemote": {
+					"$path": "luau/StarterPlayerScripts/SwordComboRemote.client.lua",
+					"$ignoreUnknownInstances": true
 				}
 			}
 		},

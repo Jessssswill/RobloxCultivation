@@ -12,6 +12,7 @@ return function(tool)
 	local Debris = game:GetService("Debris")
 	local SwordCombo = require(RS:WaitForChild("SwordCombo"))
 	local SwordFX = require(RS:WaitForChild("SwordFX"))
+	local IceComboFX = require(RS:WaitForChild("IceComboFX"))
 	local relay = RS:WaitForChild("SwordComboRelay")
 	local player = Players.LocalPlayer
 	local remote = tool:WaitForChild("Hit")
@@ -37,6 +38,46 @@ return function(tool)
 		lv.Parent = root
 		Debris:AddItem(lv, 0.12)
 		Debris:AddItem(att, 0.12)
+	end
+
+	-- The steps forward that are part of a baked clip. Only while the player is not steering, and never into the enemy.
+	local function stepper(root, clip)
+		local att = Instance.new("Attachment")
+		att.Name = "ComboStep"
+		att.Parent = root
+		local lv = Instance.new("LinearVelocity")
+		lv.Attachment0 = att
+		lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Line
+		lv.RelativeTo = Enum.ActuatorRelativeTo.World
+		lv.MaxForce = 60000
+		lv.Enabled = false
+		lv.Parent = root
+		local legs, went, was = SwordCombo.LegScale(root.Parent), 0, root.Position
+		local brake = 0
+		local target = IceComboFX.Target(root, clip)
+		return function(t, dt, moving)
+			local now = clip.bake.root(t) * legs
+			local look = (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+			-- steer by what the body has really covered, so it does not coast past the step
+			went += (root.Position - was):Dot(look)
+			was = root.Position
+			local v = dt > 0 and (now - went) / dt or 0
+			if target and target.Parent then
+				local gap = (target.Position - root.Position) * Vector3.new(1, 0, 1)
+				if gap:Dot(look) > 0 and gap.Magnitude - math.max(target.Size.X, target.Size.Z) / 2 < 2.6 then v, went = 0, now end
+			end
+			if moving then went = now end
+			-- after a step hold still for a moment: the Humanoid alone lets the body slide on
+			if v > 0.3 then brake = 0.15 else v, brake = 0, brake - dt end
+			lv.Enabled = not moving and brake > 0
+			if lv.Enabled then
+				lv.LineDirection = look
+				lv.LineVelocity = math.min(v, 30)
+			end
+		end, function()
+			lv:Destroy()
+			att:Destroy()
+		end
 	end
 
 	local function blocked()
@@ -65,6 +106,8 @@ return function(tool)
 		end
 		queued = false
 		if os.clock() - lastEnd > 0.6 and not current then step = 0 end
+		-- a long closing move is still playing: a click that comes this late starts the combo over
+		if current and os.clock() - chainAt > 0.9 then step = 0 end
 		local style = SwordCombo.StyleOf(tool)
 		local count = SwordCombo.Count(style)
 		step = step % count + 1
@@ -78,17 +121,35 @@ return function(tool)
 		-- not at a fixed time: on a slow phone the clip runs behind the clock and a timer would cut the hit off before it lands
 		chainAt = math.huge
 		local mine
+		-- the ice sword: motion baked in Blender with its own steps forward, own effects, no ribbon trail (IceComboFX)
+		local ice = clip.chain and IceComboFX.Ready and tool:GetAttribute("Element") == "Ice"
+		local push, endPush = nil, nil
+		if clip.chain then push, endPush = stepper(root, clip) end
 		ownChain = true
 		mine = SwordCombo.Play(char, i, {
 			onTrail = function(on)
-				setTrail(on)
+				if not ice then setTrail(on) end
 				if on then SwordFX.Spawn(char, tool, clip, "Swing") end
 			end,
 			onLunge = nil, -- no lunge: the attacker stays in place
+			moving = clip.chain and function()
+				return hum.MoveDirection.Magnitude > 0.1 or hum.FloorMaterial == Enum.Material.Air
+			end or nil,
+			onStep = push,
+			onChain = function()
+				if current ~= mine then return end
+				chainAt = os.clock()
+				if queued and tool.Parent == char then attack() end
+			end,
+			onRelease = function()
+				if current == mine then restoreSpeed(hum) end
+			end,
 			onContact = function(_, contactIndex)
 				remote:FireServer(i, contactIndex)
 				SwordFX.Spawn(char, tool, clip, "Contact")
-				SwordCombo.HitStop(char, clip.heavy and 0.1 or 0.055)
+				-- the ice sword only bites when there is something to bite
+				if not ice or IceComboFX.Target(root, clip) then SwordCombo.HitStop(char, clip.heavy and 0.1 or 0.055) end
+				if clip.chain then return end -- onChain opens the next hit
 				if contactIndex == #clip.contact and current == mine then
 					-- next hit a little after this one lands, so the combo flows without cutting the follow-through short
 					chainAt = os.clock() + 0.16
@@ -98,6 +159,7 @@ return function(tool)
 				end
 			end,
 			onEnd = function(chained)
+				if endPush then endPush() end
 				if current == mine then current = nil end
 				-- chained into our own next hit: that hit keeps the slow walk and the combo count going. Anything else
 				-- (clip finished, unequip, a Z/X/G skill taking over the body) must give the walk speed back, or the

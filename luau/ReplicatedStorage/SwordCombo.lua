@@ -10,6 +10,8 @@
 -- Pose values per joint: {pitchX, yawY, rollZ (deg), x, y, z (studs)}; same conventions as assets/Animations/build_jian_v2.lua.
 local RunService = game:GetService("RunService")
 
+local ICE = require(script.Parent:WaitForChild("IceComboAnim"))
+
 local SwordCombo = {}
 -- preview/debug: workspace attribute SwordComboTimeScale (0 freezes every combo in place, 0.2 = slow motion)
 
@@ -34,59 +36,18 @@ local READY = { LT = { 0, 10, 0, 0, -0.1, 0 }, UT = { 0, 15, 0 }, RUA = { 45, 0,
 -- move = walk-speed multiplier while swinging, dmg = damage multiplier (read by ComboServer), plant = legs follow
 -- the clip even while walking (spins/leaps), aoe = server hitbox all around the attacker.
 SwordCombo.STYLES = {
-	Moon = { -- Ice: speed x1.0, damage x1.0
-		{
-			name = "Moon1_Diagonal", dur = 0.78, contact = { 0.29 }, trail = { 0.2, 0.42 }, lunge = { 0.22, 22 }, fx = { roll = -40, dir = -1, reach = 6.5 }, move = 0.6, dmg = 1,
-			keys = {
-				{ 0, { LT = { 0, 10, 0, 0, -0.1 }, UT = { 0, 15, 0 }, RUA = { 45, 0, 10 }, RLA = { 35, 0, 0 }, RH = { 10, 0, 0 }, LUA = { 15, 0, -15 }, LLA = { 25, 0, 0 }, RUL = { 10, 0, 0 }, RLL = { -10, 0, 0 }, LUL = { -8, 0, 0 }, LLL = { -6, 0, 0 } } },
-				{ 0.16, { LT = { 0, -18, 0, 0, -0.15, 0.2 }, UT = { 8, -32, 6 }, RUA = { 150, 0, 42 }, RLA = { 70, 0, 0 }, RH = { 25, 0, 0 }, LUA = { 55, 0, -25 }, LLA = { 70, 0, 0 }, LH = { 0, 0, 0 }, RUL = { -6, 0, 0 }, RLL = { -14, 0, 0 }, LUL = { 18, 0, 0 }, LLL = { -22, 0, 0 } } },
-				{ 0.21, { LT = { 0, -20, 0, 0, -0.18, 0.22 }, UT = { 10, -36, 7 }, RUA = { 158, 0, 46 }, RLA = { 76, 0, 0 }, RH = { 30, 0, 0 }, LUA = { 58, 0, -28 }, LLA = { 72, 0, 0 }, RUL = { -7, 0, 0 }, RLL = { -15, 0, 0 }, LUL = { 19, 0, 0 }, LLL = { -23, 0, 0 } } },
-				{ 0.255, { LT = { -2, 12, 0, 0, -0.3, -0.2 }, UT = { -6, 12, -3 }, RUA = { 122, 0, 10 }, RLA = { 24, 0, 0 }, RH = { 24, 0, 0 } }, bd = true, ease = "in" },
-				{ 0.29, { LT = { -4, 22, 0, 0, -0.38, -0.55 }, UT = { -12, 30, -8 }, RUA = { 72, 0, -40 }, RLA = { 8, 0, 0 }, RH = { -12, 0, 0 }, LUA = { -25, 0, -50 }, LLA = { 42, 0, 0 }, RUL = { 48, 0, 0 }, RLL = { -42, 0, 0 }, LUL = { -28, 0, 0 }, LLL = { -12, 0, 0 } }, snap = true },
-				{ 0.38, { LT = { -6, 28, 0, 0, -0.42, -0.6 }, UT = { -16, 40, -10 }, RUA = { 48, 0, -62 }, RLA = { 18, 0, 0 }, RH = { -18, 0, -8 }, LUA = { -32, 0, -56 }, LLA = { 40, 0, 0 }, RUL = { 52, 0, 0 }, RLL = { -46, 0, 0 }, LUL = { -30, 0, 0 }, LLL = { -12, 0, 0 } } },
-				{ 0.52, { LT = { -2, 18, 0, 0, -0.3, -0.4 }, UT = { -6, 24, -4 }, RUA = { 60, 0, -35 }, RLA = { 30, 0, 0 }, RH = { 0, 0, 0 }, LUA = { -5, 0, -35 }, LLA = { 30, 0, 0 }, RUL = { 34, 0, 0 }, RLL = { -30, 0, 0 }, LUL = { -20, 0, 0 }, LLL = { -10, 0, 0 } } },
-				{ 0.78, { LT = { 0, 10, 0, 0, -0.1 }, UT = { 0, 15, 0 }, RUA = { 45, 0, 10 }, RLA = { 35, 0, 0 }, RH = { 10, 0, 0 }, LUA = { 15, 0, -15 }, LLA = { 25, 0, 0 }, RUL = { 10, 0, 0 }, RLL = { -10, 0, 0 }, LUL = { -8, 0, 0 }, LLL = { -6, 0, 0 } } },
-			},
-		},
-		{
-			name = "Moon2_Horizontal", dur = 0.74, contact = { 0.27 }, trail = { 0.18, 0.4 }, lunge = { 0.2, 14 }, fx = { roll = 0, dir = 1, reach = 6.5 }, move = 0.6, dmg = 1,
-			keys = {
-				{ 0, { LT = { 0, 10, 0, 0, -0.1 }, UT = { 0, 15, 0 }, RUA = { 45, 0, 10 }, RLA = { 35, 0, 0 }, RH = { 10, 0, 0 }, LUA = { 15, 0, -15 }, LLA = { 25, 0, 0 }, RUL = { 10, 0, 0 }, RLL = { -10, 0, 0 }, LUL = { -8, 0, 0 }, LLL = { -6, 0, 0 } } },
-				{ 0.15, { LT = { 0, 28, 0, 0, -0.38 }, UT = { -6, 40, 8 }, RUA = { 85, 0, -72 }, RLA = { 38, 0, 0 }, RH = { 0, 0, -18 }, LUA = { 25, 0, -20 }, LLA = { 75, 0, 0 }, RUL = { 22, 0, 0 }, RLL = { -36, 0, 0 }, LUL = { 14, 0, 0 }, LLL = { -34, 0, 0 } } },
-				{ 0.19, { LT = { 0, 30, 0, 0, -0.42, 0.02 }, UT = { -7, 44, 9 }, RUA = { 86, 0, -78 }, RLA = { 42, 0, 0 }, RH = { 0, 0, -20 }, LUA = { 26, 0, -22 }, LLA = { 78, 0, 0 }, RUL = { 23, 0, 0 }, RLL = { -38, 0, 0 }, LUL = { 15, 0, 0 }, LLL = { -36, 0, 0 } } },
-				{ 0.23, { LT = { 0, -6, 0, 0, -0.42, -0.15 }, UT = { -5, -8, 0 }, RUA = { 90, 0, -10 }, RLA = { 14, 0, 0 }, RH = { 0, 0, -14 } }, bd = true, ease = "in" },
-				{ 0.27, { LT = { 0, -24, 0, 0, -0.4, -0.35 }, UT = { -4, -38, -6 }, RUA = { 92, 0, 72 }, RLA = { 8, 0, 0 }, RH = { 0, 0, 16 }, LUA = { 35, 0, -28 }, LLA = { 85, 0, 0 }, RUL = { 30, 0, 0 }, RLL = { -30, 0, 0 }, LUL = { -18, 0, 0 }, LLL = { -18, 0, 0 } }, snap = true },
-				{ 0.36, { LT = { 0, -32, 0, 0, -0.42, -0.4 }, UT = { -4, -50, -8 }, RUA = { 88, 0, 84 }, RLA = { 26, 0, 0 }, RH = { 0, 0, 32 }, LUA = { 30, 0, -22 }, LLA = { 98, 0, 0 }, RUL = { 32, 0, 0 }, RLL = { -32, 0, 0 }, LUL = { -20, 0, 0 }, LLL = { -18, 0, 0 } } },
-				{ 0.5, { LT = { 0, -12, 0, 0, -0.26, -0.22 }, UT = { -2, -18, -3 }, RUA = { 70, 0, 45 }, RLA = { 30, 0, 0 }, RH = { 5, 0, 8 }, LUA = { 18, 0, -22 }, LLA = { 65, 0, 0 }, RUL = { 20, 0, 0 }, RLL = { -20, 0, 0 }, LUL = { -12, 0, 0 }, LLL = { -10, 0, 0 } } },
-				{ 0.74, { LT = { 0, 10, 0, 0, -0.1 }, UT = { 0, 15, 0 }, RUA = { 45, 0, 10 }, RLA = { 35, 0, 0 }, RH = { 10, 0, 0 }, LUA = { 15, 0, -15 }, LLA = { 25, 0, 0 }, RUL = { 10, 0, 0 }, RLL = { -10, 0, 0 }, LUL = { -8, 0, 0 }, LLL = { -6, 0, 0 } } },
-			},
-		},
-		{
-			name = "Moon3_CloudSweep", dur = 0.9, contact = { 0.4 }, trail = { 0.24, 0.56 }, lunge = { 99, 0 }, fx = { roll = 0, dir = 1, reach = 7.5, spin = true }, plant = true, aoe = true, move = 0.36, dmg = 1,
-			keys = {
-				{ 0, { LT = { 0, 10, 0, 0, -0.1 }, UT = { 0, 15, 0 }, RUA = { 45, 0, 10 }, RLA = { 35, 0, 0 }, RH = { 10, 0, 0 }, LUA = { 15, 0, -15 }, LLA = { 25, 0, 0 }, RUL = { 10, 0, 0 }, RLL = { -10, 0, 0 }, LUL = { -8, 0, 0 }, LLL = { -6, 0, 0 } } },
-				{ 0.14, { LT = { 0, 45, 0, 0, -0.078, 0.1 }, UT = { 0, 35, 4 }, H = { 0, -40, 0 }, RUA = { 88, 0, -70 }, RLA = { 40, 0, 0 }, RH = { 0, 0, -15 }, LUA = { 60, 0, -25 }, LLA = { 80, 0, 0 }, RUL = { 20, 0, 0 }, RLL = { -30, 0, 0 }, LUL = { 15, 0, 0 }, LLL = { -30, 0, 0 } } },
-				{ 0.2, { LT = { 0, 52, 0, 0, -0.078, 0.12 }, UT = { 0, 40, 5 }, H = { 0, -45, 0 }, RUA = { 88, 0, -76 }, RLA = { 44, 0, 0 }, RH = { 0, 0, -18 }, LUA = { 60, 0, -25 }, LLA = { 80, 0, 0 }, RUL = { 20, 0, 0 }, RLL = { -30, 0, 0 }, LUL = { 15, 0, 0 }, LLL = { -30, 0, 0 } } },
-				{ 0.3, { LT = { 0, -140, 0, 0, -0.031 }, UT = { 0, -15, -4 }, H = { 0, -25, 0 }, RUA = { 92, 0, 40 }, RLA = { 14, 0, 0 }, RH = { 0, 0, 8 }, LUA = { 60, 0, -25 }, LLA = { 80, 0, 0 }, RUL = { 12, 0, 0 }, RLL = { -18, 0, 0 }, LUL = { 6, 0, 0 }, LLL = { -39, 0, 0 } }, ease = "in" },
-				{ 0.4, { LT = { 0, -322, 0, 0, -0.212, -0.35 }, UT = { -6, -12, -6 }, H = { 0, 8, 0 }, RUA = { 92, 0, 48 }, RLA = { 6, 0, 0 }, RH = { 0, 0, 14 }, LUA = { 60, 0, -25 }, LLA = { 80, 0, 0 }, RUL = { 35, 0, 0 }, RLL = { -40, 0, 0 }, LUL = { -25, 0, 0 }, LLL = { -15, 0, 0 } } },
-				{ 0.52, { LT = { 0, -372, 0, 0, -0.212, -0.4 }, UT = { -6, -28, -8 }, H = { 0, 25, 0 }, RUA = { 88, 0, 80 }, RLA = { 22, 0, 0 }, RH = { 0, 0, 30 }, LUA = { 60, 0, -25 }, LLA = { 80, 0, 0 }, RUL = { 35, 0, 0 }, RLL = { -40, 0, 0 }, LUL = { -25, 0, 0 }, LLL = { -15, 0, 0 } } },
-				{ 0.72, { LT = { 0, -356, 0, 0, -0.041, -0.15 }, UT = { 0, 6, 0 }, H = { 0, -8, 0 }, RUA = { 70, 0, 40 }, RLA = { 30, 0, 0 }, RH = { 5, 0, 10 }, LUA = { 20, 0, -20 }, LLA = { 50, 0, 0 }, RUL = { 15, 0, 0 }, RLL = { -18, 0, 0 }, LUL = { -10, 0, 0 }, LLL = { -10, 0, 0 } } },
-				{ 0.9, { LT = { 0, -350, 0, 0, -0.1 }, UT = { 0, 15, 0 }, RUA = { 45, 0, 10 }, RLA = { 35, 0, 0 }, RH = { 10, 0, 0 }, LUA = { 15, 0, -15 }, LLA = { 25, 0, 0 }, RUL = { 10, 0, 0 }, RLL = { -10, 0, 0 }, LUL = { -8, 0, 0 }, LLL = { -6, 0, 0 } } },
-			},
-		},
-		{
-			name = "Moon4_Thrust", dur = 1, contact = { 0.38 }, trail = { 0.3, 0.52 }, lunge = { 0.3, 34 }, fx = { thrust = true, reach = 9 }, heavy = true, move = 0.3, dmg = 1,
-			keys = {
-				{ 0, { LT = { 0, 10, 0, 0, -0.1 }, UT = { 0, 15, 0 }, RUA = { 45, 0, 10 }, RLA = { 35, 0, 0 }, RH = { 10, 0, 0 }, LUA = { 15, 0, -15 }, LLA = { 25, 0, 0 }, RUL = { 10, 0, 0 }, RLL = { -10, 0, 0 }, LUL = { -8, 0, 0 }, LLL = { -6, 0, 0 } } },
-				{ 0.2, { LT = { 4, -27, 0, 0, -0.3, 0.35 }, UT = { 6, -23, 0 }, RUA = { 15, 0, 30 }, RLA = { 100, 0, 0 }, RH = { -15, 0, 0 }, LUA = { 84, 0, -46 }, LLA = { 5, 0, 0 }, LH = { 0, 0, 0 }, RUL = { -10, 0, 0 }, RLL = { -30, 0, 0 }, LUL = { 25, 0, 0 }, LLL = { -35, 0, 0 } } },
-				{ 0.3, { LT = { 6, -30, 0, 0, -0.36, 0.42 }, UT = { 8, -26, 0 }, RUA = { 8, 0, 32 }, RLA = { 108, 0, 0 }, RH = { -18, 0, 0 }, LUA = { 86, 0, -50 }, LLA = { 3, 0, 0 }, RUL = { -12, 0, 0 }, RLL = { -34, 0, 0 }, LUL = { 28, 0, 0 }, LLL = { -40, 0, 0 } } },
-				{ 0.34, { LT = { 0, -10, 0, 0, -0.5, -0.3 }, UT = { -4, -8, 0 }, RUA = { 66, 0, 14 }, RLA = { 50, 0, 0 }, RH = { -12, 0, 0 } }, bd = true, ease = "in" },
-				{ 0.38, { LT = { -8, 6, 0, 0, -0.55, -1 }, UT = { -14, 6, 0 }, RUA = { 112, 0, 6 }, RLA = { 0, 0, 0 }, RH = { -4, 0, 0 }, LUA = { 150, 0, -42 }, LLA = { 45, 0, 0 }, RUL = { 62, 0, 0 }, RLL = { -50, 0, 0 }, LUL = { -38, 0, 0 }, LLL = { -8, 0, 0 } }, snap = true },
-				{ 0.5, { LT = { -9, 7, 0, 0, -0.6, -1.08 }, UT = { -16, 7, 0 }, RUA = { 114, 0, 4 }, RLA = { 0, 0, 0 }, RH = { -4, 0, 0 }, LUA = { 155, 0, -40 }, LLA = { 48, 0, 0 }, RUL = { 64, 0, 0 }, RLL = { -52, 0, 0 }, LUL = { -40, 0, 0 }, LLL = { -8, 0, 0 } } },
-				{ 0.7, { LT = { 0, -5, 0, 0, -0.3, -0.5 }, UT = { -4, -6, 0 }, RUA = { 70, 0, 12 }, RLA = { 25, 0, 0 }, RH = { 5, 0, 0 }, LUA = { 5, 0, -25 }, LLA = { 30, 0, 0 }, RUL = { 30, 0, 0 }, RLL = { -28, 0, 0 }, LUL = { -16, 0, 0 }, LLL = { -10, 0, 0 } } },
-				{ 1, { LT = { 0, 10, 0, 0, -0.1 }, UT = { 0, 15, 0 }, RUA = { 45, 0, 10 }, RLA = { 35, 0, 0 }, RH = { 10, 0, 0 }, LUA = { 15, 0, -15 }, LLA = { 25, 0, 0 }, RUL = { 10, 0, 0 }, RLL = { -10, 0, 0 }, LUL = { -8, 0, 0 }, LLL = { -6, 0, 0 } } },
-			},
-		},
+	-- Ice (2026-12-23): baked in Blender (tools/asset-scripts/IceCombo), body, sword and step forward in ReplicatedStorage.IceComboAnim.
+	-- chain = when the next hit may take over; past it the clip runs on into its closing move, which walking cuts short.
+	-- fx.ice = which hit for ReplicatedStorage.IceComboFX; the other fx fields are for a sword without an element.
+	Moon = {
+		{ name = "Moon1_Fall", bake = ICE[1], dur = ICE[1].DURATION, contact = { 0.3 }, chain = 0.4667, trail = { 0.19, 0.37 }, lunge = { 99, 0 },
+			fx = { ice = 1, roll = -40, dir = -1, reach = 6.5 }, move = 0.6, dmg = 1, keys = {} },
+		{ name = "Moon2_Rise", bake = ICE[2], dur = ICE[2].DURATION, contact = { 0.2533 }, chain = 0.4167, trail = { 0.15, 0.3 }, lunge = { 99, 0 },
+			fx = { ice = 2, roll = 35, dir = 1, reach = 6.5 }, move = 0.6, dmg = 1, keys = {} },
+		{ name = "Moon3_LeapSpin", bake = ICE[3], dur = ICE[3].DURATION, contact = { 0.3967 }, chain = 0.5833, trail = { 0.25, 0.48 }, lunge = { 99, 0 },
+			fx = { ice = 3, roll = 0, dir = 1, reach = 7.5, spin = true }, plant = true, aoe = true, move = 0.36, dmg = 1, keys = {} },
+		{ name = "Moon4_Thrust", bake = ICE[4], dur = ICE[4].DURATION, contact = { 0.3933 }, chain = 0.64, trail = { 0.29, 0.52 }, lunge = { 99, 0 },
+			fx = { ice = 4, thrust = true, reach = 9 }, heavy = true, move = 0.3, dmg = 1, keys = {} },
 	},
 	Lightning = { -- Thunder: speed x0.78, damage x0.75
 		{
@@ -474,6 +435,21 @@ end
 local function bakedAt(clip, name, t)
 	return CFrame.new(clip.bake.joint(name, t))
 end
+-- The baked motion was made for hips 2.193 studs above the floor. Longer or shorter legs need the drop of the hips and the
+-- steps scaled along, or the feet float in the low stances and slide on the steps.
+local HIP_HEIGHT = 2.193
+function SwordCombo.LegScale(char)
+	local root, hum = char:FindFirstChild("HumanoidRootPart"), char:FindFirstChildOfClass("Humanoid")
+	local j = char:FindFirstChild("Root", true)
+	local a, b
+	if j and j:IsA("AnimationConstraint") and j.Attachment0 and j.Attachment1 then
+		a, b = j.Attachment0.Position.Y, j.Attachment1.Position.Y
+	elseif j and j:IsA("Motor6D") then
+		a, b = j.C0.Position.Y, j.C1.Position.Y
+	end
+	if not (a and root and hum) then return 1 end
+	return math.clamp((root.Size.Y / 2 + hum.HipHeight + a - b) / HIP_HEIGHT, 0.6, 1.8)
+end
 local function gripOf(char)
 	local hand = char:FindFirstChild("RightHand")
 	local weld, att = hand and hand:FindFirstChild("RightGrip"), hand and hand:FindFirstChild("RightGripAttachment")
@@ -516,6 +492,19 @@ local function isWalking(root)
 	return v.X * v.X + v.Z * v.Z > 2.5 * 2.5 or math.abs(v.Y) > 8
 end
 
+-- Baked clips step forward by themselves (root motion), so speed alone does not mean "walking" for another player's
+-- character: count it only when it goes sideways or backwards, or lasts longer than any step in the clips.
+local function walkWatch(root)
+	local since = isWalking(root) and -1 or nil
+	return function()
+		if not isWalking(root) then since = nil return false end
+		since = since or os.clock()
+		local v = root.AssemblyLinearVelocity
+		local ahead = v:Dot(root.CFrame.LookVector)
+		return ahead < 0.8 * Vector3.new(v.X, 0, v.Z).Magnitude or os.clock() - since > 0.3 or math.abs(v.Y) > 8
+	end
+end
+
 local function smooth(w)
 	w = math.clamp(w, 0, 1)
 	return w * w * (3 - 2 * w)
@@ -523,6 +512,8 @@ end
 
 -- Play hit `index` of style `styleName` (or a skill name) on `char`.
 -- hooks: onContact(i, contactIndex), onTrail(on), onLunge(speed), onEnd()
+-- clips with a chain point also use: moving() (is this player steering?), onStep(t, realDt, moving) for root motion,
+-- onChain() when the next hit may start, onRelease() when walking cuts the closing move short
 function SwordCombo.Play(char, index, hooks, styleName)
 	hooks = hooks or {}
 	local clip = SwordCombo.Get(index, styleName)
@@ -534,15 +525,19 @@ function SwordCombo.Play(char, index, hooks, styleName)
 	for short, m in pairs(joints) do from[short] = m.Transform end
 	local planted = clip.plant or false
 	local root = char:FindFirstChild("HumanoidRootPart")
+	local walking = clip.chain and (hooks.moving or walkWatch(root)) or function() return isWalking(root) end
 	-- legW: 1 = legs follow the clip (standing), 0 = legs keep walking. Carried over from the previous hit so a chain never pops.
-	local st = { t = 0, freeze = 0, done = false, legW = prev and prev.legW or ((planted or not isWalking(root)) and 1 or 0) }
+	local st = { t = 0, freeze = 0, done = false, legW = prev and prev.legW or ((planted or not walking()) and 1 or 0), clip = clip }
 	-- chained hit: blend straight from the previous follow-through into this wind-up instead of passing through the ready
 	-- pose, so the four cuts read as one flowing sword form
 	local bake = clip.bake
 	-- a baked clip ends in WeaponLife's idle carry; it holds that pose while the fade runs, right after the clip itself
 	local fadeOutTime = bake and 0.5 or FADE_OUT -- the arm turns ~150 degrees back to the carry: 0.25 s looked like a snap
 	local endAt = clip.dur + (bake and fadeOutTime or 0)
-	local fadeInTime = bake and 0.2 or prev and math.max(FADE_IN, clip.keys[2][1] * 0.85) or FADE_IN
+	-- a chained baked hit starts on the pose the last one is in: a short fade. The later the click, the further that pose has gone
+	local legs = clip.chain and SwordCombo.LegScale(char) or 1
+	local late = prev and prev.clip.chain and prev.t - prev.clip.chain or 0
+	local fadeInTime = clip.chain and (prev and math.clamp(0.07 + late * 0.3, 0.07, 0.18) or 0.12) or bake and 0.2 or prev and math.max(FADE_IN, clip.keys[2][1] * 0.85) or FADE_IN
 	-- WeaponLife owns RightGrip.C0 (carry stance, sway), so the clip turns the sword through C1 and puts C1 back at the end
 	local grip, gripBase, gripFrom, gripC1, gripWant
 	if bake and bake.has("GRIP") then
@@ -553,6 +548,7 @@ function SwordCombo.Play(char, index, hooks, styleName)
 	active[char] = st
 	char:SetAttribute("SwordAttacking", true)
 	local fired, trailOn, lunged = {}, false, false
+	local chained, released = false, false
 	local conn, gripConn
 	function st.stop(chained)
 		if st.done then return end
@@ -582,6 +578,21 @@ function SwordCombo.Play(char, index, hooks, styleName)
 		end
 		st.t += dt
 		local t = st.t
+		local moving = walking()
+		if hooks.onStep then hooks.onStep(t, realDt, moving) end
+		if clip.chain and t >= clip.chain then
+			-- deferred: this frame still writes its pose, then the next hit takes over from it
+			if not chained then
+				chained = true
+				if hooks.onChain then task.defer(hooks.onChain) end
+			end
+			if moving and not released and t > clip.chain + 0.05 then
+				released = true
+				endAt, fadeOutTime = math.min(endAt, t + 0.25), 0.25
+				char:SetAttribute("SwordAttacking", false)
+				if hooks.onRelease then hooks.onRelease() end
+			end
+		end
 		for ci, ct in ipairs(clip.contact) do
 			if not fired[ci] and t >= ct then
 				fired[ci] = true
@@ -597,7 +608,7 @@ function SwordCombo.Play(char, index, hooks, styleName)
 			if hooks.onLunge then hooks.onLunge(clip.lunge[2]) end
 		end
 		-- upper-body layer: ease the legs between "clip" and "walk cycle" (~0.15 s) as the player starts/stops moving
-		local wantLeg = (planted or not isWalking(root)) and 1 or 0
+		local wantLeg = (planted or not moving) and 1 or 0
 		st.legW += math.clamp(wantLeg - st.legW, -realDt * 7, realDt * 7)
 		local legW = smooth(st.legW)
 		local walkW = 1 - legW
@@ -610,7 +621,7 @@ function SwordCombo.Play(char, index, hooks, styleName)
 		-- while walking the hips can't twist (it would twist the legs), so the twist goes into the waist instead
 		local twist = CFrame.identity
 		if walkW > 0.001 then
-			local rx, ry = poseAt(clip, "LT", math.max(0, t - (LAG.LT or 0))):ToEulerAnglesYXZ()
+			local rx, ry = (bake and bakedAt(clip, "LT", t) or poseAt(clip, "LT", math.max(0, t - (LAG.LT or 0)))):ToEulerAnglesYXZ()
 			twist = CFrame.Angles(rx * 0.5 * walkW, math.clamp(ry * 0.85, -1.2, 1.2) * walkW, 0)
 		end
 		local clipPose, animPose, outPose = {}, {}, {} -- only filled for baked clips that turn the sword
@@ -618,6 +629,7 @@ function SwordCombo.Play(char, index, hooks, styleName)
 			local lag = LAG[short] or 0.03
 			local pose = bake and bakedAt(clip, short, t) or poseAt(clip, short, math.max(0, t - lag))
 			local anim = m.Transform -- what the Animator wrote this frame (walk/idle/hold)
+			if legs ~= 1 and short == "LT" then pose += pose.Position * (legs - 1) end
 			if grip then clipPose[short], animPose[short] = pose, anim end
 			if short == "UT" then pose = twist * pose end
 			if LOWER[short] and legW < 0.999 then pose = anim:Lerp(pose, legW) end
@@ -653,6 +665,12 @@ end
 function SwordCombo.Stop(char)
 	local st = active[char]
 	if st then st.stop() end
+end
+
+-- how far `char` is into `clip` (seconds, slowed by hit-stop like the body), or nil when it is no longer playing it
+function SwordCombo.Clock(char, clip)
+	local st = active[char]
+	return st and st.clip == clip and st.t or nil
 end
 
 function SwordCombo.HitStop(char, sec)
