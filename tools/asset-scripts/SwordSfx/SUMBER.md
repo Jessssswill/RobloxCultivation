@@ -1,0 +1,28 @@
+# Suara basic attack pedang es: cara bikin + sumber
+
+`design.py` meracik 9 suara (12-25 lapis per suara) dari 50 rekaman. `scene.py` bikin adegan Blender-nya: gerakan, waktu kena, dan hit-stop dibaca dari `SwordCombo.lua`, jadi kalau combo berubah tinggal dijalanin ulang. `render.py` buat render + gabungin suaranya.
+
+File kerja (di luar repo): `ROBLOX/SFX/ComboEs/` isinya `ComboEs.blend`, video, `suara/` (hasil), `sumber_cc0/` (rekaman yang kepakai).
+
+```
+<python Blender> -I design.py ROBLOX/SFX/ComboEs/sumber_cc0 ROBLOX/SFX/ComboEs/suara
+blender -b --factory-startup --python scene.py -- <folder suara> <hasil.blend>
+blender -b <hasil.blend> --python render.py -- <folder frame> 0 1
+blender -b <hasil.blend> --python render.py -- encode <folder frame> <hasil.mp4>
+```
+
+## Sumber (semua CC0: boleh komersial, tanpa kredit; lisensi dicek di halamannya 23 Des 2026)
+| Awalan file | Kumpulan | Pembuat |
+|---|---|---|
+| sfxmint- | sfxmint.com, dipilih will | SFXMint (suara AI, CC0) |
+| swishes__ | opengameart.org/content/swishes-sound-pack | artisticdude |
+| rpgpack__ | opengameart.org/content/rpg-sound-pack | artisticdude |
+| oga__freeze | opengameart.org/content/freeze-spell-0 | artisticdude |
+| sword20__, clash__ | opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | StarNinjas |
+| iceshat__ | opengameart.org/content/ice-breakingshattering | IgnasD |
+| icespells__ | opengameart.org/content/ice-spells | bart |
+| sfx100__ | opengameart.org/content/100-cc0-sfx | rubberduck |
+| sfx100v2__ | opengameart.org/content/100-cc0-sfx-2 | rubberduck |
+| rpg80__ | opengameart.org/content/80-cc0-rpg-sfx | rubberduck |
+
+Yang dibuat kode (bukan rekaman): angin, bass, gema, udara malam.

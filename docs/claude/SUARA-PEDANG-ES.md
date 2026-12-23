@@ -14,6 +14,14 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
+## Suara racikan v1 (23 Des 2026, TUNGGU will dengerin)
+- Video: `ROBLOX/SFX/ComboEs/ComboEs_v1.mp4` (combo kena angin, lalu combo kena boneka). Adegannya `ComboEs.blend`: pencet Spasi, suara jalan bareng gerakan, tiap suara satu strip di Video Sequencer.
+- 9 suara: ayunan 1-3, putaran, tusukan, kena 1-3, kena berat. Tiap suara 12-25 lapis, dari 3 file sfxmint pilihan will + 47 rekaman CC0. Cara bikin dan lisensi: `tools/asset-scripts/SwordSfx/SUMBER.md`.
+- Selera will: patokan MINIMAL = video TikTok "sfx-designer" (dibikin Claude juga, ratusan lapis rekaman asli), target setara donghua, bass berat ala Elden Ring, detail jangan hilang. Rasanya yang ditiru, bukan asetnya.
+- Hasil ukur video TikTok: bass <120 Hz sekitar 40-60% di hantaman, ekor panjang, retakan dulu baru bass. Hantaman kita 40-59%.
+- Gerakan combo lagi dirombak sesi lain. Kalau `SwordCombo.STYLES.Moon` berubah, jalanin ulang `scene.py`.
+- Belum di-upload. Upload = 9 file audio, minta OK will dulu.
+
 ## Kondisi sekarang (dicek di Studio, Edit)
 - Skill V udah punya 17 suara, semua dari ProSoundEffects/APM: tabel `SFX` di `luau/StarterPlayerScripts/IceLotusClient.client.lua`, dipanggil lewat `sfx(nama, root)`. Waktunya belum didengerin ulang sejak skill dipanjangin jadi sekitar 7,5 detik.
 - Basic attack, kena musuh, langkah kaki, dan aura: nggak ketemu script yang muterin suara. Ini lubang terbesar, karena paling sering kedengeran.
