@@ -2,7 +2,7 @@
 Three combos: air (only the swings, so the blade can be judged alone), hide dummy, scale dummy. Frames come from render.py: the first 246 of scene.py v3 (combo in the air) and the 600 of the current one.
 """
 import bpy, sys, os, json, glob
-BANK, OUT, BLEND, AIR, DUM = sys.argv[sys.argv.index("--")+1:]; bank = json.load(open(BANK+"/bank.json")); FPS, CUT = 60, 246; O = CUT/FPS; MASTER = -2.7
+BANK, OUT, BLEND, AIR, DUM = sys.argv[sys.argv.index("--")+1:]; bank = json.load(open(BANK+"/bank.json")); FPS, CUT = 60, 246; O = CUT/FPS; MASTER = -3.7
 sc = bpy.context.scene; sc.render.fps = FPS; st = sc.sequence_editor_create().strips; sc.sync_mode = "AUDIO_SYNC"; sc.render.ffmpeg.audio_mixrate = 48000; LOG = []
 F = [glob.glob(AIR+"/f_*.png"), glob.glob(DUM+"/f_*.png")]; F = [sorted(F[0])[:CUT], sorted(F[1])]; at = 0
 for i, fs in enumerate(F):
@@ -13,7 +13,8 @@ N = ("_1", "_2", "_3", "_heavy"); SW = ("swing_down", "swing_up", "swing_spin", 
 for c, (ts, rec) in enumerate((((1.05, 1.521, 2.135, 2.767), 3.502), ([O+t for t in (1.05, 1.521, 2.135, 2.767)], O+3.502), ([O+t for t in (5.7, 6.171, 6.785, 7.417)], O+8.152))):
     for k, t in enumerate(ts):
         snd(SW[k], 2+k % 3, t, -3 if c else -1.5, "ayunan %d" % (k+1)); sc.timeline_markers.new(("kena %d" if c else "ayun %d") % (k+1), frame=round(t*FPS))
-        if c: snd("hit"+N[k], 5+k % 3, t, (-3.5, -3.5, -2.5, -1.5)[k], "hantaman %d" % (k+1)); snd("ice"+N[k], 8+k % 2, t, (0, 0, 0, .5)[k], "es %d" % (k+1))
+        if c: snd("hit"+N[k], 5+k % 3, t, (-3.5, -3.5, -2.5, -1.5)[k], "hantaman %d" % (k+1)); snd("ice"+N[k], 8+k % 2, t, (0, 0, 0, .5)[k]-(4 if c == 1 else 0), "es %d" % (k+1))     # the ice steps back on flesh, or it hides the cut
+        if c == 1: snd("flesh"+N[k], 10+k % 2, t, 0, "bacok %d" % (k+1))
         if c == 2: snd("scale"+N[k], 10+k % 2, t, -7, "sisik %d" % (k+1))
     snd("recover", 13, rec, -3, "balik siap %d" % (c+1))
 g = r.image_settings

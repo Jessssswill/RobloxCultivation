@@ -14,6 +14,13 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
+## v8: bacokan daging buat monster (24 Des 2026, TUNGGU will dengerin)
+- Permintaan will: kena monster harus "beneran kayak suara ngebacok daging, ngelukain kulit monster".
+- Baru: `flesh_1..3`, `flesh_heavy`, diputar bareng `hit_*` + `ice_*`. Urutannya: mata pedang masuk, urat/tulang retak, kulit kesobek, daging kebuka, darah nyiprat. Rekaman basah dan tulang retak CC0, dekat nada aslinya.
+- Es diturunin 4 dB kalau yang kena daging, biar bacokannya nggak ketutup.
+- 17 file v7 yang di-OK will nggak berubah. Total sekarang 21 file: 5 ayunan, 4 hantaman, 4 es, 4 daging, 4 sisik.
+- Video: `ComboEs_v8.mp4`. Yang lama: `suara_v7/`, `ComboEs_v7.blend`.
+
 ## v7: balik ke v3, tusukan baru, es jadi lapisan sendiri (24 Des 2026, di-OK will: "bagus untuk sekarang")
 - will soal v6: "jadi jelek". Yang dia suka **suara pedang v3, karena ayunannya kerasa real banget**. Yang kurang di v3 cuma dua: hantaman tusukan jelek, suara es kurang.
 - **Patokan mulai sekarang: rasa real.** Bahan dari rekaman yang nadanya nggak ditarik jauh. Jangan ada denting bernada, jangan ada bass buatan yang panjang.
@@ -23,7 +30,7 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
 - `ice_1..3`, `ice_heavy` baru: es pecah asli (retak, remuk, serpihan jatuh satu-satu), mulai sekitar 20 ms sesudah kontak biar hantaman v3 nggak berubah.
 - Bahan: `hit_*` udah berisi daging. Zirah sisik = `hit_*` + `ice_*` + `scale_*` di atasnya. Total tetap 17 file (5 ayunan, 4 hantaman, 4 es, 4 sisik).
 - Video: `ComboEs_v7.mp4` (angin, daging, sisik), dirakit `video.py` dari frame yang udah ada. Yang lama: `suara_v6/`, `ComboEs_v6.blend`.
-- Berikutnya: minta OK upload 17 file, lalu pasang di game.
+- Berikutnya: minta OK upload (21 file sesudah v8), lalu pasang di game.
 - Buat pemasangan di game (dari sesi animasi, 24 Des): gerakan baru udah aktif di `SwordCombo.STYLES.Moon`. Kena tiap klip dihitung dari awal klip: 0.30 / 0.2533 / 0.3967 / 0.3933 detik, pukulan berikut paling cepat (`clip.chain`) 0.4667 / 0.4167 / 0.5833 / 0.64. `at` putaran dan tusukan 0.40, lebih 3-7 ms, jadi mulai dari `TimePosition` selisihnya.
 
 ## v6: nggak nusuk telinga, es lebih padat, combo jadi nada (23 Des 2026, DITOLAK will: "jadi jelek")

@@ -1,5 +1,5 @@
 """Ice sword basic attack: every sound is 10-29 layers, cut from real CC0 recordings (the three sfxmint files will picked + packs listed in SUMBER.md).
-Run with Blender's own python (numpy only):  python -I design.py <source folder> <out folder> [swing|hit12|hit34|ice12|ice34|scale]
+Run with Blender's own python (numpy only):  python -I design.py <source folder> <out folder> [swing|hit12|hit34|ice12|ice34|flesh|scale]
 Rule: anything tonal comes from recordings; only air (noise), bass and room are synthesised. Synth metal sounded cheap in v1.
 bank.json holds "at" for every file = where the contact sits inside it, so play it at (contact - at). "at" never exceeds the time the combo leaves before that contact.
 """
@@ -204,6 +204,19 @@ def step_back(x, at=.042, duck=-3.):                       # the material gives 
     t = np.arange(len(x))/SR; return norm(x)*db(duck*np.clip((t-at)/.012, 0, 1)*np.clip(1-(t-at-.07)/.10, 0, 1))[:, None]
 HARD = (("ls", 420, .7, -9), ("pk", 2700, .6, 5), ("hs", 8500, .7, -4))          # plate has no belly: it lies on top of a hit that already has one
 def shell(x, mid, lift=0.): x = unwhistle(eq(x, *HARD, ("pk", 3000, .7, lift)), 5., 14); r = ear(x); return tame(tame(x, 5200, -5, r), 2100, mid, r)
+# monster flesh, on top of the hit: the edge goes in (wet impact) -> gristle and bone give (+10 ms) -> skin tears along the blade (+45 ms) -> the wound opens (+90 ms) -> blood lands (+0.2 s). Real meat and wet impacts, near their own pitch
+C1, C2 = "splat__crack11", "splat__crack12"
+def flesh(i):
+    r, bite, bone, tear, wet, side = ((1., "wetimp__02", (C2, 4.44, 4.88), (C1, 5.18, 5.77), "wetimp__05", .35), (1.07, "wetimp__06", (C1, 1.82, 2.46), (C1, 3.37, 3.67), "wetimp__07", -.35), (.92, "wetimp__01", (C1, 4.69, 5.13), (C2, 1.56, 2.11), "wetimp__05", .35))[i]
+    x = mixdown(1.2, L(bite, r, (-5, 0, 0)[i], T+.003, HP(130)), L(FL, 1.0*r, -3, T, HP(130), a=.185, b=.45), L(bone[0], .95*r, -2, T+.012, HP(130), a=bone[1], b=bone[2], pan=-side*.4), L("rpgpack__bite-small3", .95*r, -5, T+.022, HP(300), pan=side*.4), L(tear[0], .95*r, -4, T+.045, HP(250), how="on", a=tear[1], b=tear[2], wide=.006), L("rpgpack__bite-small", .85*r, -7, T+.075, HP(300), pan=-side),
+        L(wet, .95*r, -4, T+.095, HP(180), pan=side*.5), L("squish__s_01", .9*r, -9, T+.13, HP(300), how="on", pan=-side*.6), L("rpgpack__cloth-heavy", 1.1*r, -9, T+.015, HP(150)), L(C2, 1.0*r, -13, T+.20, HP(600), how="on", a=2.19, b=2.50, wide=.012), L(C1, 1.0*r, -14, T+.30, HP(600), how="on", a=6.74, b=6.93, pan=side), L("squish__s_06", 1.15*r, -16, T+.36, HP(600), how="on", pan=-side))
+    bleed("flesh_%d" % (i+1), room(x, .35, -24, .3), .85, FLESH_DB)
+def stab():                                              # the thrust: punches in, grinds past bone, slides through, then a slow wet drip
+    x = mixdown(1.8, L("wetimp__03", .9, 0, T+.003, HP(120)), L("wetimp__01", .85, -2, T+.006, HP(130), pan=.2), L(FL, .85, -2, T, HP(120), a=.185, b=.45), L(C2, .85, -1, T+.012, HP(130), a=4.44, b=4.88), L(C1, .9, -4, T+.040, HP(150), a=1.82, b=2.46, pan=-.3), L("rpgpack__bite-small3", .8, -5, T+.030, HP(250), pan=.3), L(C1, .85, -3, T+.070, HP(200), how="on", a=5.79, b=6.42, wide=.007), L("rpgpack__bite-small", .7, -7, T+.11, HP(250), pan=-.4),
+        L("wetimp__05", .8, -4, T+.15, HP(150), pan=.3), L("wetimp__06", .8, -8, T+.24, HP(200), how="on", pan=-.3), L("rpgpack__cloth-heavy", .9, -8, T+.02, HP(130)), L("squish__s_06", .8, -10, T+.26, HP(300), how="on", pan=.4), L(C2, .95, -12, T+.34, HP(500), how="on", a=6.06, b=6.44, wide=.013), L(C2, .9, -14, T+.55, HP(500), how="on", a=2.19, b=2.50, pan=-.5), L("squish__s_01", .75, -15, T+.75, HP(400), how="on", pan=.5))
+    bleed("flesh_heavy", room(x, .6, -20, .5), 1.3, FLESH_DB+1.5)
+def bleed(name, x, dur, level): x = eq(x, ("pk", 420, .7, 4), ("hs", 2600, .7, -4), ("hs", 9000, .7, -3)); r = ear(x); out(name, tame(tame(x, 5200, -6., r), 2100, -3., r), dur, level, 1.8)
+FLESH_DB = -11.
 # scales and plate: hard clang, the shell knocks hollow, the edge skids and bounces off (+55 ms), then loose plates rattle. The ring is low and dirty, not a clean sword bell
 def scale():
     for i, (r, cl, cl2, plate, rat, side) in enumerate(((1., "clash__sword_clash.9", "clash__sword_clash.2", "sfx100__metal_06", "rpgpack__chainmail2", .4), (1.08, "clash__sword_clash.4", "clash__sword_clash.7", "sfx100__metal_01", "rpgpack__armor-light", -.4), (.90, "clash__sword_clash.1", "clash__sword_clash.8", "sfx100__metal_09", "rpgpack__chainmail1", .4)), 1):
@@ -219,7 +232,7 @@ SCALE_DB = -7.5
 
 def night():                                              # a very quiet cold night under the video, so the gaps are not dead digital silence
     n = int(12*SR); g = np.random.default_rng(77); y = eq(g.standard_normal((n, 2)), LP(420), HP(70), ("pk", 230, .8, 5)); w = np.interp(np.arange(n)/SR, np.arange(0, 13, .8), g.uniform(.55, 1, 17)); y = norm(y*w[:, None])*db(-33); y[:22050] *= np.linspace(0, 1, 22050)[:, None]; y[-22050:] *= np.linspace(1, 0, 22050)[:, None]; save("udara_malam", y)
-PARTS = dict(swing=(swings, night), hit12=(lambda: hits(0), lambda: hits(1)), hit34=(lambda: hits(2), thrust), ice12=(lambda: ice(0), lambda: ice(1)), ice34=(lambda: ice(2), ice_heavy), scale=(scale,)); js = lambda k: os.path.join(OUT, k+".json")
+PARTS = dict(swing=(swings, night), hit12=(lambda: hits(0), lambda: hits(1)), hit34=(lambda: hits(2), thrust), ice12=(lambda: ice(0), lambda: ice(1)), ice34=(lambda: ice(2), ice_heavy), flesh=(lambda: flesh(0), lambda: flesh(1), lambda: flesh(2), stab), scale=(scale,)); js = lambda k: os.path.join(OUT, k+".json")
 if PART:
     for f in PARTS[PART]: f()
     json.dump([BANK, sorted(USED)], open(js("_"+PART), "w"))

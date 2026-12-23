@@ -223,7 +223,7 @@ def snd(name, ch, at, gain, label): s = st.new_sound(label, os.path.join(BANK, n
 snd("udara_malam", 1, 0, 0, "udara malam")                  # every file knows where its contact is ("at"), so nothing is nudged by hand
 for i, (t, k, real) in enumerate(HIT):
     sw = ("swing_down", "swing_up", "swing_spin", "swing_thrust")[k]; snd(sw, 2+i % 3, t-bank[sw]["at"], -5, "ayunan %d" % (k+1))
-    for h, ch in (("hit", 5), ("ice", 8), ("scale", 12))[:2+PASS(t)]: h += ("_1", "_2", "_3", "_heavy")[k]; snd(h, ch+i % 3, t-bank[h]["at"], (-3.5, -3.5, -2.5, -1.5)[k] if h[:3] == "hit" else 0 if h[:3] == "ice" else -7, "%s %d" % (h.split("_")[0], k+1))   # sword layer + material layer
+    for h, ch in (("hit", 5), ("ice", 8), (("flesh", "scale")[PASS(t)], 12)): h += ("_1", "_2", "_3", "_heavy")[k]; snd(h, ch+i % 3, t-bank[h]["at"], (-3.5, -3.5, -2.5, -1.5)[k] if h[:3] == "hit" else 0 if h[:3] == "ice" else (-7 if h[:3] == "sca" else 0), "%s %d" % (h.split("_")[0], k+1))   # sword layer + material layer
 for i, t in enumerate(REC): snd("recover", 11, t-bank["recover"]["at"], -3, "balik siap %d" % (i+1))
 for t, k, real in HIT: sc.timeline_markers.new(("kena %d" if real else "ayun %d") % (k+1), frame=round(t*FPS))
 print("SND", LOG)
