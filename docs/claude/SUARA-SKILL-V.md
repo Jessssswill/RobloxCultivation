@@ -1,6 +1,10 @@
 # Sound effect skill V "Frozen Domain: Thousand Blades" (24 Des 2026)
 
-Status: **v4, tinggal nentuin suara pecah.** Will bimbang antara no 28 (Lentikula Ice Spell Impact 1, CC0) dan no 26 (Mixkit Shatter Shot Explosion 1693). Dengerin: `ROBLOX/SFX/SkillV/v4/DENGERIN.html` (28, 26, 26+28). Saran Claude: gabungan, 26 jadi hentakan, 28 lebih pelan di belakangnya. Sisanya sama kayak v3. Belum ada yang di-upload atau masuk Roblox.
+Status: **v5 nunggu will milih.** Halaman racik: `ROBLOX/SFX/SkillV/v5/DENGERIN.html` (klik pilihan per bagian, salin baris "Pilihan lu"). Belum ada yang di-upload atau masuk Roblox.
+
+Udah dikunci will: tebasan no 10 (Mixkit 1476), mekar no 19 (Mixkit 881), pecah **26 + 28** (Mixkit 1693 + Lentikula Ice Spell Impact 1) dengan ekor beling di 26 dikecilin (di atas 1,1 kHz turun 13-22 dB mulai 0,1 detik sesudah ledakan).
+Masih dipilih: usapan bilah (will: Ice Blade 8 "agak kurang", ada 12 alternatif) dan pendukung (qi, gerak, sedot, rambat, beku, serpih, bass, masing-masing 2-3 pilihan atau tanpa).
+Sumber tambahan, semua CC0 di Freesound: 529019, 641389, 641388, 513739, 524215, 564668, 593484, 320521. Mixkit: 2639, 2586.
 
 ## v3: pilihan will (24 Des 2026)
 | Momen | Pilihan will | Sumber |
