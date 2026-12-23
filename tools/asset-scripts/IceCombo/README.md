@@ -29,4 +29,11 @@ Mesh bertekstur di Roblox jangan pakai `Transparency` 0: bagian transparan tekst
 Cahaya sabit dan tombak: tiap mesh di `IceSlashAssets` punya SurfaceAppearance `Glow` (tekstur yang sama dipakai sebagai peta cahaya, EmissiveStrength 4). Ini cuma ada di place, nggak ada di repo: kalau mesh diimpor ulang, pasang lagi.
 Aturan dari will 24 Des: basic attack nggak ada es di tanah. Tes efek di hutan dengan kamera main (10,6 stud, FOV 78), bukan di lantai kota: tusukan sejajar arah pandang, jadi yang kebaca cuma yang mekar ke samping dan atas.
 
-Belum ada: versi sambil jalan.
+## Serangan sambil lari
+Diatur di gaya Moon di `SwordCombo.lua`, nggak perlu bake ulang:
+- `plant = {dari, sampai}`: kaki cuma ngikutin gerakan pukulan di rentang itu, sisanya kaki tetap lari.
+- `pace = {{detik, bagian}...}`: kecepatan lari selama pukulan (1 = penuh). Kecilin kalau pemain jadi terlalu gampang mukul sambil kabur.
+- `dash = {dari, sampai, kali}`: terjangan tusukan pas lari, berhenti sendiri di depan musuh.
+- `SwordCombo.Lean` = geseran dada waktu lari, dipakai `IceComboFX` biar sabit tetap nempel di bilah.
+Percikan yang terbang (`VelocityParallel`) jalannya searah LEBAR gambar, jadi Squash harus negatif. Kalau positif jadi balok putih melintang.
+Tekstur `Glow` telat masuk di awal sesi dan mesh jadi papan putih. Makanya sabit baru digambar setelah teksturnya kedownload, dan baru menyala setelah sekitar 10 detik. Sebelum itu tampil versi polos.

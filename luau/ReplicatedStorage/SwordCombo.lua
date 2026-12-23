@@ -38,16 +38,19 @@ local READY = { LT = { 0, 10, 0, 0, -0.1, 0 }, UT = { 0, 15, 0 }, RUA = { 45, 0,
 SwordCombo.STYLES = {
 	-- Ice (2026-12-23): baked in Blender (tools/asset-scripts/IceCombo), body, sword and step forward in ReplicatedStorage.IceComboAnim.
 	-- chain = when the next hit may take over; past it the clip runs on into its closing move, which walking cuts short.
+	-- On the run (will, 2026-12-24): plant = { from, to } = the legs leave the run only between these times (the leap; the lunge of
+	-- the thrust). pace = walk speed over the hit as { time, share of the normal speed }, instead of one `move` for all of it.
+	-- dash = { from, to, reach } = the steps of the clip carry a running player too, `reach` times as far.
 	-- fx.ice = which hit for ReplicatedStorage.IceComboFX; the other fx fields are for a sword without an element.
 	Moon = {
 		{ name = "Moon1_Fall", bake = ICE[1], dur = ICE[1].DURATION, contact = { 0.3 }, chain = 0.4667, trail = { 0.19, 0.37 }, lunge = { 99, 0 },
-			fx = { ice = 1, roll = -40, dir = -1, reach = 6.5 }, move = 0.6, dmg = 1, keys = {} },
+			fx = { ice = 1, roll = -40, dir = -1, reach = 6.5 }, move = 0.85, pace = { { 0, 0.9 }, { 0.26, 0.9 }, { 0.32, 0.7 }, { 0.45, 0.9 } }, dmg = 1, keys = {} },
 		{ name = "Moon2_Rise", bake = ICE[2], dur = ICE[2].DURATION, contact = { 0.2533 }, chain = 0.4167, trail = { 0.15, 0.3 }, lunge = { 99, 0 },
-			fx = { ice = 2, roll = 35, dir = 1, reach = 6.5 }, move = 0.6, dmg = 1, keys = {} },
+			fx = { ice = 2, roll = 35, dir = 1, reach = 6.5 }, move = 0.85, pace = { { 0, 0.9 }, { 0.22, 0.9 }, { 0.28, 0.7 }, { 0.4, 0.9 } }, dmg = 1, keys = {} },
 		{ name = "Moon3_LeapSpin", bake = ICE[3], dur = ICE[3].DURATION, contact = { 0.3967 }, chain = 0.5833, trail = { 0.25, 0.48 }, lunge = { 99, 0 },
-			fx = { ice = 3, roll = 0, dir = 1, reach = 7.5, spin = true }, plant = true, aoe = true, move = 0.36, dmg = 1, keys = {} },
+			fx = { ice = 3, roll = 0, dir = 1, reach = 7.5, spin = true }, plant = { 0.03, 0.44 }, aoe = true, move = 0.85, pace = { { 0, 0.9 }, { 0.34, 0.9 }, { 0.41, 0.35 }, { 0.48, 0.45 }, { 0.6, 0.9 } }, dmg = 1, keys = {} },
 		{ name = "Moon4_Thrust", bake = ICE[4], dur = ICE[4].DURATION, contact = { 0.3933 }, chain = 0.64, trail = { 0.29, 0.52 }, lunge = { 99, 0 },
-			fx = { ice = 4, thrust = true, reach = 9 }, heavy = true, move = 0.3, dmg = 1, keys = {} },
+			fx = { ice = 4, thrust = true, reach = 9 }, heavy = true, plant = { 0.27, 0.6 }, dash = { 0.33, 0.55, 1.7 }, move = 0.7, pace = { { 0, 0.8 }, { 0.28, 0.65 }, { 0.34, 0.05 }, { 0.56, 0.05 }, { 0.68, 0.9 } }, dmg = 1, keys = {} },
 	},
 	Lightning = { -- Thunder: speed x0.78, damage x0.75
 		{
@@ -450,6 +453,12 @@ function SwordCombo.LegScale(char)
 	if not (a and root and hum) then return 1 end
 	return math.clamp((root.Size.Y / 2 + hum.HipHeight + a - b) / HIP_HEIGHT, 0.6, 1.8)
 end
+-- where the two ends of a joint sit in their parts
+local function ends(j)
+	if j:IsA("Motor6D") then return j.C0, j.C1 end
+	if j.Attachment0 and j.Attachment1 then return j.Attachment0.CFrame, j.Attachment1.CFrame end
+	return nil
+end
 local function gripOf(char)
 	local hand = char:FindFirstChild("RightHand")
 	local weld, att = hand and hand:FindFirstChild("RightGrip"), hand and hand:FindFirstChild("RightGripAttachment")
@@ -523,7 +532,9 @@ function SwordCombo.Play(char, index, hooks, styleName)
 	local joints = findJoints(char)
 	local from = {}
 	for short, m in pairs(joints) do from[short] = m.Transform end
-	local planted = clip.plant or false
+	local plant = clip.plant
+	local function plantedAt(t) return type(plant) == "table" and t >= plant[1] and t < plant[2] or plant == true end
+	local planted = plantedAt(0)
 	local root = char:FindFirstChild("HumanoidRootPart")
 	local walking = clip.chain and (hooks.moving or walkWatch(root)) or function() return isWalking(root) end
 	-- legW: 1 = legs follow the clip (standing), 0 = legs keep walking. Carried over from the previous hit so a chain never pops.
@@ -543,6 +554,11 @@ function SwordCombo.Play(char, index, hooks, styleName)
 	if bake and bake.has("GRIP") then
 		grip, gripBase = gripOf(char)
 		if grip then gripFrom, gripC1 = grip.C0, grip.C1 end
+	end
+	local hip0, hip1, waist0 -- for st.lean
+	if clip.chain and joints.LT and joints.UT then
+		hip0, hip1 = ends(joints.LT)
+		waist0 = ends(joints.UT)
 	end
 	local behind = 0 -- seconds lost to hit-stop, paid back afterwards (baked clips stay in sync with root motion and VFX)
 	active[char] = st
@@ -608,8 +624,10 @@ function SwordCombo.Play(char, index, hooks, styleName)
 			if hooks.onLunge then hooks.onLunge(clip.lunge[2]) end
 		end
 		-- upper-body layer: ease the legs between "clip" and "walk cycle" (~0.15 s) as the player starts/stops moving
+		planted = plantedAt(t)
 		local wantLeg = (planted or not moving) and 1 or 0
-		st.legW += math.clamp(wantLeg - st.legW, -realDt * 7, realDt * 7)
+		local rate = type(plant) == "table" and 11 or 7
+		st.legW += math.clamp(wantLeg - st.legW, -realDt * rate, realDt * rate)
 		local legW = smooth(st.legW)
 		local walkW = 1 - legW
 		local fadeIn = smooth(t / fadeInTime)
@@ -637,6 +655,15 @@ function SwordCombo.Play(char, index, hooks, styleName)
 			if fadeOut < 0.999 then pose = anim:Lerp(pose, fadeOut) end
 			if grip then outPose[short] = pose end
 			m.Transform = pose
+		end
+		-- running keeps the hips high and the twist in the waist, so the chest (and the blade with it) is not where the clip had it.
+		-- st.lean = from the chest of the clip to the real one, seen from the root: IceComboFX moves its slash along with it.
+		st.lean = nil
+		if hip0 and waist0 and walkW > 0.01 then
+			local lt, ut = bakedAt(clip, "LT", t), bakedAt(clip, "UT", t)
+			lt += lt.Position * (legs - 1)
+			local real = hip0 * joints.LT.Transform * hip1:Inverse() * waist0 * joints.UT.Transform
+			st.lean = real * (hip0 * lt * hip1:Inverse() * waist0 * ut):Inverse()
 		end
 		if grip and grip.Parent then
 			local c0 = bakedAt(clip, "GRIP", t) * gripBase.Rotation
@@ -671,6 +698,12 @@ end
 function SwordCombo.Clock(char, clip)
 	local st = active[char]
 	return st and st.clip == clip and st.t or nil
+end
+
+-- how far a running attacker's chest is off the clip (CFrame seen from the root), or nil when it follows the clip
+function SwordCombo.Lean(char, clip)
+	local st = active[char]
+	return st and st.clip == clip and st.lean or nil
 end
 
 function SwordCombo.HitStop(char, sec)

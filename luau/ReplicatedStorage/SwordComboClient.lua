@@ -40,7 +40,8 @@ return function(tool)
 		Debris:AddItem(att, 0.12)
 	end
 
-	-- The steps forward that are part of a baked clip. Only while the player is not steering, and never into the enemy.
+	-- The steps forward that are part of a baked clip. Only while the player is not steering (clip.dash: also on the
+	-- run, further), and never into the enemy.
 	local function stepper(root, clip)
 		local att = Instance.new("Attachment")
 		att.Name = "ComboStep"
@@ -62,17 +63,24 @@ return function(tool)
 			went += (root.Position - was):Dot(look)
 			was = root.Position
 			local v = dt > 0 and (now - went) / dt or 0
+			local dash = clip.dash
+			local dashing = moving and dash and t >= dash[1] and t < dash[2]
+			if dashing then
+				-- a lunge out of the run: the speed of the clip's own step, stretched
+				v = math.max(clip.bake.root(t + 0.017) - clip.bake.root(t), 0) / 0.017 * legs * dash[3]
+				went = now
+			end
 			if target and target.Parent then
 				local gap = (target.Position - root.Position) * Vector3.new(1, 0, 1)
 				if gap:Dot(look) > 0 and gap.Magnitude - math.max(target.Size.X, target.Size.Z) / 2 < 3.6 then v, went = 0, now end
 			end
-			if moving then went = now end
+			if moving and not dashing then went = now end
 			-- after a step hold still for a moment: the Humanoid alone lets the body slide on
 			if v > 0.3 then brake = 0.15 else v, brake = 0, brake - dt end
-			lv.Enabled = not moving and brake > 0
+			lv.Enabled = (not moving or dashing) and brake > 0 or false
 			if lv.Enabled then
 				lv.LineDirection = look
-				lv.LineVelocity = math.min(v, 30)
+				lv.LineVelocity = math.min(v, dashing and 48 or 30)
 			end
 		end, function()
 			lv:Destroy()
@@ -83,6 +91,15 @@ return function(tool)
 	local function blocked()
 		return player:GetAttribute("Meditating") or player:GetAttribute("Flying") or player:GetAttribute("Casting")
 			or player:GetAttribute("SkillLock") -- the ice sword's V
+	end
+
+	-- walk speed at time t of a clip with its own pace
+	local function paceAt(pace, t)
+		for n = 2, #pace do
+			local a, b = pace[n - 1], pace[n]
+			if t < b[1] then return a[2] + (b[2] - a[2]) * math.clamp((t - a[1]) / (b[1] - a[1]), 0, 1) end
+		end
+		return pace[#pace][2]
 	end
 
 	local step, lastEnd, current, queued, chainAt = 0, 0, nil, false, 0
@@ -135,7 +152,10 @@ return function(tool)
 			moving = clip.chain and function()
 				return hum.MoveDirection.Magnitude > 0.1 or hum.FloorMaterial == Enum.Material.Air
 			end or nil,
-			onStep = push,
+			onStep = push and function(t, dt, moving)
+				push(t, dt, moving)
+				if clip.pace and savedSpeed and current == mine then hum.WalkSpeed = savedSpeed * paceAt(clip.pace, t) end
+			end,
 			onChain = function()
 				if current ~= mine then return end
 				chainAt = os.clock()

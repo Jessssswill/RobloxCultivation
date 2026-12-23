@@ -22,7 +22,7 @@ local TURN = CFrame.Angles(0, math.pi, 0) -- Roblox turned every mesh 180 degree
 local ICE, WHITE = Color3.fromRGB(150, 210, 255), Color3.fromRGB(235, 250, 255)
 local TEX = {
 	glow = "rbxassetid://107392445124888", star = "rbxassetid://89312170203971", puff = "rbxassetid://110726256021385",
-	needle = "rbxassetid://94268505581915", flake = "rbxassetid://93447765392061", ring = "rbxassetid://120638941464407",
+	flake = "rbxassetid://93447765392061", ring = "rbxassetid://120638941464407",
 }
 local FROST = assets and assets:GetAttribute("frost_sweep")
 local HIP_HEIGHT = 2.193 -- of the rig the motion was made for (SwordCombo.LegScale)
@@ -33,6 +33,9 @@ local function NS(...)
 	return NumberSequence.new(k)
 end
 local NR = NumberRange.new
+-- Streaks are a round glow pulled long along its flight. With VelocityParallel the flight runs along the WIDTH of the picture,
+-- so the squash has to be negative; positive draws bars across the flight (tested in Studio, 2026-12-24).
+local STREAK = NumberSequence.new(-1.7)
 local V3 = Vector3.new
 local function flat(v) return v * V3(1, 0, 1) end
 local function bare(p)
@@ -60,7 +63,10 @@ local function originOf(root, hum, clip, t, legs)
 	local _, yaw = root.CFrame:ToEulerAnglesYXZ()
 	local floor = CFrame.new(root.Position - V3(0, up, 0)) * CFrame.Angles(0, yaw, 0) * CFrame.new(0, 0, clip.bake.root(t) * legs)
 	local _, drop = clip.bake.joint("LT", clip.contact[1])
-	return floor + V3(0, (legs - 1) * (HIP_HEIGHT + drop), 0), floor
+	local blade = floor + V3(0, (legs - 1) * (HIP_HEIGHT + drop), 0)
+	local lean = require(RS.SwordCombo).Lean(root.Parent, clip) -- attacking on the run: follow the real chest
+	if lean then blade = root.CFrame * lean * root.CFrame:Inverse() * blade end
+	return blade, floor
 end
 
 local Monsters
@@ -115,17 +121,33 @@ local function track(life, step, done) -- step(age, 0..1) every frame
 	M.Start()
 end
 
+-- A sheet whose picture is not there yet is drawn as a solid, blinding white slab. So: nothing until the pictures are
+-- downloaded (ready), then plain Neon, and the glowing surface only once it has been on screen for a while (glowing).
+-- The engine loads the pictures of a SurfaceAppearance on its own path and does not report when they are in.
+local ready, glowing = false, false
+local glowOf = {} -- [part] = its SurfaceAppearance, taken off while not glowing
+
 local free = {} -- [name] = { parked parts }
 local function take(name)
+	if name ~= "Shard" and not ready then return nil end
 	local list = free[name]
 	local p = list and table.remove(list)
-	if p and p.Parent then return p end
-	local src = name == "Shard" and pack and pack:FindFirstChild("Shard") or assets and assets:FindFirstChild(name)
-	if not src then return nil end
-	p = bare(src:Clone())
-	p.Name = name
-	p.Transparency = 1
-	p.Parent = getHome()
+	if not (p and p.Parent) then
+		local src = name == "Shard" and pack and pack:FindFirstChild("Shard") or assets and assets:FindFirstChild(name)
+		if not src then return nil end
+		p = bare(src:Clone())
+		p.Name = name
+		p.Transparency = 1
+		glowOf[p] = p:FindFirstChild("Glow")
+		p.Destroying:Once(function() glowOf[p] = nil end)
+		p.Parent = getHome()
+	end
+	local g = glowOf[p]
+	if g and (g.Parent ~= nil) ~= glowing or g and p:GetAttribute("Lit") == nil then
+		g.Parent = glowing and p or nil
+		p.Material = glowing and Enum.Material.SmoothPlastic or Enum.Material.Neon
+		p:SetAttribute("Lit", glowing)
+	end
 	return p
 end
 local function give(p)
@@ -258,7 +280,7 @@ local function edgeDust(f, i, origin, clock, tier)
 			g.Drag, g.Acceleration = 3.5, V3(0, -2.5, 0)
 			g.Parent = att
 			local c = g:Clone()
-			c.Texture, c.Orientation, c.Size = TEX.needle, Enum.ParticleOrientation.VelocityParallel, NS({ 0, 0.55, 0.2 }, { 1, 0.1 })
+			c.Squash, c.Orientation, c.Size = STREAK, Enum.ParticleOrientation.VelocityParallel, NS({ 0, 0.3, 0.1 }, { 1, 0.06 })
 			c.Speed, c.Acceleration, c.Drag, c.Lifetime = NR(3, 11), V3(0, -16, 0), 2.2, NR(0.25, 0.5)
 			c.Parent = att
 			table.insert(list, { u = e[1], g = g, c = c, n = tier == 3 and 4 or tier == 2 and 5 or 3 })
@@ -345,8 +367,8 @@ local function spear(f, origin, clock, tier, lib)
 			end
 			-- lines of speed: seen from behind they fan out from the target
 			lib.burst(f, CFrame.lookAt(at.Position + dir, at.Position + dir * 9) * CFrame.Angles(-math.pi / 2, 0, 0), ({ 5, 9, 14 })[tier], {
-				Texture = TEX.needle, Color = ColorSequence.new(WHITE, ICE), LightEmission = 1, Brightness = 3,
-				Orientation = Enum.ParticleOrientation.VelocityParallel, Size = NS({ 0, 2.4 }, { 1, 1.2 }), Squash = NumberSequence.new(1.2),
+				Texture = TEX.glow, Color = ColorSequence.new(WHITE, ICE), LightEmission = 1, Brightness = 3,
+				Orientation = Enum.ParticleOrientation.VelocityParallel, Size = NS({ 0, 0.8 }, { 1, 0.4 }), Squash = STREAK,
 				Transparency = NS({ 0, 0.2 }, { 1, 1 }), Speed = NR(34, 60), SpreadAngle = Vector2.new(24, 24), Lifetime = NR(0.12, 0.22) })
 			lib.burst(f, CFrame.lookAt(at.Position + dir * 3, at.Position + dir * 9) * CFrame.Angles(-math.pi / 2, 0, 0), ({ 10, 20, 32 })[tier], {
 				Texture = TEX.glow, Color = ColorSequence.new(WHITE), LightEmission = 1, Brightness = 2, Size = NS({ 0, 0.2, 0.08 }, { 1, 0 }),
@@ -424,8 +446,8 @@ local function impact(f, pos, cut, i, tier, lib)
 	local along = CFrame.lookAt(pos, pos + cut, math.abs(cut.Y) > 0.95 and Vector3.xAxis or Vector3.yAxis) * CFrame.Angles(-math.pi / 2, 0, 0)
 	if not heavy then -- a thin line of light across the target, the way the blade went
 		for _, s in { 0, math.pi } do
-			lib.burst(f, along * CFrame.Angles(s, 0, 0) * CFrame.new(0, 0.9, 0), 1, { Texture = TEX.needle, Color = ColorSequence.new(WHITE), LightEmission = 1,
-				Brightness = 3, ZOffset = 1, Orientation = Enum.ParticleOrientation.VelocityParallel, Speed = NR(4), Size = NS({ 0, 1.6 }, { 0.4, 3.6 }, { 1, 3.8 }),
+			lib.burst(f, along * CFrame.Angles(s, 0, 0) * CFrame.new(0, 0.9, 0), 1, { Texture = TEX.glow, Squash = STREAK, Color = ColorSequence.new(WHITE), LightEmission = 1,
+				Brightness = 3, ZOffset = 1, Orientation = Enum.ParticleOrientation.VelocityParallel, Speed = NR(4), Size = NS({ 0, 0.6 }, { 0.4, 1.5 }, { 1, 1.6 }),
 				Transparency = NS({ 0, 0 }, { 1, 1 }), Lifetime = NR(0.16) })
 		end
 	end
@@ -537,7 +559,16 @@ if assets then
 		end
 		for _, id in TEX do picture(id) end
 		if FROST then picture(FROST) end
-		pcall(function() ContentProvider:PreloadAsync(list) end)
+		for _ = 1, 5 do -- a failed download is tried again
+			pcall(function() ContentProvider:PreloadAsync(list) end)
+			ready = true
+			for _, id in { assets:GetAttribute("slash_ice"), assets:GetAttribute("thrust_ice") } do
+				ready = ready and ContentProvider:GetAssetFetchStatus(id) == Enum.AssetFetchStatus.Success
+			end
+			if ready then break end
+			task.wait(3)
+		end
+		if not ready then return end
 		for name in MESH do
 			local p = take(name)
 			if p then
@@ -545,19 +576,28 @@ if assets then
 				give(p)
 			end
 		end
-		-- a downloaded texture only reaches the graphics card once something draws it, and until then the first hit shows a
-		-- grey mesh: draw one of each, almost invisible, in front of the camera for two seconds
+		-- a downloaded picture only reaches the graphics card once something draws it: draw one of each with the glowing surface
+		-- (as good as invisible) in front of the camera. They stay for good, tiny, so the pictures are never thrown out again.
+		local warm = {}
 		for j, name in { "Slash1_B1", "Spear_1" } do
-			local p = take(name)
-			if p then
-				local s = MESH[name][2]
-				p.Size = s * (6 / math.max(s.X, s.Y, s.Z))
-				track(2, function()
-					p.Transparency = 0.98
-					p.CFrame = workspace.CurrentCamera.CFrame * CFrame.new(j * 8 - 12, 0, -14) * CFrame.Angles(0.9, 0.6, 0)
-				end, function() give(p) end)
-			end
+			local p = bare(assets[name]:Clone())
+			local s = MESH[name][2]
+			p.Name, p.Transparency = "Warm", 0.98
+			p.Size = s * (6 / math.max(s.X, s.Y, s.Z))
+			if p:FindFirstChild("Glow") then p.Glow.EmissiveStrength = 0 end
+			p.Parent = getHome()
+			warm[p] = j
 		end
+		RunService:BindToRenderStep("IceComboWarm", Enum.RenderPriority.Camera.Value + 1, function()
+			for p, j in warm do
+				p.CFrame = workspace.CurrentCamera.CFrame * CFrame.new(j * 8 - 12, 0, -14) * CFrame.Angles(0.9, 0.6, 0)
+			end
+		end)
+		task.wait(10)
+		local late = os.clock() + 30
+		while ContentProvider.RequestQueueSize > 0 and os.clock() < late do task.wait(0.25) end
+		glowing = true
+		for p in warm do p.Size *= 0.05 end
 	end)
 end
 
