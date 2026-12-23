@@ -43,7 +43,7 @@ def glue(y,th=-17,ratio=2.6): # bus compressor: 8 ms attack, 140 ms release
     for i,v in enumerate(g): k=np.exp(-1/(8 if v<s else 140)); s=v+(s-v)*k; o[i]=s
     return y*10**(np.interp(np.arange(len(y)),np.arange(len(o))*44,o)/20)[:,None]
 def soft(y): # tame the painful region a little, keep the sparkle
-    f=np.fft.rfftfreq(len(y),1/SR)[:,None]; g=-2.5*np.exp(-(np.log2(np.maximum(f,1)/4200)/.9)**2)-4/(1+(7500/np.maximum(f,1))**4); g=np.where(f<24,-30,g); return np.fft.irfft(np.fft.rfft(y,axis=0)*10**(g/20),len(y),axis=0)
+    f=np.fft.rfftfreq(len(y),1/SR)[:,None]; g=-2.5*np.exp(-(np.log2(np.maximum(f,1)/4200)/.9)**2)-4/(1+(7500/np.maximum(f,1))**4); G=10**(g/20)*np.sqrt(1-1/(1+(f/26)**6))*(f>8); z=np.fft.irfft(np.fft.rfft(y,axis=0)*G,len(y),axis=0); z[:1323]*=np.linspace(0,1,1323)[:,None]; return z
 clipk=lambda y:np.where(abs(y)>.55,np.sign(y)*(.55+.4*np.tanh((abs(y)-.55)/.4)),y)
 def bands(x,t):
     s=x[int(t*SR):int((t+.6)*SR)].mean(1); P=abs(np.fft.rfft(s*np.hanning(len(s))))**2; f=np.fft.rfftfreq(len(s),1/SR); return ' '.join('%3.0f'%(100*P[(f>=a)&(f<b)].sum()/P.sum()) for a,b in((20,120),(120,400),(400,2000),(2000,6000),(6000,2e4)))
