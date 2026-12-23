@@ -25,5 +25,6 @@ Kontak: 0.30 / 0.72 / 1.28 / 1.86 detik (dihitung dari klik pertama, kalau klik 
 `blender -b --factory-startup --python-exit-code 1 -P export.py` nulis `luau/ReplicatedStorage/IceComboAnim.lua` (gerakan 60 fps, titik efek, ukuran mesh; bagian pembacanya di `reader.lua`) dan `VFX/BasicAttack/IceSlash_Pack.fbx` (33 mesh: langkah sabit, tahap pecah, tombak). Efeknya dimainin `IceComboFX.lua`.
 Boneka Blender pinggulnya 2,193 stud dari lantai. Avatar yang kakinya beda panjang disesuaiin sendiri (`SwordCombo.LegScale`): turunnya pinggul, langkah maju, dan tinggi sabit.
 Nambah script ke `ice.project.json` waktu Rojo lagi nyambung bikin salinan kedua di Studio, bukan nimpa. Cek dobel habis itu.
+Mesh bertekstur di Roblox jangan pakai `Transparency` 0: bagian transparan teksturnya diabaikan dan mesh jadi papan biru. Paling kecil 0.02.
 
 Belum ada: versi sambil jalan.

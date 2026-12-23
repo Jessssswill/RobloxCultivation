@@ -4,6 +4,7 @@ local SwordCombo = require(RS:WaitForChild("SwordCombo"))
 local SwordFX = require(RS:WaitForChild("SwordFX"))
 local IceComboFX = require(RS:WaitForChild("IceComboFX"))
 local relay = RS:WaitForChild("SwordComboRelay")
+IceComboFX.Start(true) -- this script outlives respawns, the script inside the sword does not
 
 relay.OnClientEvent:Connect(function(char, tool, step)
 	if typeof(char) ~= "Instance" or typeof(tool) ~= "Instance" or not char.Parent then return end

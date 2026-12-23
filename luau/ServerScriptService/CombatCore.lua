@@ -514,6 +514,7 @@ function Core.dealDamage(plr, m, base, src, kb)
 	hl.FillColor = Color3.new(1, 1, 1)
 	hl.OutlineColor = CYAN
 	hl.FillTransparency = 0.25
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded -- or the flash paints over the hit effects in front of it
 	hl.Enabled = true
 	hl.Parent = m
 	task.delay(0.09, function() if hl.Parent then hl.Enabled = false end end)

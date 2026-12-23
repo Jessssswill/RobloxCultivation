@@ -88,14 +88,18 @@ end
 
 -- ---------------------------------------------------------------- moving pieces (one loop for all of them)
 local live, loop = {}, nil
-local function track(life, step, done) -- step(age, 0..1) every frame
-	table.insert(live, { at = os.clock(), life = life, step = step, done = done })
-	if loop then return end
-	loop = RunService.RenderStepped:Connect(function()
-		local now = os.clock()
+local clk = 0 -- effect time; follows the debug attribute SwordComboTimeScale, so slow motion slows body and effects alike
+-- A connection dies with the script that made it, and the sword's script is destroyed when its owner respawns. So a script
+-- that lives as long as the player (SwordComboRemote) starts the loop; anything else only starts it when it is not running.
+function M.Start(own)
+	if loop and loop.Connected and not own then return end
+	if loop then loop:Disconnect() end
+	loop = RunService.RenderStepped:Connect(function(dt)
+		if #live == 0 then return end
+		clk += dt * (workspace:GetAttribute("SwordComboTimeScale") or 1)
 		for i = #live, 1, -1 do
 			local e = live[i]
-			local a = now - e.at
+			local a = clk - e.at
 			if a >= e.life then
 				live[i] = live[#live]
 				live[#live] = nil
@@ -104,11 +108,11 @@ local function track(life, step, done) -- step(age, 0..1) every frame
 				e.step(a, a / e.life)
 			end
 		end
-		if #live == 0 then
-			loop:Disconnect()
-			loop = nil
-		end
 	end)
+end
+local function track(life, step, done) -- step(age, 0..1) every frame
+	table.insert(live, { at = clk, life = life, step = step, done = done })
+	M.Start()
 end
 
 local free = {} -- [name] = { parked parts }
@@ -214,7 +218,7 @@ local function sheet(i, origin, clock, delay, scale, dim)
 		if not endAt then
 			if t and t < h.t0 then return end
 			local head = t and headAt(h, t) - delay or 1
-			if not t or t >= h.t1 then endAt = os.clock() end
+			if not t or t >= h.t1 then endAt = clk end
 			if t or not O then O = origin(t or h.t1) end -- moves with the body until the cut is done, then stays in the world
 			if head <= 0.02 and not endAt then return end
 			local name = pre .. math.clamp(math.ceil(head * h.steps - 0.35), 1, h.steps)
@@ -222,7 +226,7 @@ local function sheet(i, origin, clock, delay, scale, dim)
 			if p then put(p, name, full, O, scale, dim) end
 			return
 		end
-		local a = os.clock() - endAt
+		local a = clk - endAt
 		if a > 0.27 then
 			if shown then give(shown) shown = nil shownName = "" end
 			return
@@ -278,17 +282,22 @@ end
 -- ---------------------------------------------------------------- the thrust
 local function spear(f, origin, clock, tier, lib)
 	local h = FX[4]
-	local started, O, shown, shownName
+	local started, O, shown, coat, shownName
 	local rings
+	local function park()
+		if shown then give(shown) end
+		if coat then give(coat) end
+		shown, coat = nil, nil
+	end
 	track(1, function()
 		local t = clock()
 		if not started then
 			if t and t < h.t0 then return end
 			if not t then started = -1 return end -- cut off before the thrust came out
-			started = os.clock()
+			started = clk
 		end
 		if started < 0 then return end
-		local a = os.clock() - started
+		local a = clk - started
 		if t and a < 0.06 or not O then O = origin(t or h.t0) end
 		local at = O * CFrame.new(h.grip)
 		local dir = O:VectorToWorldSpace(h.dir)
@@ -314,13 +323,13 @@ local function spear(f, origin, clock, tier, lib)
 				Speed = NR(8, 28), SpreadAngle = Vector2.new(22, 22), Drag = 3.2, Lifetime = NR(0.2, 0.55) })
 		end
 		if a >= 0.34 then
-			if shown then give(shown) shown = nil end
+			park()
 			return
 		end
 		local name = "Spear_" .. (a < 0.1 and 1 or a < 0.16 and 2 or a < 0.23 and 3 or 4)
 		if name ~= shownName then
-			if shown then give(shown) end
-			shown, shownName = take(name), name
+			park()
+			shown, coat, shownName = take(name), tier > 1 and take(name) or nil, name
 		end
 		if shown then
 			local L = 9.2 * (1 - math.exp(-(a + 0.012) / 0.022))
@@ -329,9 +338,14 @@ local function spear(f, origin, clock, tier, lib)
 			shown.Size = V3(s.X * w, s.Y * w, L)
 			local mid = at.Position + dir * (0.9 + L / 2)
 			shown.CFrame = CFrame.lookAt(mid, mid + dir) * TURN
-			shown.Transparency = ease((a - 0.24) / 0.1)
+			-- never fully 0: an opaque part ignores the clear areas of its texture and turns into a solid blue slab
+			shown.Transparency = math.max(0.02, ease((a - 0.24) / 0.1))
+			if coat then -- a second, slightly bigger copy: one alone is too faint against the night
+				coat.Size, coat.CFrame = shown.Size * 1.006, shown.CFrame
+				coat.Transparency = math.max(0.15, shown.Transparency)
+			end
 		end
-	end, function() if shown then give(shown) end end)
+	end, park)
 end
 
 -- crystals burst out behind whoever was run through, then break; a row of them follows the thrust along the ground
@@ -473,6 +487,7 @@ function M.Spawn(char, tool, clip, phase, tier, lib)
 		local function clock() return root.Parent and SwordCombo.Clock(char, clip) end
 		if i < 4 then
 			sheet(i, origin, clock, 0, 1, 0.02)
+			if tier > 1 and i < 3 then sheet(i, origin, clock, 0, 1.006, 0.15) end -- seen at a flat angle: a second coat, or it looks thin
 			if tier == 3 then sheet(i, origin, clock, 0.1, 0.93, 0.62) end
 			edgeDust(f, i, origin, clock, tier)
 		else
@@ -508,14 +523,32 @@ end
 if assets then
 	task.spawn(function()
 		local list = { assets }
-		for _, id in TEX do table.insert(list, id) end
-		if FROST then table.insert(list, FROST) end
+		local function picture(id) -- as a Decal: the bare id of frost_sweep reports Failure, the same id on a Decal loads
+			local d = Instance.new("Decal")
+			d.Texture = id
+			table.insert(list, d)
+		end
+		for _, id in TEX do picture(id) end
+		if FROST then picture(FROST) end
 		pcall(function() ContentProvider:PreloadAsync(list) end)
 		for name in MESH do
 			local p = take(name)
 			if p then
 				p.CFrame = CFrame.new(0, 2000, 0)
 				give(p)
+			end
+		end
+		-- a downloaded texture only reaches the graphics card once something draws it, and until then the first hit shows a
+		-- grey mesh: draw one of each, almost invisible, in front of the camera for two seconds
+		for j, name in { "Slash1_B1", "Spear_1" } do
+			local p = take(name)
+			if p then
+				local s = MESH[name][2]
+				p.Size = s * (6 / math.max(s.X, s.Y, s.Z))
+				track(2, function()
+					p.Transparency = 0.98
+					p.CFrame = workspace.CurrentCamera.CFrame * CFrame.new(j * 8 - 12, 0, -14) * CFrame.Angles(0.9, 0.6, 0)
+				end, function() give(p) end)
 			end
 		end
 	end)

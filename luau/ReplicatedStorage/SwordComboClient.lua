@@ -64,7 +64,7 @@ return function(tool)
 			local v = dt > 0 and (now - went) / dt or 0
 			if target and target.Parent then
 				local gap = (target.Position - root.Position) * Vector3.new(1, 0, 1)
-				if gap:Dot(look) > 0 and gap.Magnitude - math.max(target.Size.X, target.Size.Z) / 2 < 2.6 then v, went = 0, now end
+				if gap:Dot(look) > 0 and gap.Magnitude - math.max(target.Size.X, target.Size.Z) / 2 < 3.6 then v, went = 0, now end
 			end
 			if moving then went = now end
 			-- after a step hold still for a moment: the Humanoid alone lets the body slide on
