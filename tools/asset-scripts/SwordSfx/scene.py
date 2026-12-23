@@ -1,6 +1,6 @@
 """Ice sword combo (motion v2, ../IceCombo) with its sounds, to judge the sounds against the real motion before anything goes to Roblox.
 blender -b --factory-startup --python scene.py -- <bank folder> <out.blend>
-Motion and contact times come from IceCombo/keys.py; the hit-stop is the game's (SwordComboClient). First pass: into the air. Second pass: into a dummy that gets knocked back.
+Motion and contact times come from IceCombo/keys.py; the hit-stop is the game's (SwordComboClient). First pass: a hide dummy. Second pass: a dummy in scale armour. Both get knocked back.
 The effects here are a stand-in, not the game's.
 """
 import bpy, bmesh, sys, os, math, json, random
@@ -9,7 +9,7 @@ from mathutils import Matrix as M, Vector as V, Quaternion as Q
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "../../../..")); sys.path.insert(0, os.path.join(HERE, "../IceCombo")); sys.dont_write_bytecode = True
 import bake
 BANK, BLEND = sys.argv[sys.argv.index("--")+1:][:2]; bank = json.load(open(os.path.join(BANK, "bank.json")))
-FPS, DUR, CUT, STARTS = 60, 9.4, 4.1, (.75, 4.7); N = int(DUR*FPS); SUB = 8; DT = 1/(FPS*SUB); random.seed(4); TIP = 4.75
+FPS, DUR, CUT, STARTS = 60, 10.0, 4.9, (.75, 5.4); N = int(DUR*FPS); SUB = 8; DT = 1/(FPS*SUB); random.seed(4); TIP = 4.75
 
 # ---------- motion: the baked clip, played in real time with the hit-stop (0.055 s, 0.1 s on the thrust, clip runs at 6 % meanwhile)
 CLIP = [W for _, W, _ in bake.bake(FPS*SUB)[0]]; CON = bake.keys.CONTACT; FR = []; HIT = []; REC = []; queue = list(STARTS); t = fz = 0.; k = 4; go = False
@@ -19,7 +19,7 @@ for n_ in range(int(DUR/DT)+SUB):
     if queue and now >= queue[0]: queue.pop(0); t = fz = 0.; k = 0; go = True; rec = False
     if go:
         d = DT if fz <= 0 else DT*.06; fz -= DT; t += d
-        if k < 4 and t >= CON[k]: HIT.append((now, k, now > CUT)); fz = .1 if k == 3 else .055; k += 1
+        if k < 4 and t >= CON[k]: HIT.append((now, k, True)); fz = .1 if k == 3 else .055; k += 1
         if not rec and t >= 2.50: rec = True; REC.append(now)
     FR.append(min(len(CLIP)-1, int(t/DT)) if go else 0)
 tip = np.array([tuple(CLIP[i]["SW"][1]+CLIP[i]["SW"][0] @ V((0, 0, TIP))) for i in range(len(CLIP))]); sp = np.convolve(np.linalg.norm(np.gradient(tip, axis=0), axis=1)/DT, np.ones(9)/9, "same")[FR]; TRAIL = []   # speed of the clip itself, so the hit-stop does not read as a stop
@@ -45,7 +45,7 @@ def mat(name, col, rough=.6, metal=0, emit=0, bump=0):
     return m
 skin, robe, dark, trim = mat("skin", (.72, .48, .36)), mat("robe", (.42, .56, .78), .7), mat("dark", (.035, .05, .10), .6), mat("trim", (.75, .85, .95), .4)
 floor, wood, straw, rope = mat("floor", (.045, .07, .11), .42, bump=1.4), mat("wood", (.16, .085, .045), .7, bump=6), mat("straw", (.50, .36, .17), .85, bump=9), mat("rope", (.25, .05, .04), .7)
-ice = mat("ice", (.32, .66, .95), .12, emit=.55); ice2 = mat("ice2", (.10, .24, .42), .18, emit=.10)
+spark = mat("spark", (1, .62, .22), emit=22); ice = mat("ice", (.32, .66, .95), .12, emit=.55); ice2 = mat("ice2", (.10, .24, .42), .18, emit=.10)
 def obj(name, me, m, par=None): o = bpy.data.objects.new(name, me); COL.objects.link(o); me.materials.append(m) if m else 0; o.parent = par; return o
 def box(name, size, cen, m, bev=.24, par=None):
     me = bpy.data.meshes.new(name); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
@@ -77,9 +77,22 @@ me = bpy.data.meshes.new("ground"); me.from_pydata([(-90, -90, 0), (90, -90, 0),
 for i in range(46):                                      # far ice, only silhouettes
     a = random.uniform(0, 2*math.pi); r = random.uniform(15, 34); o = crystal("far", random.uniform(.5, 1.5), random.uniform(2, 9)*r/24, ice2); o.visible_shadow = False; o.location = (math.cos(a)*r, math.sin(a)*r, -.1); o.rotation_euler = (random.uniform(-.25, .25), random.uniform(-.25, .25), a)
 DY0, PUSH = 6.1, (.55, .55, .6, 1.5)
-def dummy_y(t): return DY0+sum(PUSH[k]*(1-math.exp(-max(0, t-h-(.06 if k == 3 else .03))*11)) for h, k, real in HIT if real)
+PASS = lambda t: int(t >= CUT-1e-6)                       # 0 = hide, 1 = scales
+END = (CUT-1/FPS, DUR)
+def dummy_y(t): return DY0+sum(PUSH[k]*(1-math.exp(-max(0, t-h-(.06 if k == 3 else .03))*11)) for h, k, _ in HIT if PASS(h) == PASS(t))
 DUM = bpy.data.objects.new("Dummy", None); COL.objects.link(DUM); DUM.location = (0, DY0, 0)
-for a in ((.17, .15, 5.0, 2.5, wood), (.72, .60, 2.3, 2.75, straw), (.42, .36, .85, 4.55, straw), (.75, .75, .14, 3.45, rope), (.70, .70, .14, 2.2, rope), (.46, .46, .10, 4.2, rope)): cone("dummy", *a, par=DUM)
+hide, fur = mat("hide", (.20, .085, .055), .85, bump=7), mat("fur", (.085, .07, .075), .95); plate, core_, gold = mat("plate", (.045, .20, .20), .30, .85), mat("under", (.02, .03, .035), .6), mat("gold", (.62, .40, .13), .35, .9)
+def many(name, L, m, par):                                # one mesh out of many little cones: (matrix, r1, r2, height, sides)
+    me = bpy.data.meshes.new(name); bm = bmesh.new()
+    for mx, r1, r2, h, n in L: bmesh.ops.create_cone(bm, segments=n, radius1=r1, radius2=r2, depth=h, cap_ends=True, matrix=mx)
+    bm.to_mesh(me); bm.free(); return obj(name, me, m, par)
+rad = lambda z: .74-(z-1.6)/2.3*.14                       # body radius at height z
+SKIN = ([cone("d", .72, .60, 2.3, 2.75, hide, par=DUM), cone("d", .40, .34, .8, 4.5, hide, par=DUM), cone("d", .75, .75, .12, 2.15, rope, par=DUM),
+         many("fur", [(M.Translation((math.cos(a)*(rad(z)+.02), math.sin(a)*(rad(z)+.02), z)) @ V((math.cos(a)*.75, math.sin(a)*.75, -1)).to_track_quat("Z", "Y").to_matrix().to_4x4(), random.uniform(.07, .12), .005, random.uniform(.35, .6), 5) for z in (3.95, 3.8, 3.62, 3.45, 3.25) for a in [i*2*math.pi/26+random.uniform(-.12, .12) for i in range(26)]]
+              +[(M.Translation((math.cos(a)*.36, math.sin(a)*.36, 4.75)) @ V((math.cos(a)*.4, math.sin(a)*.4, 1)).to_track_quat("Z", "Y").to_matrix().to_4x4(), .08, .005, .4, 5) for a in [i*2*math.pi/14 for i in range(14)]], fur, DUM)],
+        [cone("d", .68, .56, 2.3, 2.75, core_, par=DUM), cone("d", .40, .30, .85, 4.55, plate, par=DUM, seg=8, flat=True), cone("d", .47, .47, .10, 4.2, gold, par=DUM), cone("d", .78, .78, .13, 1.72, gold, par=DUM), cone("d", .70, .70, .12, 3.9, gold, par=DUM), cone("d", .10, .0, .7, 5.3, gold, par=DUM),
+         many("scales", [(M.Translation((math.cos(a)*(rad(z)+.05), math.sin(a)*(rad(z)+.05), z)) @ M.Rotation(a, 4, "Z") @ M.Rotation(math.radians(-14), 4, "Y") @ M.Diagonal((.26, 1, 1.25, 1)), .02, .235, .36, 7) for j, z in enumerate([1.85+.265*i for i in range(8)]) for a in [(i+.5*(j % 2))*2*math.pi/13 for i in range(13)]], plate, DUM)])
+cone("post", .17, .15, 5.0, 2.5, wood, par=DUM)
 arm = cone("arm", .15, .13, 3.4, 0, wood, par=DUM); arm.rotation_euler = (0, math.pi/2, 0); arm.location = (0, 0, 3.35); foot = cone("foot", .75, .5, .3, .15, wood); foot.location = DUM.location
 
 def light(kind, name, e, col, loc=(0, 0, 0), rot=(0, 0, 0), size=.1):
@@ -136,7 +149,7 @@ for t, k, _ in HIT:                                      # the thrust has no arc
     me.from_pydata([A @ V(v) for v in ((-w_, 0, z0), (w_, 0, z0), (w_*.1, 0, z1), (-w_*.1, 0, z1), (0, -w_, z0), (0, w_, z0), (0, w_*.1, z1), (0, -w_*.1, z1))], [], [(0, 1, 2, 3), (4, 5, 6, 7)]); o = obj("line", me, m); show(o, t-.034, t+.2); key(a, ((t-.034, .35), (t, 1), (t+.18, 0)))
 
 # ---------- hits on the dummy: flash, ring, light, flying shards; the thrust also throws ice out of the ground
-CAMS = ((V((11.6, 11.4, 3.7)), V((0, 2.6, 2.7)), 29), (V((14.2, -3.2, 4.3)), V((0, 5.0, 2.7)), 30)); QC = [(b-a).to_track_quat("-Z", "Y") for a, b, _ in CAMS]; KICK = []
+CAMS = ((V((14.2, -3.2, 4.3)), V((0, 5.0, 2.7)), 30),)*2; QC = [(b-a).to_track_quat("-Z", "Y") for a, b, _ in CAMS]; KICK = []
 for t, k, real in HIT:
     if not real: continue
     hv = k == 3; p = V((.35, dummy_y(t)-.55, (3.5, 3.2, 2.3, 3.0)[k])); m, a, *_ = glow("Flash", 9 if hv else 5.5, "flare.png", (.7, .92, 1)); o = card("flash", m, 6.2 if hv else 3.8, p+V((.5, -.2, 0))); o.rotation_mode = "QUATERNION"; o.rotation_quaternion = QC[1] @ Q((0, 0, 1), random.uniform(0, 3)); show(o, t-.001, t+.2); key(a, ((t, 1), (t+.03, .8), (t+(.18 if hv else .12), 0)))
@@ -153,11 +166,18 @@ for t, k, real in HIT:
             for _ in range(2):
                 vv = vv+V((0, 0, -20))/120; vv *= .992; x = x+vv/120
                 if x.z < .06: x.z = .06; vv = V((vv.x*.45, vv.y*.45, abs(vv.z)*.35)); wv *= .7
+    if PASS(t):                                          # plate throws sparks
+        for i in range(34 if hv else 18):
+            o = box("spark", (.028, .028, random.uniform(.18, .42)), (0, 0, 0), spark, 0); o.visible_shadow = False; o.rotation_mode = "QUATERNION"; life = random.uniform(.16, .42); show(o, t-.001, t+life); x = p+V((.2, 0, 0)); vv = V((random.gauss(0, 6)+dirn[0]*9, random.gauss(-3, 4), random.uniform(-1, 9)))*(1.3 if hv else 1)
+            for f in range(int(t*FPS), int((t+life)*FPS)+2):
+                s = max(0, f/FPS-t); o.location = x; o.rotation_quaternion = vv.to_track_quat("Z", "Y"); o.scale = (1, 1, max(.02, 1-s/life))
+                for d in ("location", "rotation_quaternion", "scale"): o.keyframe_insert(d, frame=f)
+                vv = vv*.95+V((0, 0, -26/60)); x = x+vv/60
     if hv:
         for i in range(15):
-            an = i/15*2*math.pi+random.uniform(-.2, .2); rr = random.uniform(.8, 2.0); h = random.uniform(.9, 2.7)*(1.25-rr*.25); o = crystal("spike", .16+h*.10, h, ice); o.location = (math.cos(an)*rr*.9, dummy_y(DUR)+.3+math.sin(an)*rr*.75, -.05); o.rotation_euler = (V((math.cos(an)*.5, math.sin(an)*.5, 1))).to_track_quat("Z", "Y").to_euler(); st = t+.01+.045*rr+random.uniform(0, .03); show(o, st-.001, DUR)
+            an = i/15*2*math.pi+random.uniform(-.2, .2); rr = random.uniform(.8, 2.0); h = random.uniform(.9, 2.7)*(1.25-rr*.25); o = crystal("spike", .16+h*.10, h, ice); o.location = (math.cos(an)*rr*.9, dummy_y(END[PASS(t)])+.3+math.sin(an)*rr*.75, -.05); o.rotation_euler = (V((math.cos(an)*.5, math.sin(an)*.5, 1))).to_track_quat("Z", "Y").to_euler(); st = t+.01+.045*rr+random.uniform(0, .03); show(o, st-.001, END[PASS(t)])
             for tt, s in ((st, .05), (st+.05, 1.12), (st+.12, 1.)): o.scale = (s, s, s); o.keyframe_insert("scale", frame=tt*FPS)
-        m, a, *_ = glow("Frost", .85, "frost_ground.png", (.35, .7, 1)); o = card("frost", m, 7.5, (0, dummy_y(DUR)-.2, .03)); show(o, t, DUR); key(a, ((t, 0), (t+.06, 1.6), (t+.5, .8), (DUR, .45)))
+        m, a, *_ = glow("Frost", .85, "frost_ground.png", (.35, .7, 1)); o = card("frost", m, 7.5, (0, dummy_y(END[PASS(t)])-.2, .03)); show(o, t, END[PASS(t)]); key(a, ((t, 0), (t+.06, 1.6), (t+.5, .8), (END[PASS(t)], .45)))
     KICK.append((t, (.17 if hv else .07), dirn, hv))
 
 # ---------- bake: body, sword, tassel, dummy, camera
@@ -185,7 +205,10 @@ for f in range(N):
     DUM.rotation_quaternion = Q((1, 0, 0), tx) @ Q((0, 1, 0), ty); DUM.keyframe_insert("rotation_quaternion", frame=f)
     c = int(t >= CUT); eye, tg, lens = CAMS[c]; push = (t-(CUT if c else 0))*.05; e2 = eye.lerp(tg, .018*push/.05*.5)+QC[c] @ V((sh.x, sh.z, 0)); co.location = e2; co.rotation_quaternion = QC[c]; cam.lens = lens
     co.keyframe_insert("location", frame=f); co.keyframe_insert("rotation_quaternion", frame=f); cam.keyframe_insert("lens", frame=f)
-for o in [foot, DUM]+list(DUM.children): show(o, CUT, DUR)
+for i, g_ in enumerate(SKIN):
+    for o in g_: show(o, (0, CUT)[i], END[i])
+for i, tx_ in enumerate(("DAGING / BULU", "SISIK / ZIRAH")):   # which material this is
+    cu = bpy.data.curves.new("label", "FONT"); cu.body = tx_; cu.size = .2; o = bpy.data.objects.new("label", cu); COL.objects.link(o); cu.materials.append(mat("label", (.8, .9, 1), emit=1)); o.parent = co; o.location = (-2.75, 1.45, -5.2); show(o, (0, CUT)[i], END[i])
 for a_ in bpy.data.actions:
     for l_ in a_.layers:
         for s_ in l_.strips:
@@ -196,12 +219,12 @@ for a_ in bpy.data.actions:
 
 # ---------- sounds: one strip per swing and per hit, so each can be moved or muted on its own
 se = sc.sequence_editor_create(); st = se.strips; sc.sync_mode = "AUDIO_SYNC"; sc.render.ffmpeg.audio_mixrate = 48000; LOG = []
-def snd(name, ch, at, gain, label): s = st.new_sound(label, os.path.join(BANK, name+".wav"), ch, 1); s.sound.pack(); s.frame_start = at*FPS; s.volume = 10**((gain-1.5)/20); LOG.append((label, name, round(at, 4), gain))
+def snd(name, ch, at, gain, label): s = st.new_sound(label, os.path.join(BANK, name+".wav"), ch, 1); s.sound.pack(); s.frame_start = at*FPS; s.volume = 10**((gain-2.7)/20); LOG.append((label, name, round(at, 4), gain))
 snd("udara_malam", 1, 0, 0, "udara malam")                  # every file knows where its contact is ("at"), so nothing is nudged by hand
 for i, (t, k, real) in enumerate(HIT):
-    sw = ("swing_down", "swing_up", "swing_spin", "swing_thrust")[k]; snd(sw, 2+i % 3, t-bank[sw]["at"], -5 if real else -1.5, "ayunan %d" % (k+1))
-    if real: h = ("hit_1", "hit_2", "hit_3", "hit_heavy")[k]; snd(h, 5+i % 3, t-bank[h]["at"], (-2.5, -2.5, -1.5, 0)[k], "kena %d" % (k+1))
-for i, t in enumerate(REC): snd("recover", 8, t-bank["recover"]["at"], -3, "balik siap %d" % (i+1))
+    sw = ("swing_down", "swing_up", "swing_spin", "swing_thrust")[k]; snd(sw, 2+i % 3, t-bank[sw]["at"], -5, "ayunan %d" % (k+1))
+    for h, ch in (("ice", 5), (("flesh", "scale")[PASS(t)], 8)): h += ("_1", "_2", "_3", "_heavy")[k]; snd(h, ch+i % 3, t-bank[h]["at"], (-3.5, -3.5, -3, -2.5)[k], "%s %d" % (h.split("_")[0], k+1))   # sword layer + material layer
+for i, t in enumerate(REC): snd("recover", 11, t-bank["recover"]["at"], -3, "balik siap %d" % (i+1))
 for t, k, real in HIT: sc.timeline_markers.new(("kena %d" if real else "ayun %d") % (k+1), frame=round(t*FPS))
 print("SND", LOG)
 

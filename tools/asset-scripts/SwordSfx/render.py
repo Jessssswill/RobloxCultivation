@@ -2,7 +2,7 @@
 import bpy, sys, os, glob
 a = sys.argv[sys.argv.index("--")+1:]; sc = bpy.context.scene; r = sc.render; CUTS = tuple(sc.get("cuts", ()))     # around the camera cut blur would smear both shots together
 if a[0] == "encode":
-    F = sorted(glob.glob(a[1]+"/f_*.png")); st = sc.sequence_editor.strips; s = st.new_image("video", F[0], 12, 0, fit_method="ORIGINAL")
+    F = sorted(glob.glob(a[1]+"/f_*.png")); st = sc.sequence_editor.strips; s = st.new_image("video", F[0], 14, 0, fit_method="ORIGINAL")
     for f in F[1:]: s.elements.append(os.path.basename(f))
     s.frame_final_duration = len(F); sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "None"; sc.view_settings.exposure = 0; r.use_motion_blur = False
     if hasattr(r.image_settings, "media_type"): r.image_settings.media_type = "VIDEO"

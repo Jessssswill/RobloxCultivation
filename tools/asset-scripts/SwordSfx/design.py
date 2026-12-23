@@ -1,11 +1,11 @@
-"""Ice sword basic attack: every sound is 8-20 layers, cut from real CC0 recordings (the three sfxmint files will picked + packs listed in SUMBER.md).
-Run with Blender's own python (numpy only):  python -I design.py <source folder> <out folder>
+"""Ice sword basic attack: every sound is 13-29 layers, cut from real CC0 recordings (the three sfxmint files will picked + packs listed in SUMBER.md).
+Run with Blender's own python (numpy only):  python -I design.py <source folder> <out folder> [swing|ice|flesh|scale]
 Rule: anything tonal comes from recordings; only air (noise), bass and room are synthesised. Synth metal sounded cheap in v1.
 bank.json holds "at" for every file = where the contact sits inside it, so play it at (contact - at). "at" never exceeds the time the combo leaves before that contact.
 """
-import json, os, struct, sys
+import json, os, struct, subprocess, sys
 import numpy as np
-SR = 44100; SRC, OUT = sys.argv[1:3]; os.makedirs(OUT, exist_ok=True); TAU = 2*np.pi
+SR = 44100; SRC, OUT = sys.argv[1:3]; PART = sys.argv[3] if len(sys.argv) > 3 else ""; os.makedirs(OUT, exist_ok=True); TAU = 2*np.pi
 db = lambda v: 10**(v/20)
 
 def load(name):
@@ -84,9 +84,9 @@ def room(x, t60, wet, tail, seed=5, lo=350, pre=.012):   # cold stone/ice hall: 
     h[:int(.004*SR)] *= np.linspace(0, 1, int(.004*SR))[:, None]; h = np.pad(h, ((int(pre*SR), 0), (0, 0))); m = len(x)+len(h); L = 1 << (m-1).bit_length()
     w = np.fft.irfft(np.fft.rfft(x.mean(1)[:, None], L, axis=0)*np.fft.rfft(h, L, axis=0), L, axis=0)[:m]; w = eq(w, ("hp", lo), ("lp", 9500)); w *= np.abs(x).max()/np.abs(w).max()*db(wet)
     y = np.pad(x, ((0, m-len(x)), (0, 0)))+w; return y
-def finish(x, dur, level, drive=2.):                     # level = loudness of the loudest 50 ms, so every file sits equally loud
+def finish(x, dur, level, drive=2., ceil=.89):                     # level = loudness of the loudest 50 ms, so every file sits equally loud
     x = x[:int(dur*SR)].copy(); o = int(.35*dur*SR); x[-o:] *= (np.cos(np.linspace(0, np.pi, o))*.5+.5)[:, None]; x = sat(norm(x), drive)
-    e = np.sqrt(np.convolve((eq(x, ("hp", 90), ("hs", 1700, .7, 4))**2).mean(1), np.ones(2205)/2205, "same").max()); return limit(x*db(level)/e)
+    e = np.sqrt(np.convolve((eq(x, ("hp", 90), ("hs", 1700, .7, 4))**2).mean(1), np.ones(2205)/2205, "same").max()); return limit(x*db(level)/e, ceil)
 
 # ---------- recordings
 RAW = {}; USED = set()
@@ -104,7 +104,7 @@ HP, LP = lambda f: ("hp", f), lambda f: ("lp", f)
 BANK = {}
 LEAN = (("hp", 55), ("ls", 120, .7, -2))                  # a swing is air, not a boom: the bass belongs to the hit
 def out(name, x, dur, level, drive=2., at=.03):           # at = the moment of contact inside the file: play it at (contact - at)
-    x = x if name.startswith("hit") else eq(x, *LEAN); y = finish(x, dur, level, drive); save(name, y); BANK[name] = dict(at=at, peak=round(peak_at(y)/SR, 4), dur=round(len(y)/SR, 3), layers=COUNT)
+    x = eq(x, *LEAN) if name[:5] in ("swing", "recov") else x; y = finish(x, dur, level, drive, .7 if name[:5] in ("flesh", "scale") else .89); save(name, y); BANK[name] = dict(at=at, peak=round(peak_at(y)/SR, 4), dur=round(len(y)/SR, 3), layers=COUNT)
 
 # ---------- swings, cut to the v2 motion (IceCombo/keys.py). Times are measured on the tip of the blade and the soles, relative to contact C:
 #            falling cut  -.09 .. +.07 fastest -.008, stomp -.004          rising cut  -.12 .. +.10 fastest +.009, step -.06
@@ -113,30 +113,31 @@ def out(name, x, dur, level, drive=2., at=.03):           # at = the moment of c
 def step(t, g, r=1., gr=1., pan=0.):                      # sole on frozen ground: dull body, grit, a thin creak of ice
     return (L("sfx100__slam_07", .85*r, g, t, LP(900), pan=pan), L("sfx100v2__sfx100v2_wood_hit_02", .5*r, g-3, t, LP(600), pan=pan), L("rpg80__stones_04", .9*gr, g-9, t+.008, HP(500), pan=pan), L(IC, 1.5*gr, g-13, t+.012, HP(1200), how="on", a=.19, b=.42, pan=pan))
 def cloth(t, g, r=1., pan=0., heavy=False): return L("rpgpack__cloth-heavy" if heavy else "rpgpack__cloth", r, g, t, HP(120), pan=pan)
-C = .24
-x = mixdown(.85, cloth(C-.13, -17, 1.25, .3), L(SW, 1.05, -2, C-.008, HP(180), ("pk", 4600, 1.2, -4), b=.42), L("swishes__swish-9", .86, -3, C-.010), L("swishes__swish-9", .55, -8, C-.004), L("rpgpack__swing", .82, -5, C-.008), L("rpgpack__swing", 1.4, -13, C+.004, pan=-.35),
-            M(air(.7, C-.008, 700, 1950, 260, .080, .100, .9, 11), -5, C-.008), M(air(.7, C-.004, 210, 380, 90, .085, .13, .7, 21, .1), -8, C-.004), L("sword20__sword.4", .80, -14, C, ("pk", 7000, .8, -4), wide=.007), L("rpg80__blade_03", .88, -17, C-.03, pan=.35), *step(C-.002, -9),
-            L("icespells__ice", 1.15, -23, C+.07, HP(1800), wide=.011), L(IC, 1.35, -23, C+.06, HP(1500), how="on", a=.19, b=.62, wide=.013), L("rpg80__item_gem_04", 1.2, -27, C+.10, HP(2000), how="on", pan=-.4))
-out("swing_down", room(x, .5, -20, .4), .8, -13, at=C)
-x = mixdown(.85, cloth(C-.11, -15, 1.1, -.3), *step(C-.062, -12, 1.15, 1.1, -.2), L(SW, 1.16, -2, C+.006, HP(200), ("pk", 4600, 1.2, -4), b=.42), L("swishes__swish-7", .90, -3, C+.004), L("swishes__swish-7", .56, -9, C-.01), L("rpgpack__swing2", .80, -5, C+.006), L("rpgpack__swing2", 1.45, -12, C+.022, pan=.4),
-            M(air(.7, C+.009, 260, 2100, 1150, .115, .105, .9, 12), -5, C+.009), M(air(.7, C, 95, 350, 190, .12, .11, .7, 22, .1), -9, C), L("sword20__sword.3", .88, -13, C+.012, ("pk", 7000, .8, -4), wide=.007), L("rpg80__blade_03", 1.0, -17, C-.01, pan=-.35),
-            L("icespells__ice", 1.25, -22, C+.09, HP(1800), wide=.011), L(IC, 1.5, -23, C+.08, HP(1500), how="on", a=.19, b=.62, wide=.013), L("rpg80__item_gem_02", 1.3, -25, C+.11, HP(2000), how="on", pan=.4))
-out("swing_up", room(x, .5, -20, .4), .8, -13, at=C)
-C = .40
-x = mixdown(1.35, *step(C-.31, -9, 1.0, .9), cloth(C-.29, -8, .85, heavy=True), cloth(C-.17, -10, .9, -.45), cloth(C-.08, -11, 1.15, .45), L("swishes__swish-3", .50, -12, C-.19, pan=-.4), M(air(1.2, C-.17, 200, 520, 420, .13, .16, .8, 33, .35), -13, C-.17),
-            L(SW, .86, -2, C+.012, HP(150), ("pk", 3800, 1.2, -4), b=.5), L("swishes__swish-9", .60, -3, C+.010), L("swishes__swish-5", .85, -8, C-.03, pan=-.4), L("swishes__swish-7", .48, -7, C+.03), L("rpgpack__swing", .58, -4, C+.012), L("rpgpack__swing", 1.0, -11, C+.05, pan=.5),
-            M(air(1.2, C+.016, 300, 1650, 300, .095, .15, 1., 31), -4, C+.016), M(air(1.2, C+.014, 85, 280, 70, .10, .19, .7, 32, .1), -6, C+.014), L("sword20__sword.10", .75, -14, C+.03, ("pk", 6000, .8, -3), wide=.009), L("sword20__sword.7", .9, -20, C-.17, pan=-.5),
-            *step(C-.009, -4, .8, .85, -.15), L("sfx100__slam_06", .80, -7, C-.004, LP(1100)), L("sfx100v2__sfx100v2_hit_02", .52, -9, C-.004, LP(1400)), cloth(C+.05, -13, .8, .2, True),
-            L("icespells__ice", .85, -19, C+.12, HP(1200), wide=.013), L("oga__freeze", 1.3, -22, C+.18, HP(700), wide=.011), L(IC, 1.15, -21, C+.10, HP(1200), how="on", a=.19, b=.84, wide=.015))
-out("swing_spin", room(x, .8, -18, .6), 1.4, -12, at=C)
-x = mixdown(1.3, cloth(C-.33, -15, 1.1, -.3), L("swishes__swish-1", 1.15, -13, C-.28, pan=.35), L("rpgpack__sword-unsheathe2", 1.0, -17, C-.27, HP(900), pan=.3, wide=.006), L("icespells__ice", 1.6, -15, C-.10, HP(1500), rev=True, a=.15, wide=.01),
-            L(SW, 1.25, -3, C-.026, HP(220), b=.42), L(SW, .74, -6, C-.015, HP(120), LP(3500), b=.45), L("swishes__swish-1", .80, -2, C-.024), L("swishes__swish-3", .56, -7, C-.012), L("rpgpack__swing2", .68, -5, C-.02),
-            M(air(1., C-.027, 900, 3000, 650, .050, .15, .8, 41), -6, C-.027), M(air(1., C, 60, 210, 65, .075, .24, .6, 43, .1), -3, C), L("rpgpack__sword-unsheathe2", .80, -11, C-.01, ("pk", 7500, .8, -4), wide=.008), L("sword20__sword.8", .78, -15, C-.005, wide=.011), cloth(C+.03, -11, .8, heavy=True),
-            *step(C+.117, -6, .85, .9, .15), L(IC, 1.4, -21, C+.08, HP(1500), how="on", a=.19, b=.7, wide=.013), L("rpg80__item_gem_04", 1.0, -25, C+.12, HP(2000), how="on", pan=-.4))
-out("swing_thrust", room(x, .9, -17, .6), 1.35, -11.5, at=C)
-C = .33                                                    # recovery: one turn of the wrist (fastest at 2.50 s in the clip), two soft steps
-x = mixdown(.9, cloth(C-.24, -9, .95), L("swishes__swish-5", .62, -4, C), M(air(.8, C, 220, 620, 260, .20, .17, .9, 51), -4, C), L("sword20__sword.7", 1.05, -13, C+.02, HP(1500), wide=.007), *step(C-.104, -9, 1.25, 1.2, .2), *step(C-.033, -11, 1.35, 1.25, -.2), L("rpg80__item_gem_04", 1.1, -20, C+.16, HP(2200), how="on", pan=.3))
-out("recover", room(x, .5, -20, .4), .85, -21, at=C)
+def swings():
+    C = .24
+    x = mixdown(.85, cloth(C-.13, -17, 1.25, .3), L(SW, 1.05, -2, C-.008, HP(180), ("pk", 4600, 1.2, -4), b=.42), L("swishes__swish-9", .86, -3, C-.010), L("swishes__swish-9", .55, -8, C-.004), L("rpgpack__swing", .82, -5, C-.008), L("rpgpack__swing", 1.4, -13, C+.004, pan=-.35),
+                M(air(.7, C-.008, 700, 1950, 260, .080, .100, .9, 11), -5, C-.008), M(air(.7, C-.004, 210, 380, 90, .085, .13, .7, 21, .1), -8, C-.004), L("sword20__sword.4", .80, -14, C, ("pk", 7000, .8, -4), wide=.007), L("rpg80__blade_03", .88, -17, C-.03, pan=.35), *step(C-.002, -9),
+                L("icespells__ice", 1.15, -23, C+.07, HP(1800), wide=.011), L(IC, 1.35, -23, C+.06, HP(1500), how="on", a=.19, b=.62, wide=.013), L("rpg80__item_gem_04", 1.2, -27, C+.10, HP(2000), how="on", pan=-.4))
+    out("swing_down", room(x, .5, -20, .4), .8, -13, at=C)
+    x = mixdown(.85, cloth(C-.11, -15, 1.1, -.3), *step(C-.062, -12, 1.15, 1.1, -.2), L(SW, 1.16, -2, C+.006, HP(200), ("pk", 4600, 1.2, -4), b=.42), L("swishes__swish-7", .90, -3, C+.004), L("swishes__swish-7", .56, -9, C-.01), L("rpgpack__swing2", .80, -5, C+.006), L("rpgpack__swing2", 1.45, -12, C+.022, pan=.4),
+                M(air(.7, C+.009, 260, 2100, 1150, .115, .105, .9, 12), -5, C+.009), M(air(.7, C, 95, 350, 190, .12, .11, .7, 22, .1), -9, C), L("sword20__sword.3", .88, -13, C+.012, ("pk", 7000, .8, -4), wide=.007), L("rpg80__blade_03", 1.0, -17, C-.01, pan=-.35),
+                L("icespells__ice", 1.25, -22, C+.09, HP(1800), wide=.011), L(IC, 1.5, -23, C+.08, HP(1500), how="on", a=.19, b=.62, wide=.013), L("rpg80__item_gem_02", 1.3, -25, C+.11, HP(2000), how="on", pan=.4))
+    out("swing_up", room(x, .5, -20, .4), .8, -13, at=C)
+    C = .40
+    x = mixdown(1.35, *step(C-.31, -9, 1.0, .9), cloth(C-.29, -8, .85, heavy=True), cloth(C-.17, -10, .9, -.45), cloth(C-.08, -11, 1.15, .45), L("swishes__swish-3", .50, -12, C-.19, pan=-.4), M(air(1.2, C-.17, 200, 520, 420, .13, .16, .8, 33, .35), -13, C-.17),
+                L(SW, .86, -2, C+.012, HP(150), ("pk", 3800, 1.2, -4), b=.5), L("swishes__swish-9", .60, -3, C+.010), L("swishes__swish-5", .85, -8, C-.03, pan=-.4), L("swishes__swish-7", .48, -7, C+.03), L("rpgpack__swing", .58, -4, C+.012), L("rpgpack__swing", 1.0, -11, C+.05, pan=.5),
+                M(air(1.2, C+.016, 300, 1650, 300, .095, .15, 1., 31), -4, C+.016), M(air(1.2, C+.014, 85, 280, 70, .10, .19, .7, 32, .1), -6, C+.014), L("sword20__sword.10", .75, -14, C+.03, ("pk", 6000, .8, -3), wide=.009), L("sword20__sword.7", .9, -20, C-.17, pan=-.5),
+                *step(C-.009, -4, .8, .85, -.15), L("sfx100__slam_06", .80, -7, C-.004, LP(1100)), L("sfx100v2__sfx100v2_hit_02", .52, -9, C-.004, LP(1400)), cloth(C+.05, -13, .8, .2, True),
+                L("icespells__ice", .85, -19, C+.12, HP(1200), wide=.013), L("oga__freeze", 1.3, -22, C+.18, HP(700), wide=.011), L(IC, 1.15, -21, C+.10, HP(1200), how="on", a=.19, b=.84, wide=.015))
+    out("swing_spin", room(x, .8, -18, .6), 1.4, -12, at=C)
+    x = mixdown(1.3, cloth(C-.33, -15, 1.1, -.3), L("swishes__swish-1", 1.15, -13, C-.28, pan=.35), L("rpgpack__sword-unsheathe2", 1.0, -17, C-.27, HP(900), pan=.3, wide=.006), L("icespells__ice", 1.6, -15, C-.10, HP(1500), rev=True, a=.15, wide=.01),
+                L(SW, 1.25, -3, C-.026, HP(220), b=.42), L(SW, .74, -6, C-.015, HP(120), LP(3500), b=.45), L("swishes__swish-1", .80, -2, C-.024), L("swishes__swish-3", .56, -7, C-.012), L("rpgpack__swing2", .68, -5, C-.02),
+                M(air(1., C-.027, 900, 3000, 650, .050, .15, .8, 41), -6, C-.027), M(air(1., C, 60, 210, 65, .075, .24, .6, 43, .1), -3, C), L("rpgpack__sword-unsheathe2", .80, -11, C-.01, ("pk", 7500, .8, -4), wide=.008), L("sword20__sword.8", .78, -15, C-.005, wide=.011), cloth(C+.03, -11, .8, heavy=True),
+                *step(C+.117, -6, .85, .9, .15), L(IC, 1.4, -21, C+.08, HP(1500), how="on", a=.19, b=.7, wide=.013), L("rpg80__item_gem_04", 1.0, -25, C+.12, HP(2000), how="on", pan=-.4))
+    out("swing_thrust", room(x, .9, -17, .6), 1.35, -11.5, at=C)
+    C = .33                                                    # recovery: one turn of the wrist (fastest at 2.50 s in the clip), two soft steps
+    x = mixdown(.9, cloth(C-.24, -9, .95), L("swishes__swish-5", .62, -4, C), M(air(.8, C, 220, 620, 260, .20, .17, .9, 51), -4, C), L("sword20__sword.7", 1.05, -13, C+.02, HP(1500), wide=.007), *step(C-.104, -9, 1.25, 1.2, .2), *step(C-.033, -11, 1.35, 1.25, -.2), L("rpg80__item_gem_04", 1.1, -20, C+.16, HP(2200), how="on", pan=.3))
+    out("recover", room(x, .5, -20, .4), .85, -21, at=C)
 
 def weight(x, bm, gain, knock, ice, at=.042, duck=-3.5):
     """the bass gets its own bus: crack first, then everything else steps back for ~0.1 s while the boom comes in, and returns so the ice detail stays"""
@@ -144,21 +145,58 @@ def weight(x, bm, gain, knock, ice, at=.042, duck=-3.5):
     b = norm(boom(*bm)); n = max(len(x), len(b)+int(at*SR)); t = np.arange(n)/SR; g = db(duck*np.clip((t-at)/.012, 0, 1)*np.clip(1-(t-at-.07)/.10, 0, 1))
     y = np.pad(x, ((0, n-len(x)), (0, 0)))*g[:, None]; a = int(at*SR); y[a:a+len(b)] += b*db(gain)
     k = eq(norm(thump(210, 88, .016, .050, .3)), ("hp", 60)); a = int((at-.008)*SR); y[a:a+len(k)] += k*db(knock); return y    # knock = 90-200 Hz, the part a laptop can play
-# ---------- hits: click + crack (5 ms) -> chop + wood + bass (body) -> blade ring, shards, cold room (tail)
+# ---------- a hit = two files played together. ice_* is the sword (crack + bass + falling ice, always the same family); flesh_* / scale_* is what it lands on.
 T = .03
-def hit(r, sub, crack, crack2, ring, rr, body, shard, sr, side, bm, bg):
-    return punch(mixdown(1.0, L("sfx100v2__sfx100v2_metal_hit_02", .8*r, -9, T, HP(1500)), L("sfx100v2__sfx100v2_hit_03", .7*r, -8, T), L(FL, .88*r, 0, T, HP(60), a=.185, b=.42), L(FL, 1.3*r, -9, T, HP(400), a=.185, b=.40), L("sfx100v2__sfx100v2_hit_02", .75*r, -3, T+.003), L(body, .95*r, -2, T+.004), L("sfx100__slam_06", 1.1*r, -6, T+.006, LP(1500)), L("sfx100v2__sfx100v2_wood_hit_02", .62*r, -5, T+.004),
-        M(thump(*sub), -4, T+.010), M(boom(*bm), bg, T+.018, how="on"), L("sfx100v2__sfx100v2_wood_hit_01", .55*r, -6, T+.008), L(crack, .82*r, -5, T+.002, HP(250), wide=.004), L(crack2, 1.0*r, -10, T+.022, HP(500), how="on", pan=side), L(IC, .85*r, -5, T, HP(200), a=.092, b=.2),
-        L(ring, rr, -15, T+.004, HP(900), ("pk", 8000, .7, -5), wide=.009), L(SW, 1.15*r, -11, T-.004, HP(800), a=.04, b=.2, pan=-side*.6), L(shard, .95*sr, -14, T+.075, HP(900), how="on", wide=.013), L(IC, 1.05*sr, -14, T+.06, HP(900), how="on", a=.19, b=.84, wide=.017),
-        L("icespells__coldsnap", .85*sr, -21, T+.03, HP(1200), how="on", pan=-side, b=1.1), L(FL, .9*r, -17, T+.07, HP(300), a=.285, b=.5)), .30)
-HITS = ((1., (170, 62, .020, .038, .22), "iceshat__LedasLuzta33", "sfx100__glass_04", "clash__sword_clash.1", .68, "sfx100__slam_04", "rpg80__stones_03", 1., .45, (120, 52, .035, .030, .075, 2.5, .45), -7), (1.07, (185, 68, .018, .036, .2), "iceshat__LedasLuzta", "sfx100__glass_05", "clash__sword_clash.8", .74, "sfx100v2__sfx100v2_hit_01", "sfx100v2__sfx100v2_stones_01", 1.15, -.45, (126, 55, .035, .035, .080, 2.8, .45), -6.5), (.93, (160, 57, .021, .041, .22), "iceshat__LedasLuzta5", "sfx100v2__sfx100v2_glass_03", "clash__sword_clash.9", .62, "sfx100__slam_06", "sfx100v2__sfx100v2_stones_03", .88, .45, (118, 47, .045, .050, .120, 3.2, .6), -4.5))
+def core(r, sub, crack, crack2, shard, sr, side, bm, bg):  # click + crack (5 ms) -> bass -> shards, cold room
+    return punch(mixdown(1.0, L("sfx100v2__sfx100v2_metal_hit_02", .8*r, -9, T, HP(1500)), L("sfx100v2__sfx100v2_hit_03", .7*r, -8, T), L("sfx100__slam_06", 1.1*r, -5, T+.006, LP(1500)), L("sfx100v2__sfx100v2_wood_hit_01", .55*r, -6, T+.008), M(thump(*sub), -4, T+.010), M(boom(*bm), bg, T+.018, how="on"),
+        L(crack, .82*r, -4, T+.002, HP(250), wide=.004), L(crack2, 1.0*r, -9, T+.022, HP(500), how="on", pan=side), L(IC, .85*r, -4, T, HP(200), a=.092, b=.2), L(SW, 1.15*r, -11, T-.004, HP(800), a=.04, b=.2, pan=-side*.6),
+        L(shard, .95*sr, -14, T+.075, HP(900), how="on", wide=.013), L(IC, 1.05*sr, -14, T+.06, HP(900), how="on", a=.19, b=.84, wide=.017), L("icespells__coldsnap", .85*sr, -21, T+.03, HP(1200), how="on", pan=-side, b=1.1)), .30)
+ICE = ((1., (170, 62, .020, .038, .22), "iceshat__LedasLuzta33", "sfx100__glass_04", "rpg80__stones_03", 1., .45, (120, 52, .035, .030, .075, 2.5, .45), -7), (1.07, (185, 68, .018, .036, .2), "iceshat__LedasLuzta", "sfx100__glass_05", "sfx100v2__sfx100v2_stones_01", 1.15, -.45, (126, 55, .035, .035, .080, 2.8, .45), -6.5), (.93, (160, 57, .021, .041, .22), "iceshat__LedasLuzta5", "sfx100v2__sfx100v2_glass_03", "sfx100v2__sfx100v2_stones_03", .88, .45, (118, 47, .045, .050, .120, 3.2, .6), -4.5))
 HEFT = (((112, 48, .050, .060, .125, 3.4, .75), -.5, -4, 7), ((120, 51, .048, .060, .120, 3.4, .75), -.5, -4, 7), ((112, 43, .060, .085, .170, 3.8, 1.), 1, -3, 8))   # grows through the combo
-for i, (a, w_) in enumerate(zip(HITS, HEFT), 1): out("hit_%d" % i, weight(room(hit(*a), .75, -17, .7), *w_), 1.3, -7, 2.5)
-x = punch(mixdown(2.2, L("sfx100v2__sfx100v2_metal_hit_02", .65, -8, T, HP(1000)), L("sfx100__shot_02", .8, -7, T), L(FL, .74, 0, T, HP(45), a=.185, b=.45), L(FL, 1.15, -8, T, HP(400), a=.185, b=.4), L("sfx100__slam_02", .72, -3, T+.006), L("sfx100__slam_01", .8, -4, T), L("sfx100__slam_06", .85, -3, T+.006, LP(1800)), L("sfx100v2__sfx100v2_metal_hit_01", .8, -7, T+.004, LP(3000)), L("sfx100v2__sfx100v2_hit_02", .55, -4, T+.005), L("sfx100v2__sfx100v2_wood_hit_01", .6, -6, T+.008),
-    M(thump(150, 46, .032, .085, .5), -3, T+.012), M(boom(105, 36, .075, .11, .26, 3.6, 1.5), -2.5, T+.024, how="on"), L("sfx100__gong_02", .42, -9, T+.03, LP(500), how="on"), L("sfx100v2__sfx100v2_thunder_01", 1.35, -9, T+.05, HP(55), how="on", a=.78, b=3.6), L("iceshat__LedasLuzta33", .64, -3, T, HP(200), wide=.005), L("iceshat__LedasLuzta", .75, -6, T+.018, pan=-.5), L("sfx100__glass_04", .72, -8, T+.040, pan=.5), L("iceshat__LedasLuzta4", .85, -10, T+.085, how="on", pan=-.3), L("iceshat__LedasLuzta5", .8, -11, T+.13, how="on", pan=.4), L(IC, .62, -3, T, a=.092, b=.2), L(IC, .85, -11, T+.09, HP(700), how="on", a=.19, b=.84, wide=.017),
-    L("clash__sword_clash.1", .50, -12, T+.004, HP(500), ("pk", 5500, .7, -4), wide=.011), L("sfx100__gong_02", .8, -17, T+.01, HP(120)), L("rpg80__stones_03", .8, -15, T+.12, HP(800), how="on", wide=.013), L("icespells__coldsnap", .7, -17, T+.03, HP(1000), how="on", wide=.015)), .30)
-out("hit_heavy", weight(room(x, 1.7, -13, 1.5), (108, 35, .095, .20, .36, 4.2, 2.), 2.5, -1.5, 9.5, .046, -4.), 2.8, -5.5, 2.5)
+def ice():
+    for i, (a, w_) in enumerate(zip(ICE, HEFT), 1): out("ice_%d" % i, weight(room(core(*a), .75, -17, .7), *w_), 1.3, ICE_DB, 2.5)
+    x = punch(mixdown(2.2, L("sfx100v2__sfx100v2_metal_hit_02", .65, -8, T, HP(1000)), L("sfx100__shot_02", .8, -7, T), L("sfx100__slam_02", .72, -3, T+.006), L("sfx100__slam_01", .8, -4, T), L("sfx100__slam_06", .85, -3, T+.006, LP(1800)), L("sfx100v2__sfx100v2_wood_hit_01", .6, -6, T+.008),
+        M(thump(150, 46, .032, .085, .5), -3, T+.012), M(boom(105, 36, .075, .11, .26, 3.6, 1.5), -2.5, T+.024, how="on"), L("sfx100__gong_02", .42, -9, T+.03, LP(500), how="on"), L("sfx100v2__sfx100v2_thunder_01", 1.35, -9, T+.05, HP(55), how="on", a=.78, b=3.6), L("iceshat__LedasLuzta33", .64, -2, T, HP(200), wide=.005), L("iceshat__LedasLuzta", .75, -5, T+.018, pan=-.5), L("sfx100__glass_04", .72, -8, T+.040, pan=.5), L("iceshat__LedasLuzta4", .85, -10, T+.085, how="on", pan=-.3), L("iceshat__LedasLuzta5", .8, -11, T+.13, how="on", pan=.4), L(IC, .62, -3, T, a=.092, b=.2), L(IC, .85, -11, T+.09, HP(700), how="on", a=.19, b=.84, wide=.017),
+        L("sfx100__gong_02", .8, -17, T+.01, HP(120)), L("rpg80__stones_03", .8, -15, T+.12, HP(800), how="on", wide=.013), L("icespells__coldsnap", .7, -17, T+.03, HP(1000), how="on", wide=.015)), .30)
+    out("ice_heavy", weight(room(x, 1.7, -13, 1.5), (108, 35, .095, .20, .36, 4.2, 2.), 2.5, -1.5, 9.5, .046, -4.), 2.8, ICE_DB+1.5, 2.5)
+ICE_DB = -8.
 
-# ---------- a very quiet cold night under the video, so the gaps are not dead digital silence
-n = int(12*SR); g = np.random.default_rng(77); y = eq(g.standard_normal((n, 2)), LP(420), HP(70), ("pk", 230, .8, 5)); w = np.interp(np.arange(n)/SR, np.arange(0, 13, .8), g.uniform(.55, 1, 17)); y = norm(y*w[:, None])*db(-33); y[:22050] *= np.linspace(0, 1, 22050)[:, None]; y[-22050:] *= np.linspace(1, 0, 22050)[:, None]; save("udara_malam", y)
-json.dump(BANK, open(os.path.join(OUT, "bank.json"), "w"), indent=1); json.dump(sorted(USED), open(os.path.join(OUT, "used.json"), "w"), indent=1); print(json.dumps(BANK)); print(len(USED), "recordings used")
+def step_back(x, at=.042, duck=-3.):                       # the material gives way for the same 0.1 s as the ice, so the bass still reads
+    t = np.arange(len(x))/SR; return norm(x)*db(duck*np.clip((t-at)/.012, 0, 1)*np.clip(1-(t-at-.07)/.10, 0, 1))[:, None]
+# hide and flesh: a dull chop, the wet part of the cut opening right behind it, fur and a few drops. No ring at all, and it is over fast
+DULL = (("hs", 2600, .7, -11), ("pk", 520, .8, 4))        # these two curves keep the families apart even under the ice: flesh has no top,
+HARD = (("ls", 300, .7, -7), ("hs", 2200, .7, 4))          # plate has no belly
+def flesh():
+    for i, (r, wet, wet2, body, tear, side) in enumerate(((1., "rpgpack__slime9", "rpgpack__slime6", "sfx100__slam_04", "rpgpack__bite-small", .35), (1.09, "rpgpack__slime1", "rpgpack__slime2", "sfx100v2__sfx100v2_hit_01", "rpgpack__bite-small3", -.35), (.91, "rpgpack__slime6", "rpgpack__slime8", "sfx100__hit_04", "rpgpack__bite-small", .35)), 1):
+        x = punch(mixdown(.8, L(FL, .88*r, 0, T, HP(70), a=.185, b=.42), L(FL, 1.35*r, -7, T, HP(400), a=.185, b=.40, pan=-side), L(FL, .62*r, -6, T+.006, LP(900), a=.185, b=.45), L("sfx100v2__sfx100v2_hit_02", .72*r, -3, T+.003), L(body, .82*r, -4, T+.005, LP(1600)), L("sfx100v2__sfx100v2_wood_hit_02", .5*r, -7, T+.004, LP(500)),
+            L(tear, 1.15*r, -8, T+.012, HP(900), wide=.006), L(tear, .8*r, -12, T+.030, HP(1500), pan=side), L(wet, .80*r, -3, T+.016, HP(220), wide=.005), L(wet2, .62*r, -5, T+.050, HP(220), pan=-side), L(wet, 1.1*r, -9, T+.10, HP(400), how="on", pan=side), L("rpgpack__slime10", 1.0*r, -13, T+.15, HP(400), how="on", pan=-side*1.4),
+            L("rpgpack__cloth-heavy", 1.15*r, -9, T+.012, HP(150)), L("rpgpack__cloth", 1.3*r, -15, T+.06, HP(500), wide=.009), L(FL, .9*r, -14, T+.07, HP(300), a=.285, b=.5)), .30)
+        out("flesh_%d" % i, step_back(eq(room(x, .35, -24, .3), *DULL)), .70, FLESH_DB, 2.2)
+    x = punch(mixdown(1.2, L(FL, .72, 0, T, HP(50), a=.185, b=.45), L(FL, 1.2, -6, T, HP(400), a=.185, b=.4, pan=-.3), L(FL, .5, -4, T+.008, LP(800), a=.185, b=.5), L("sfx100v2__sfx100v2_hit_02", .55, -3, T+.004), L("sfx100__slam_04", .62, -4, T+.006, LP(1400)), L("sfx100__hit_04", .6, -6, T+.008), L("sfx100v2__sfx100v2_hit_01", .62, -5, T+.004),
+        L("rpgpack__bite-small", .85, -7, T+.014, HP(700), wide=.007), L("rpgpack__bite-small3", .75, -10, T+.045, HP(1200), pan=.4), L("rpgpack__slime9", .62, -2, T+.020, HP(160), wide=.006), L("rpgpack__slime6", .50, -3, T+.06, HP(180), pan=-.4), L("rpgpack__slime8", .65, -6, T+.13, HP(250), how="on", pan=.4), L("rpgpack__slime10", .85, -12, T+.26, HP(350), how="on", pan=-.5), L("rpgpack__slime9", 1.6, -20, T+.33, HP(1500), how="on", pan=.5),
+        L("rpgpack__cloth-heavy", .8, -7, T+.014), L("rpgpack__cloth", 1.0, -13, T+.10, HP(300), wide=.011)), .30)
+    out("flesh_heavy", step_back(eq(room(x, .6, -20, .5), *DULL), .046), 1.05, FLESH_DB+1.5, 2.4)
+FLESH_DB = -9.5
+# scales and plate: hard clang, the shell knocks hollow, the edge skids and bounces off (+55 ms), then loose plates rattle. The ring is low and dirty, not a clean sword bell
+def scale():
+    for i, (r, cl, cl2, plate, rat, side) in enumerate(((1., "clash__sword_clash.9", "clash__sword_clash.2", "sfx100__metal_06", "rpgpack__chainmail2", .4), (1.08, "clash__sword_clash.4", "clash__sword_clash.7", "sfx100__metal_01", "rpgpack__armor-light", -.4), (.90, "clash__sword_clash.1", "clash__sword_clash.8", "sfx100__metal_09", "rpgpack__chainmail1", .4)), 1):
+        x = punch(mixdown(1.1, L("sfx100v2__sfx100v2_metal_hit_01", .92*r, 0, T, HP(110)), L(plate, .85*r, -2, T+.002, HP(100)), L("sfx100__metal_03", .8*r, -3, T+.002), L("sfx100v2__sfx100v2_wood_hit_03", .72*r, -5, T+.003), L("sfx100__metal_02", .8*r, -8, T, wide=.004), L("rpgpack__metal-small1", .62*r, -8, T+.002, pan=-side),
+            L(cl, .62*r, -4, T+.002, HP(500), ("pk", 8000, .7, -4), wide=.008), L(cl, .36*r, -4, T+.004, HP(300), wide=.011), L("sfx100__metal_07", 1.25*r, -9, T+.004, HP(200)), L("sfx100__gong_01", 1.7*r, -10, T+.006, HP(500), pan=side*.5), L("rpgpack__metal-ringing", .52*r, -6, T+.012, HP(700), wide=.013), L("sfx100__metal_05", 1.7*r, -10, T+.008, HP(500), pan=-side*.6),
+            L(cl2, .75*r, -5, T+.055, HP(1000), ("pk", 8500, .7, -4), pan=side), L("sfx100v2__sfx100v2_metal_06", .9*r, -8, T+.052, pan=side), L(rat, 1.1*r, -7, T+.085, HP(400), wide=.012), L("rpg80__chain_02", .7*r, -19, T+.11, HP(1500), pan=-side), L("sfx100v2__sfx100v2_stones_02", .9*r, -16, T+.09, HP(700), how="on", pan=-side*.7)), .12)
+        out("scale_%d" % i, step_back(eq(room(x, 1.1, -14, .9), *HARD)), 1.15, SCALE_DB, 2.2)
+    x = punch(mixdown(1.8, L("sfx100v2__sfx100v2_metal_hit_01", .68, 0, T, HP(70)), L("sfx100__metal_09", .66, -2, T+.003, HP(70)), L("sfx100__metal_08", .8, -3, T+.004, HP(80)), L("sfx100__metal_03", .6, -4, T+.002), L("sfx100__metal_06", .7, -4, T), L("sfx100v2__sfx100v2_wood_hit_03", .55, -5, T+.003), L("sfx100__metal_02", .65, -8, T, wide=.005), L("sfx100__shot_02", 1.1, -10, T, HP(400)),
+        L("clash__sword_clash.1", .45, -3, T+.002, HP(300), ("pk", 6500, .7, -3), wide=.011), L("clash__sword_clash.9", .30, -4, T+.005, HP(200), wide=.013), L("sfx100__gong_01", 1.15, -7, T+.008, HP(350)), L("rpgpack__metal-ringing", .40, -5, T+.014, HP(500), wide=.015), L("sfx100__metal_05", 1.1, -7, T+.006, HP(300), pan=-.3), L("clash__sword_clash.3", .62, -6, T+.075, HP(900), pan=.5), L("sfx100__metal_11", .7, -8, T+.07, pan=.4),
+        L("rpgpack__chainmail2", .85, -8, T+.10, HP(250), wide=.013), L("rpgpack__armor-light", .8, -11, T+.19, HP(250), pan=-.4), L("rpgpack__chainmail1", 1.0, -14, T+.32, HP(400), pan=.4), L("rpg80__chain_03", .7, -20, T+.16, HP(1500), how="on", wide=.011), L("sfx100v2__sfx100v2_stones_02", .7, -14, T+.12, HP(500), how="on", wide=.013)), .12)
+    out("scale_heavy", step_back(eq(room(x, 1.7, -12, 1.4), *HARD), .046), 1.8, SCALE_DB+1.5, 2.4)
+SCALE_DB = -8.5
+
+def night():                                              # a very quiet cold night under the video, so the gaps are not dead digital silence
+    n = int(12*SR); g = np.random.default_rng(77); y = eq(g.standard_normal((n, 2)), LP(420), HP(70), ("pk", 230, .8, 5)); w = np.interp(np.arange(n)/SR, np.arange(0, 13, .8), g.uniform(.55, 1, 17)); y = norm(y*w[:, None])*db(-33); y[:22050] *= np.linspace(0, 1, 22050)[:, None]; y[-22050:] *= np.linspace(1, 0, 22050)[:, None]; save("udara_malam", y)
+PARTS = dict(swing=(swings, night), ice=(ice,), flesh=(flesh,), scale=(scale,)); js = lambda k: os.path.join(OUT, k+".json")
+if PART:
+    for f in PARTS[PART]: f()
+    json.dump([BANK, sorted(USED)], open(js("_"+PART), "w"))
+else:                                                     # each family in its own process
+    J = [subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), SRC, OUT, k]) for k in PARTS]; assert not any([j.wait() for j in J])
+    for k in PARTS: b, u = json.load(open(js("_"+k))); BANK.update(b); USED.update(u); os.remove(js("_"+k))
+    json.dump(BANK, open(js("bank"), "w"), indent=1); json.dump(sorted(USED), open(js("used"), "w"), indent=1); print(json.dumps(BANK)); print(len(USED), "recordings used")

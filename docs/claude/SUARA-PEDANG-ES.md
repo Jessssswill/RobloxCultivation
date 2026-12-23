@@ -14,7 +14,17 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
-## Suara racikan v3, dipasin ke gerakan basic attack v2 (23 Des 2026, TUNGGU will dengerin)
+## Suara racikan v4, hantaman dua lapis (23 Des 2026, TUNGGU will dengerin)
+- will soal v3: **suara pedangnya (ayunan) udah mantep, will suka. JANGAN diubah lagi.** Lima file ayunan di v4 identik bit per bit sama v3.
+- Permintaan will: beda objek beda suara kena, mulai dari daging dan sisik. Tiap kena = 2 file diputar bareng:
+  - **Lapisan pedang** `ice_1..3`, `ice_heavy`: retakan es, bass, pecahan jatuh. Selalu bunyi.
+  - **Lapisan bahan** `flesh_1..3`, `flesh_heavy` (bacokan tumpul, basah, bulu, tanpa denging) atau `scale_1..3`, `scale_heavy` (benturan logam, bilah mental 55 ms sesudahnya, zirah gemerincing, denging panjang).
+- Video: `ROBLOX/SFX/ComboEs/ComboEs_v4.mp4` (boneka kulit berbulu, lalu boneka zirah sisik). Suara: `suara/`. Yang lama: `suara_v3/`, `ComboEs_v3.blend`.
+- Hasil ukur: bass 30-120 Hz selisih maksimal 2 dB dari hantaman lama; sisik sekitar 10 dB lebih terang dari daging.
+- Total 17 file: 5 ayunan + 4 es + 4 daging + 4 sisik. Bahan baru (batu, kayu) = tambah 4 file, yang lain nggak disentuh.
+- Di game nanti: tiap template monster dikasih atribut bahan (misal `HitMaterial = "Flesh"` / `"Scale"`), pukulan ke-n muter `ice_n` + `<bahan>_n`. Dua lapis dijumlah bisa lewat batas, jadi volumenya diturunin bareng (di video sekitar -6 dB).
+
+## Suara racikan v3, dipasin ke gerakan basic attack v2 (23 Des 2026)
 - will OK gerakan v2, jadi suaranya dipasang ke situ: **`ROBLOX/SFX/ComboEs/ComboEs_v3.mp4`**, adegannya `ComboEs.blend`.
 - Ayunan diracik ulang per pukulan, ngikutin kecepatan ujung bilah dan telapak kaki yang diukur dari `IceCombo/keys.py`: `swing_down` (nada turun + hentakan), `swing_up` (nada naik), `swing_spin` (tolakan, kain muter, sabetan, dua kaki mendarat), `swing_thrust` (bilah diangkat, diam sebentar, melesat, hentakan), `recover` (putar pergelangan + 2 langkah).
 - Hantaman `hit_1`, `hit_2`, `hit_3`, `hit_heavy` nggak diubah dari v2 (bass yang udah ditebelin). will belum bilang bass-nya udah pas.
