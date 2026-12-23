@@ -2,6 +2,18 @@
 
 Keputusan will 23 Des: desain pedang es, aura, dan kamera skill V dianggap aman buat sekarang, lanjut ke suara. Ini ngubah "Suara: ditunda" di `CLAUDE.md` dan `docs/project/00` (dua dokumen itu + Notion belum diubah). Belum ada suara yang diganti atau di-upload.
 
+## Alur baru (keputusan will, 23 Des 2026)
+Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang kepilih masuk Roblox. Sumber: sfxmint + ElevenLabs. Dua-duanya web, nggak ada app yang perlu di-install.
+
+- Suara ProSoundEffects/APM nggak bisa ikut tes di Blender (cuma bisa diputar di Roblox). Pilihan A/B/C di panel jadi cadangan, belum dihapus.
+- Suara dari sfxmint/ElevenLabs harus di-upload ke Roblox di akhir. Tetap minta OK will per upload.
+- **sfxmint** (https://sfxmint.com/license, dicek 23 Des): library CC0, boleh komersial tanpa kredit. Dengerin bebas, download lewat browser 3 suara/hari; lewat API/MCP butuh key (akun gratis: 3/hari, 10/bulan). Paket $9.99 = 300 download. Suara buatan AI Studio mereka BUKAN CC0 (boleh di game, nggak boleh disebar lepas).
+- **ElevenLabs**: lihat "Sumber suara" nomor 3. Lisensi komersial mulai Starter ($1 bulan pertama, lalu $6). Buat suara es yang nggak ada di sfxmint.
+- Kandidat sfxmint (dari judul dan data, belum didengerin). Halaman: `https://sfxmint.com/sounds/<slug>`.
+  - Ayunan: impact-sword-17, 18, 20, 22, owner-2026-09-22-short-sword-swing, knife-slice-08
+  - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
+  - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
+
 ## Kondisi sekarang (dicek di Studio, Edit)
 - Skill V udah punya 17 suara, semua dari ProSoundEffects/APM: tabel `SFX` di `luau/StarterPlayerScripts/IceLotusClient.client.lua`, dipanggil lewat `sfx(nama, root)`. Waktunya belum didengerin ulang sejak skill dipanjangin jadi sekitar 7,5 detik.
 - Basic attack, kena musuh, langkah kaki, dan aura: nggak ketemu script yang muterin suara. Ini lubang terbesar, karena paling sering kedengeran.
@@ -29,7 +41,7 @@ Cara dengerin: Play di Studio, panel ada di kanan layar. Klik A/B/C = bunyi send
 ## Sumber suara
 1. **Creator Store, creator ProSoundEffects / APMOfficial**: gratis, disediain Roblox, nggak perlu upload. Mulai dari sini.
 2. Jangan ambil dari user biasa walau berstatus "verified". Hasil pencarian "sword whoosh" / "sword hit" isinya banyak rip (Warframe, Elden Ring, Limbus Company, Hollywood Edge). Filter `verifiedCreatorsOnly` nggak cukup, cek nama creator-nya.
-3. **ElevenLabs**: belum perlu. Dipakai kalau suara es yang khas nggak ketemu di nomor 1.
+3. **ElevenLabs**: dipakai kalau suara es yang khas nggak ketemu di sfxmint.
    - Gratis: 10.000 kredit/bulan, tapi lisensi komersial baru disebut mulai paket Starter. Anggap nggak boleh buat game yang dimonetisasi.
    - Starter: $6/bulan, 30.000 kredit, 200 kredit per suara (atau 40 per detik kalau durasi diatur sendiri).
    - Syaratnya bolehin dipakai di game, tapi ngelarang hasilnya dibagiin sebagai file suara lepas. Jadi campur dulu sama lapisan lain, audionya tetap private, jangan ditaruh di Creator Store. Upload ke Roblox belum disebut jelas di syaratnya (wilayah abu-abu).
