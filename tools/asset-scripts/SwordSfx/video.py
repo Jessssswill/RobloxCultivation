@@ -9,7 +9,7 @@ for i, fs in enumerate(F):
     s = st.new_image("gambar %d" % (i+1), fs[0], 14, at, fit_method="ORIGINAL"); [s.elements.append(os.path.basename(f)) for f in fs[1:]]; s.frame_final_duration = len(fs); at += len(fs)
 sc.frame_start, sc.frame_end = 0, at-1; r = sc.render; r.resolution_x, r.resolution_y = 1280, 720; sc.view_settings.view_transform = "Standard"; sc.view_settings.look = "None"
 def snd(name, ch, t, gain, label): s = st.new_sound(label, os.path.join(BANK, name+".wav"), ch, 1); s.sound.pack(); s.frame_start = (t-bank.get(name, {"at": 0})["at"])*FPS; s.volume = 10**((gain+MASTER)/20); LOG.append((label, round(t, 3)))
-N = ("_1", "_2", "_3", "_heavy"); FLESH, ICE = (-2, -2, -1.5, 0), (-9, -9, -8, 0); SW = ("swing_down", "swing_up", "swing_spin", "swing_thrust"); snd("udara_malam", 1, 0, 0, "udara malam 1"); snd("udara_malam", 12, 9, -1, "udara malam 2")
+N = ("_1", "_2", "_3", "_heavy"); FLESH, ICE = (1, 1, 1, 1), (-11, -11, -10, -2); SW = ("swing_down", "swing_up", "swing_spin", "swing_thrust"); snd("udara_malam", 1, 0, 0, "udara malam 1"); snd("udara_malam", 12, 9, -1, "udara malam 2")
 for c, (ts, rec) in enumerate((((1.05, 1.521, 2.135, 2.767), 3.502), ([O+t for t in (1.05, 1.521, 2.135, 2.767)], O+3.502))):
     for k, t in enumerate(ts):
         snd(SW[k], 2+k % 3, t, -2 if c else -1.5, "ayunan %d" % (k+1)); sc.timeline_markers.new(("kena %d" if c else "ayun %d") % (k+1), frame=round(t*FPS))

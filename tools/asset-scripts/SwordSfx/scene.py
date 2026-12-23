@@ -203,7 +203,7 @@ for a_ in bpy.data.actions:
                     if len(fc.keyframe_points) > 100:
                         for kp in fc.keyframe_points: kp.interpolation = "LINEAR"
 
-GAIN = ((-2, -2, -1.5, 0), (-9, -9, -8, 0))               # flesh, ice
+GAIN = ((1, 1, 1, 1), (-11, -11, -10, -2))               # flesh, ice
 # ---------- sounds: one strip per swing and per hit, so each can be moved or muted on its own
 se = sc.sequence_editor_create(); st = se.strips; sc.sync_mode = "AUDIO_SYNC"; sc.render.ffmpeg.audio_mixrate = 48000; LOG = []
 def snd(name, ch, at, gain, label): s = st.new_sound(label, os.path.join(BANK, name+".wav"), ch, 1); s.sound.pack(); s.frame_start = at*FPS; s.volume = 10**((gain-2.7)/20); LOG.append((label, name, round(at, 4), gain))

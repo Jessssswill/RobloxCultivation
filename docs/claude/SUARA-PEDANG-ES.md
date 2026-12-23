@@ -14,7 +14,14 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
-## Milih suara bacokan (24 Des 2026, TUNGGU will pilih nomor)
+## v10: bacokan pilihan will (24 Des 2026, video TUNGGU will)
+- will milih nomor 8, "Fleshy fight: sword 1": "mirip kayak nebas orang asli". Dipasang apa adanya, cuma dipotong dan disamain volumenya. **Jangan dikasih lapisan tambahan.**
+- `flesh_1..3` = rekaman yang sama, nada digeser 0 / +6% / -5% biar nggak monoton. `flesh_heavy` (tusukan) = -16%, sedikit lebih keras.
+- 78 ms pertama rekamannya desis bilah, dagingnya kena sesudah itu, jadi `at` = 0,078.
+- **WAJIB kredit di game:** "Additional Sound FX by Will Leamon" (OGA-BY 3.0). Detail di `SUMBER.md`.
+- Total tetap 13 file. Video: `ComboEs_v10.mp4`. Yang lama: `suara_v9/`.
+
+## Milih suara bacokan (24 Des 2026, will pilih nomor 8)
 - will soal v9: daging masih kayak mukul kayu. Mulai sekarang nggak diracik buta: will milih dari 10 rekaman mentah di `SFX/ComboEs/pilih_daging/DENGERIN.html`.
 - 1-7 dari Mixkit (Sound Effects Free License: boleh di video game komersial, tanpa kredit; file mentahnya nggak boleh disebar, jadi jangan masuk repo dan audio Roblox-nya jangan dibikin publik). 8-10 "Fleshy fight sounds" oleh Will Leamon, OpenGameArt, OGA-BY 3.0 (wajib kredit).
 - Yang di v9 selain daging tetap: ayunan v3, es tipis, 13 file.
