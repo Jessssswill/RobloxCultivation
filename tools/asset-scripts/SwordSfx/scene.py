@@ -203,14 +203,14 @@ for a_ in bpy.data.actions:
                     if len(fc.keyframe_points) > 100:
                         for kp in fc.keyframe_points: kp.interpolation = "LINEAR"
 
-GAIN = ((1, 1, 1, 1), (-11, -11, -10, -2))               # flesh, ice
+GAIN = (3.5, 3.5, 3.5, 4)               # flesh
 # ---------- sounds: one strip per swing and per hit, so each can be moved or muted on its own
 se = sc.sequence_editor_create(); st = se.strips; sc.sync_mode = "AUDIO_SYNC"; sc.render.ffmpeg.audio_mixrate = 48000; LOG = []
 def snd(name, ch, at, gain, label): s = st.new_sound(label, os.path.join(BANK, name+".wav"), ch, 1); s.sound.pack(); s.frame_start = at*FPS; s.volume = 10**((gain-2.7)/20); LOG.append((label, name, round(at, 4), gain))
 snd("udara_malam", 1, 0, 0, "udara malam")                  # every file knows where its contact is ("at"), so nothing is nudged by hand
-for i, (t, k, real) in enumerate(HIT):                   # simple on purpose: the swing leads, one flesh hit under it, ice thin until the thrust
+for i, (t, k, real) in enumerate(HIT):                   # simple on purpose: the swing leads, one flesh hit when it lands, nothing else
     n = ("_1", "_2", "_3", "_heavy")[k]; sw = ("swing_down", "swing_up", "swing_spin", "swing_thrust")[k]; snd(sw, 2+i % 3, t-bank[sw]["at"], -3, "ayunan %d" % (k+1))
-    for h, ch, g in (("flesh", 5, GAIN[0][k]), ("ice", 8, GAIN[1][k])): snd(h+n, ch+i % 3, t-bank[h+n]["at"], g, "%s %d" % (h, k+1))
+    for h, ch, g in (("flesh", 5, GAIN[k]),): snd(h+n, ch+i % 3, t-bank[h+n]["at"], g, "%s %d" % (h, k+1))
 for i, t in enumerate(REC): snd("recover", 11, t-bank["recover"]["at"], -3, "balik siap %d" % (i+1))
 for t, k, real in HIT: sc.timeline_markers.new(("kena %d" if real else "ayun %d") % (k+1), frame=round(t*FPS))
 print("SND", LOG)

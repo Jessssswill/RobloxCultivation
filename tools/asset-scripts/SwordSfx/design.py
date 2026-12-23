@@ -1,5 +1,5 @@
 """Ice sword basic attack: every sound is 10-29 layers, cut from real CC0 recordings (the three sfxmint files will picked + packs listed in SUMBER.md).
-Run with Blender's own python (numpy only):  python -I design.py <source folder> <out folder> [swing|ice12|ice34|flesh]
+Run with Blender's own python (numpy only):  python -I design.py <source folder> <out folder> [swing|flesh]
 Rule: anything tonal comes from recordings; only air (noise), bass and room are synthesised. Synth metal sounded cheap in v1.
 bank.json holds "at" for every file = where the contact sits inside it, so play it at (contact - at). "at" never exceeds the time the combo leaves before that contact.
 """
@@ -133,29 +133,6 @@ def swings():
     x = mixdown(.9, cloth(C-.24, -9, .95), L("swishes__swish-5", .62, -4, C), M(air(.8, C, 220, 620, 260, .20, .17, .9, 51), -4, C), L("sword20__sword.7", 1.05, -13, C+.02, HP(1500), wide=.007), *step(C-.104, -9, 1.25, 1.2, .2), *step(C-.033, -11, 1.35, 1.25, -.2), L("rpg80__item_gem_04", 1.1, -20, C+.16, HP(2200), how="on", pan=.3))
     out("recover", room(x, .5, -20, .4), .85, -21, at=C)
 
-T = .03
-# ---------- kind to the ear. The ear is most sensitive at 2-5 kHz: a crack may flash there, it may not stab, and nothing may whistle
-def unwhistle(x, over=6., rounds=9, lo_=1900, hi_=9200, q_=14):                     # finds single notes that stick out of their surroundings at 2-9 kHz and presses only those back
-    W = 8192; a = int((T+.02)*SR); w = np.hanning(W)
-    for _ in range(rounds):
-        s = 20*np.log10(sum(np.abs(np.fft.rfft(np.pad(x.mean(1), (0, 4*W))[k:k+W]*w)) for k in (a, a+W//2, a+W))+1e-9); f = np.fft.rfftfreq(W, 1/SR); q = np.where((f > lo_) & (f < hi_))[0]
-        c = np.concatenate(([0], np.cumsum(s))); lo, hi = (q*.85).astype(int), (q*1.18).astype(int); d = s[q]-(c[hi]-c[lo])/(hi-lo); j = int(d.argmax())
-        if d[j] < over+3: break
-        x = biquad(x, "pk", f[q[j]], q_, -min(d[j]-over, 14))
-    return x
-# ---------- ice as its own layer behind the hit: real breaking ice close to its natural pitch. It starts 15-20 ms after the contact, so the crack of the hit stays what it was and nothing gets sharper
-def frost(x): x = unwhistle(eq(x, ("hp", 180), ("hs", 9000, .7, -4))); return x
-def ice(i):                                              # split -> crumble -> pieces landing one by one on the ground
-    r, a, b, c, side = ((1., "33", "4", "rpg80__stones_03", .4), (1.08, "", "5", "sfx100v2__sfx100v2_stones_01", -.4), (.92, "33", "4", "sfx100v2__sfx100v2_stones_03", .4))[i]
-    x = mixdown(1.6, L("iceshat__LedasLuzta"+a, .95*r, 0, T+.024, HP(200), wide=.005), L("iceshat__LedasLuzta33", .70*r, -2, T+.036, ("pk", 800, .8, 4), LP(4500), pan=-side*.5), L("iceshat__LedasLuzta"+b, 1.0*r, -4, T+.030, how="on", pan=side), L("rpg80__stones_04", .75*r, -6, T+.045, ("pk", 700, .8, 4), pan=-side),
-        L("rpg80__stones_01", .85*r, -6, T+.10, how="on", pan=side*.6), L(c, .95*r, -8, T+.16, how="on", wide=.013), L(IC, .95*r, -8, T+.09, HP(500), how="on", a=.19, b=.84, wide=.015), L("sfx100v2__sfx100v2_stones_02", 1.05*r, -11, T+.30, how="on", pan=-side), L("sfx100__glass_03", .8*r, -13, T+.24, HP(400), how="on", pan=side), L("sfx100__glass_04", 1.1*r, -17, T+.38, HP(600), how="on", pan=-side*.7))
-    out("ice_%d" % (i+1), frost(room(x, .8, -17, .7)), 1.5, ICE_DB, 1.5)
-def ice_heavy():                                         # the spear runs through: a deep split, a long crumble, big blocks first, small ones last
-    x = mixdown(2.4, L("iceshat__LedasLuzta33", .72, 0, T+.026, HP(150), wide=.006), L("iceshat__LedasLuzta33", .55, -1, T+.044, ("pk", 600, .8, 4), LP(3500), pan=-.3), L("iceshat__LedasLuzta", .85, -3, T+.060, pan=.4), L("iceshat__LedasLuzta4", .80, -2, T+.040, how="on", pan=-.4), L("iceshat__LedasLuzta5", .85, -4, T+.13, how="on", pan=.45), L("rpg80__stones_04", .6, -5, T+.055, ("pk", 600, .8, 4)),
-        L("rpg80__stones_02", .75, -4, T+.12, how="on", pan=.3), L("rpg80__stones_01", .7, -5, T+.24, how="on", pan=-.4), L("rpg80__stones_03", .85, -7, T+.34, how="on", wide=.013), L(IC, .80, -7, T+.10, HP(400), how="on", a=.19, b=.84, wide=.017), L("sfx100v2__sfx100v2_stones_03", .9, -10, T+.62, how="on", pan=.5), L("sfx100v2__sfx100v2_stones_02", 1.0, -13, T+.84, how="on", pan=-.5), L("sfx100__glass_03", .7, -11, T+.30, HP(400), how="on", pan=-.3), L("sfx100__glass_05", 1.0, -17, T+.55, HP(600), how="on", pan=.4))
-    out("ice_heavy", frost(room(x, 1.3, -14, 1.2)), 2.4, ICE_DB+2, 1.5)
-ICE_DB = -14.
-
 # ---------- monster flesh: one recording will picked by ear ("like cutting a real person"), used as it is: trimmed, levelled, and shifted a little per hit so it does not repeat. Every layered version before it sounded like wood or plastic, so do not add to it. Its first 78 ms are the hiss of the blade, the body is hit right after: that is "at"
 def flesh():
     for name, r, lvl in (("flesh_1", 1., 0), ("flesh_2", 1.06, 0), ("flesh_3", .95, 0), ("flesh_heavy", .84, 1.5)):
@@ -164,7 +141,7 @@ def flesh():
 
 def night():                                              # a very quiet cold night under the video, so the gaps are not dead digital silence
     n = int(12*SR); g = np.random.default_rng(77); y = eq(g.standard_normal((n, 2)), LP(420), HP(70), ("pk", 230, .8, 5)); w = np.interp(np.arange(n)/SR, np.arange(0, 13, .8), g.uniform(.55, 1, 17)); y = norm(y*w[:, None])*db(-33); y[:22050] *= np.linspace(0, 1, 22050)[:, None]; y[-22050:] *= np.linspace(1, 0, 22050)[:, None]; save("udara_malam", y)
-PARTS = dict(swing=(swings, night), ice12=(lambda: ice(0), lambda: ice(1)), ice34=(lambda: ice(2), ice_heavy), flesh=(flesh,)); js = lambda k: os.path.join(OUT, k+".json")
+PARTS = dict(swing=(swings, night), flesh=(flesh,)); js = lambda k: os.path.join(OUT, k+".json")
 if PART:
     for f in PARTS[PART]: f()
     json.dump([BANK, sorted(USED)], open(js("_"+PART), "w"))

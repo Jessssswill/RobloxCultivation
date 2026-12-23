@@ -14,7 +14,13 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
-## v10: bacokan pilihan will (24 Des 2026, video TUNGGU will)
+## v11: es dibuang dari basic attack (24 Des 2026, keputusan will)
+- will: suara es "ga terlalu berguna, gak perlu sedetail itu kan basic attack doang, intinya suara pas dia ke musuh itu aja baru harus jelas". **Basic attack = ayunan + satu bacokan yang jelas. Titik.**
+- Bacokan dinaikin 2,5 dB dibanding ayunan. Video: `ComboEs_v11.mp4`.
+- **Yang di-upload cuma 6 file:** 5 ayunan (`swing_down`, `swing_up`, `swing_spin`, `swing_thrust`, `recover`) + `flesh_1`. Variasi bacokan pakai `PlaybackSpeed` di Roblox: 1 / 1,06 / 0,95 / 0,84 (tusukan).
+- Es disimpan buat skill: 14 rekaman es asli (CC0) udah siap dipilih di `SFX/ComboEs/pilih_es/DENGERIN.html`, sumbernya di `SUMBER.txt` di folder yang sama.
+
+## v10: bacokan pilihan will (24 Des 2026)
 - will milih nomor 8, "Fleshy fight: sword 1": "mirip kayak nebas orang asli". Dipasang apa adanya, cuma dipotong dan disamain volumenya. **Jangan dikasih lapisan tambahan.**
 - `flesh_1..3` = rekaman yang sama, nada digeser 0 / +6% / -5% biar nggak monoton. `flesh_heavy` (tusukan) = -16%, sedikit lebih keras.
 - 78 ms pertama rekamannya desis bilah, dagingnya kena sesudah itu, jadi `at` = 0,078.
