@@ -14,7 +14,17 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
-## v5: bass tusukan dibenerin (23 Des 2026, TUNGGU will dengerin)
+## v6: nggak nusuk telinga, es lebih padat, combo jadi nada (23 Des 2026, TUNGGU will dengerin)
+- Permintaan will soal v5: jangan bikin sakit telinga, bikin nagih, suara es dibenerin lagi. Video: `ComboEs_v6.mp4`. Yang lama: `suara_v5/`, `ComboEs_v5.blend`.
+- Penyebab sakitnya (diukur, dibanding hantaman di dua video TikTok patokan): frekuensi 2-10 kHz lebih menonjol 5-10 dB, ada denging tunggal dari kaca, dan bagian tengah (250 Hz-2 kHz) kosong.
+- **Nggak nusuk**: `unwhistle()` neken denging tunggal, `tame()` ngasih batas atas buat 2 kHz ke atas. Hantaman ke daging sekarang di tengah rentang patokan, ke sisik di batas atasnya (sengaja, biar tetap kedengeran logam).
+- **Es**: retakan pendek, lalu bongkahan remuk di 300-1500 Hz, lalu serpihan. Dulu isinya hampir cuma retakan kaca.
+- **Nagih**: denting es naik ikut combo dalam satu tangga nada (A, C, E), tusukan nutup pakai akor penuh di atas bass A rendah (55 Hz). Dentingnya dari rekaman kaca, batang logam, dan lonceng yang dipelanin. Bass pukulan 1-3 ikut cara tusukan v5: satu nada bersih.
+- Yang berubah: 4 `ice_*`, 4 `flesh_*` (atasnya sedikit lebih redup), 4 `scale_*`. Lima ayunan identik bit per bit sama v5.
+- Beda daging dan sisik sekarang paling besar 6-9 dB di tengah/atas (v4 sekitar 10 dB), ditambah sisik lebih tipis di bawah. Kalau di telinga kurang beda, ubah `DULL` dan `HARD`.
+- Baru diukur, belum dinilai telinga. Setelan cepat di `design.py`: `CHIME` (keras denting), `TAIL` (keras serpihan), `EAR` (batas tajam), `HEFT` (bass).
+
+## v5: bass tusukan dibenerin (23 Des 2026)
 - will soal v4: bass tusukan "kurang, kayak pecah, jelek". Penyebab yang keukur: tiga bass + gong + guntur numpuk di sekitar 35 Hz. Nadanya terlalu rendah buat kedengeran, yang nyampe ke kuping cuma seraknya (80-400 Hz di ekor). Pembatas volume (limiter) bukan penyebabnya.
 - Sekarang: retakan, lalu ketokan pendek (90 Hz), lalu SATU nada bersih 55 Hz (`clean()` di `design.py`). Semua rekaman dipotong di bawah 120 Hz. Serak di ekor turun 10-19 dB, badan bass di ekor naik 3 dB.
 - Yang berubah cuma `ice_heavy`, `flesh_heavy`, `scale_heavy`. Video: `ComboEs_v5.mp4`. Yang lama: `suara_v4/`, `ComboEs_v4.blend`.

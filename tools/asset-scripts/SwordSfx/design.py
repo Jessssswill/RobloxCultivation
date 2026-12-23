@@ -1,5 +1,5 @@
-"""Ice sword basic attack: every sound is 13-29 layers, cut from real CC0 recordings (the three sfxmint files will picked + packs listed in SUMBER.md).
-Run with Blender's own python (numpy only):  python -I design.py <source folder> <out folder> [swing|ice|flesh|scale]
+"""Ice sword basic attack: every sound is 13-34 layers, cut from real CC0 recordings (the three sfxmint files will picked + packs listed in SUMBER.md).
+Run with Blender's own python (numpy only):  python -I design.py <source folder> <out folder> [swing|ice1|ice2|ice3|ice4|flesh|scale]
 Rule: anything tonal comes from recordings; only air (noise), bass and room are synthesised. Synth metal sounded cheap in v1.
 bank.json holds "at" for every file = where the contact sits inside it, so play it at (contact - at). "at" never exceeds the time the combo leaves before that contact.
 """
@@ -142,38 +142,64 @@ def swings():
     x = mixdown(.9, cloth(C-.24, -9, .95), L("swishes__swish-5", .62, -4, C), M(air(.8, C, 220, 620, 260, .20, .17, .9, 51), -4, C), L("sword20__sword.7", 1.05, -13, C+.02, HP(1500), wide=.007), *step(C-.104, -9, 1.25, 1.2, .2), *step(C-.033, -11, 1.35, 1.25, -.2), L("rpg80__item_gem_04", 1.1, -20, C+.16, HP(2200), how="on", pan=.3))
     out("recover", room(x, .5, -20, .4), .85, -21, at=C)
 
-def weight(x, bm, gain, knock, ice, at=.042, duck=-3.5):
-    """the bass gets its own bus: crack first, then everything else steps back for ~0.1 s while the boom comes in, and returns so the ice detail stays"""
-    x = eq(norm(x), ("hs", 1500, .6, ice)); tail = np.clip((np.arange(len(x))/SR-.16)/.12, 0, 1)[:, None]; x = x*db(3*tail)        # ice: lifted so the bass cannot bury it, its falling pieces a bit more
-    b = norm(boom(*bm)); n = max(len(x), len(b)+int(at*SR)); t = np.arange(n)/SR; g = db(duck*np.clip((t-at)/.012, 0, 1)*np.clip(1-(t-at-.07)/.10, 0, 1))
-    y = np.pad(x, ((0, n-len(x)), (0, 0)))*g[:, None]; a = int(at*SR); y[a:a+len(b)] += b*db(gain)
-    k = eq(norm(thump(210, 88, .016, .050, .3)), ("hp", 60)); a = int((at-.008)*SR); y[a:a+len(k)] += k*db(knock); return y    # knock = 90-200 Hz, the part a laptop can play
-# ---------- a hit = two files played together. ice_* is the sword (crack + bass + falling ice, always the same family); flesh_* / scale_* is what it lands on.
 T = .03
-def core(r, sub, crack, crack2, shard, sr, side, bm, bg):  # click + crack (5 ms) -> bass -> shards, cold room
-    return punch(mixdown(1.0, L("sfx100v2__sfx100v2_metal_hit_02", .8*r, -9, T, HP(1500)), L("sfx100v2__sfx100v2_hit_03", .7*r, -8, T), L("sfx100__slam_06", 1.1*r, -5, T+.006, LP(1500)), L("sfx100v2__sfx100v2_wood_hit_01", .55*r, -6, T+.008), M(thump(*sub), -4, T+.010), M(boom(*bm), bg, T+.018, how="on"),
-        L(crack, .82*r, -4, T+.002, HP(250), wide=.004), L(crack2, 1.0*r, -9, T+.022, HP(500), how="on", pan=side), L(IC, .85*r, -4, T, HP(200), a=.092, b=.2), L(SW, 1.15*r, -11, T-.004, HP(800), a=.04, b=.2, pan=-side*.6),
-        L(shard, .95*sr, -14, T+.075, HP(900), how="on", wide=.013), L(IC, 1.05*sr, -14, T+.06, HP(900), how="on", a=.19, b=.84, wide=.017), L("icespells__coldsnap", .85*sr, -21, T+.03, HP(1200), how="on", pan=-side, b=1.1)), .30)
-ICE = ((1., (170, 62, .020, .038, .22), "iceshat__LedasLuzta33", "sfx100__glass_04", "rpg80__stones_03", 1., .45, (120, 52, .035, .030, .075, 2.5, .45), -7), (1.07, (185, 68, .018, .036, .2), "iceshat__LedasLuzta", "sfx100__glass_05", "sfx100v2__sfx100v2_stones_01", 1.15, -.45, (126, 55, .035, .035, .080, 2.8, .45), -6.5), (.93, (160, 57, .021, .041, .22), "iceshat__LedasLuzta5", "sfx100v2__sfx100v2_glass_03", "sfx100v2__sfx100v2_stones_03", .88, .45, (118, 47, .045, .050, .120, 3.2, .6), -4.5))
-HEFT = (((112, 48, .050, .060, .125, 3.4, .75), -.5, -4, 7), ((120, 51, .048, .060, .120, 3.4, .75), -.5, -4, 7), ((112, 43, .060, .085, .170, 3.8, 1.), 1, -3, 8))   # grows through the combo
-def ice():
-    for i, (a, w_) in enumerate(zip(ICE, HEFT), 1): out("ice_%d" % i, weight(room(core(*a), .75, -17, .7), *w_), 1.3, ICE_DB, 2.5)
-    # the thrust. v4 piled up three booms, a gong and thunder around 35 Hz: too low to hear, and only their buzz came through. Now every recording stops at 120 Hz and one clean note does the bass
-    x = punch(mixdown(2.2, L("sfx100v2__sfx100v2_metal_hit_02", .65, -8, T, HP(1000)), L("sfx100__shot_02", .8, -7, T), L("sfx100__slam_02", .82, -4, T+.004), L("sfx100__slam_01", .9, -4, T), L("sfx100__slam_06", .95, -4, T+.004, LP(1800)), L("sfx100v2__sfx100v2_hit_02", .8, -5, T+.003),
-        L("iceshat__LedasLuzta33", .64, -1, T, HP(200), wide=.005), L("iceshat__LedasLuzta", .75, -4, T+.018, pan=-.5), L("sfx100__glass_04", .72, -7, T+.040, pan=.5), L("iceshat__LedasLuzta4", .85, -9, T+.085, how="on", pan=-.3), L("iceshat__LedasLuzta5", .8, -10, T+.13, how="on", pan=.4), L(IC, .62, -2, T, a=.092, b=.2), L(IC, .85, -10, T+.09, HP(700), how="on", a=.19, b=.84, wide=.017),
-        L("rpg80__stones_03", .8, -14, T+.12, HP(800), how="on", wide=.013), L("icespells__coldsnap", .7, -16, T+.03, HP(1000), how="on", wide=.015)), .30)
-    x = eq(room(x, 1.7, -13, 1.5), ("hp", 120), ("hp", 120), ("hs", 1500, .6, 9.5)); x = sat(norm(x), 2.)
-    y = np.zeros((int(2.8*SR), 2)); n = min(len(x), len(y)); t = np.arange(n)/SR; y[:n] = x[:n]*db(-3.5*np.clip((t-.046)/.012, 0, 1)*np.clip(1-(t-.12)/.12, 0, 1))[:, None]*db(HEAVY_ICE+2.5*np.clip((t-.16)/.1, 0, 1))[:, None]
-    for b, g, at in ((clean(*KNOCK), HEAVY_KNOCK, T+.002), (clean(*NOTE), HEAVY_BASS, T+.022)): a = int(at*SR); y[a:a+len(b)] += b*db(g)      # crack -> knock -> note
-    y[-int(.9*SR):] *= (np.cos(np.linspace(0, np.pi, int(.9*SR)))*.5+.5)[:, None]; y = limit(y, .89, .003, .25); save("ice_heavy", y); BANK["ice_heavy"] = dict(at=T, peak=round(peak_at(y)/SR, 4), dur=2.8, layers=15)
-KNOCK, NOTE = (210, 90, .020, .025, .045, .35, .4, .03), (90, 55, .025, .07, .36, 1.8, .8, .12); HEAVY_ICE, HEAVY_KNOCK, HEAVY_BASS = -1.5, 4., 1.
-ICE_DB = -8.
+# ---------- kind to the ear. The ear is most sensitive at 2-5 kHz: a crack may flash there, it may not stab, and nothing may whistle
+def ear(x):                                              # loudness of the whole hit (first 0.35 s) the way the ear weighs it
+    m = np.pad(x.mean(1), (0, SR))[:int((T+.35)*SR)]; f = np.maximum(np.fft.rfftfreq(len(m), 1/SR), 1); K = 1/np.sqrt(1+(38/f)**4)*db(4/(1+(1500/f)**2)); return np.sqrt((np.fft.irfft(np.fft.rfft(m)*K, len(m))**2).mean()*(T+.35)/.35)
+def unwhistle(x, over=6., rounds=9):                     # finds single notes that stick out of their surroundings at 2-9 kHz and presses only those back
+    W = 8192; a = int((T+.02)*SR); w = np.hanning(W)
+    for _ in range(rounds):
+        s = 20*np.log10(sum(np.abs(np.fft.rfft(np.pad(x.mean(1), (0, 4*W))[k:k+W]*w)) for k in (a, a+W//2, a+W))+1e-9); f = np.fft.rfftfreq(W, 1/SR); q = np.where((f > 1900) & (f < 9200))[0]
+        c = np.concatenate(([0], np.cumsum(s))); lo, hi = (q*.85).astype(int), (q*1.18).astype(int); d = s[q]-(c[hi]-c[lo])/(hi-lo); j = int(d.argmax())
+        if d[j] < over+3: break
+        x = biquad(x, "pk", f[q[j]], 14, -min(d[j]-over, 14))
+    return x
+def tame(x, f, ceil, ref):                               # everything above f may never be louder than ceil dB next to the whole hit; below that nothing happens, so the detail stays
+    h = biquad(x, "hp", f, .6); e = np.sqrt(np.convolve((h**2).mean(1), np.ones(220)/220, "same")); need = np.minimum(1, ref*db(ceil)/np.maximum(e, 1e-9)); n = 176; m = need.copy()
+    for k in range(1, n, 4): m[:-k] = np.minimum(m[:-k], need[k:])
+    g = 1.; r = np.exp(-1/(.035*SR)); o = np.empty(len(m))
+    for i, v in enumerate(m.tolist()): g = v if v < g else min(v, 1+(g-1)*r); o[i] = g
+    o = np.convolve(np.pad(o, 44, "edge"), np.ones(89)/89, "same")[44:-44]; return x-h*(1-o)[:, None]
+def chime(note, g, t, pan=0.):                           # ice that sings: a glass tap, a struck bar and a small bell, slowed down until all three sit on the same note
+    return (L("sfx100v2__sfx100v2_glass_01", note/2758, g, t, LP(5000), how="on", pan=pan), L("rpgpack__metal-ringing", note/3508, g-3, t, LP(3500), how="on", pan=-pan, wide=.011), L("sfx100__bell_01", 2*note/4708, g-11, t+.01, LP(4500), how="on", pan=pan, wide=.013))
+def weight(x, knock, kg, note, ng, duck=-3.5):
+    """crack -> knock -> one clean note. The bass never goes through distortion; the ice steps back for 0.1 s so the note can come in, and its falling pieces come back a bit louder"""
+    n = max(len(x), int((T+.03)*SR)+max(int(knock[5]*SR), int(note[5]*SR))); t = np.arange(n)/SR; y = np.pad(norm(x), ((0, n-len(x)), (0, 0)))
+    y *= (db(duck*np.clip((t-T-.016)/.012, 0, 1)*np.clip(1-(t-T-.09)/.11, 0, 1))*db(TAIL*np.clip((t-T-.13)/.1, 0, 1)))[:, None]
+    for b, g, at in ((clean(*knock), kg, T+.002), (clean(*note), ng, T+.022)): a = int(at*SR); y[a:a+len(b)] += b*db(g)
+    return y
+def seal(name, x, dur, level):                           # same loudness rule as out(), but without its saturation
+    x = x[:int(dur*SR)].copy(); o = int(.35*dur*SR); x[-o:] *= (np.cos(np.linspace(0, np.pi, o))*.5+.5)[:, None]; e = np.sqrt(np.convolve((eq(x, ("hp", 90), ("hs", 1700, .7, 4))**2).mean(1), np.ones(2205)/2205, "same").max())
+    y = limit(x*db(level)/e, .89, .003, .2); save(name, y); BANK[name] = dict(at=T, peak=round(peak_at(y)/SR, 4), dur=round(len(y)/SR, 3), layers=COUNT+2)
+# ---------- a hit = two files played together. ice_* is the sword (crack + bass + falling ice, always the same family); flesh_* / scale_* is what it lands on.
+def core(r, crack, crack2, shard, sr, side, notes):       # a short crack, then the block crunches (300-1500 Hz, the part that feels like solid ice), then splinters and a chime
+    return punch(mixdown(1.6, L("sfx100v2__sfx100v2_metal_hit_02", .6*r, -13, T, HP(900), LP(6000)), L("sfx100v2__sfx100v2_hit_03", .7*r, -8, T), L("sfx100__slam_06", 1.1*r, -6, T+.004, LP(1500)), L("sfx100v2__sfx100v2_wood_hit_01", .55*r, -7, T+.006),
+        L(crack, .60*r, -5, T+.002, HP(200), wide=.004), L(crack, .86*r, -12, T, HP(900)), L(crack2, .72*r, -12, T+.022, HP(400), how="on", pan=side), L(IC, .66*r, -5, T, HP(150), a=.092, b=.2), L(SW, 1.0*r, -14, T-.004, HP(800), LP(6000), a=.04, b=.2, pan=-side*.6),
+        L("iceshat__LedasLuzta33", .36*r, -3, T+.006, ("pk", 700, .8, 5), LP(2200), wide=.006), L("rpg80__stones_04", .42*r, -5, T+.012, LP(2000), pan=-side*.5), L("rpg80__stones_01", .5*r, -8, T+.040, LP(1800), pan=side), L("oga__freeze", .62*r, -8, T+.030, ("pk", 520, .8, 4), LP(1800), how="on", a=.85, b=1.25, wide=.009), L("sfx100v2__sfx100v2_glass_03", .34*r, -10, T+.016, LP(2400), pan=side*.6),
+        L(shard, .62*sr, -13, T+.075, HP(400), LP(6000), how="on", wide=.013), L(IC, .74*sr, -14, T+.06, HP(500), LP(6500), how="on", a=.19, b=.84, wide=.017), L("icespells__coldsnap", .5*sr, -19, T+.05, HP(700), LP(6000), how="on", pan=-side, b=1.1), *[z for k, f in enumerate(notes) for z in chime(f, CHIME-2*k, T+.055+.045*k, side*(.5-k))]), .30)
+# the chimes climb with the combo in one scale (A minor pentatonic: A, C, E) and the thrust answers with the full chord over a low A (55 Hz), so the fourth hit feels like the one you were waiting for
+A5, C6, E6, A6 = 880., 1046.5, 1318.5, 1760.
+ICE = ((1., "iceshat__LedasLuzta33", "sfx100__glass_04", "rpg80__stones_03", 1., .45, (A5,)), (1.07, "iceshat__LedasLuzta", "sfx100__glass_05", "sfx100v2__sfx100v2_stones_01", 1.15, -.45, (A5, C6)), (.93, "iceshat__LedasLuzta5", "sfx100v2__sfx100v2_glass_03", "sfx100v2__sfx100v2_stones_03", .88, .45, (C6, E6)))
+HEFT = (((200, 90, .018, .020, .040, .3, .4, .03), 2.5, (90, 55, .022, .05, .15, .9, .7, .10), 0.), ((205, 94, .018, .020, .038, .3, .4, .03), 2.5, (100, 65.4, .022, .05, .14, .9, .7, .10), 0.), ((205, 88, .020, .022, .045, .32, .4, .03), 3.5, (90, 55, .025, .06, .22, 1.15, .75, .11), 1.))
+KNOCK, NOTE = (210, 90, .020, .025, .045, .35, .4, .03), (90, 55, .025, .07, .36, 1.8, .8, .12); HEAVY_KNOCK, HEAVY_BASS = 4., 1.5
+CHIME, TAIL, ICE_DB = -13., 6.5, (-8., -8., -7.5, -5.)
+def frost(x, shelf, mid, top):                            # the ear treatment, before the bass joins
+    x = unwhistle(eq(x, ("hp", 120), ("hp", 120), ("hs", 1800, .6, shelf), ("hs", 9000, .7, -5))); r = ear(x); return tame(tame(x, 5200, top, r), 2100, mid, r)
+EAR = ((4.5, -2., -6.), (7., -1., -5.), (6.5, -1., -5.), (4.5, -2., -6.))   # per hit: lift, then the ceiling above 2.1 kHz and above 5.2 kHz
+def ice(i): seal("ice_%d" % (i+1), weight(frost(room(sat(norm(core(*ICE[i])), 2.), .9, -17, .8), *EAR[i]), *HEFT[i]), 1.5, ICE_DB[i])
+def ice_heavy():
+    x = punch(mixdown(2.4, L("sfx100v2__sfx100v2_metal_hit_02", .5, -12, T, HP(800), LP(6000)), L("sfx100__shot_02", .7, -8, T), L("sfx100__slam_02", .82, -5, T+.004), L("sfx100__slam_01", .9, -5, T), L("sfx100__slam_06", .95, -5, T+.004, LP(1800)), L("sfx100v2__sfx100v2_hit_02", .8, -6, T+.003),
+        L("iceshat__LedasLuzta33", .50, -2, T, HP(150), wide=.005), L("iceshat__LedasLuzta", .62, -7, T+.018, pan=-.5), L("sfx100__glass_04", .56, -10, T+.040, LP(7000), pan=.5), L("iceshat__LedasLuzta4", .62, -9, T+.085, LP(6000), how="on", pan=-.3), L("iceshat__LedasLuzta5", .6, -10, T+.13, LP(6000), how="on", pan=.4), L(IC, .52, -3, T, a=.092, b=.2), L(IC, .64, -11, T+.09, HP(500), LP(6500), how="on", a=.19, b=.84, wide=.017),
+        L("iceshat__LedasLuzta33", .30, -2, T+.008, ("pk", 600, .8, 5), LP(2000), wide=.007), L("rpg80__stones_04", .34, -4, T+.014, LP(1800), pan=-.3), L("rpg80__stones_02", .42, -7, T+.075, LP(1700), pan=.4), L("oga__freeze", .5, -6, T+.040, ("pk", 480, .8, 4), LP(1800), how="on", a=.8, b=1.45, wide=.011), L("sfx100v2__sfx100v2_glass_03", .28, -9, T+.02, LP(2200), pan=-.3),
+        L("rpg80__stones_03", .55, -14, T+.12, HP(400), LP(5500), how="on", wide=.013), L("icespells__coldsnap", .45, -16, T+.06, HP(600), LP(6000), how="on", wide=.015), *chime(A5, CHIME, T+.060, -.3), *chime(E6, CHIME-1, T+.110, .3), *chime(A6, CHIME-4, T+.165, -.4), *chime(A5/2, CHIME-3, T+.060, .1)), .30)
+    seal("ice_heavy", weight(frost(room(sat(norm(x), 2.), 1.7, -13, 1.5), *EAR[3]), KNOCK, HEAVY_KNOCK, NOTE, HEAVY_BASS), 2.8, ICE_DB[3])
 
 def step_back(x, at=.042, duck=-3.):                       # the material gives way for the same 0.1 s as the ice, so the bass still reads
     t = np.arange(len(x))/SR; return norm(x)*db(duck*np.clip((t-at)/.012, 0, 1)*np.clip(1-(t-at-.07)/.10, 0, 1))[:, None]
 # hide and flesh: a dull chop, the wet part of the cut opening right behind it, fur and a few drops. No ring at all, and it is over fast
-DULL = (("hs", 2600, .7, -11), ("pk", 520, .8, 4))        # these two curves keep the families apart even under the ice: flesh has no top,
-HARD = (("ls", 300, .7, -7), ("hs", 2200, .7, 4))          # plate has no belly
+DULL = (("hs", 1500, .7, -12), ("pk", 420, .8, 4))        # these two curves keep the families apart even under the ice: flesh has no top,
+HARD = (("ls", 420, .7, -9), ("pk", 2700, .6, 5), ("hs", 8500, .7, -4))          # plate has no belly
+def shell(x, mid, lift=0.): x = unwhistle(eq(x, *HARD, ("pk", 3000, .7, lift)), 5., 14); r = ear(x); return tame(tame(x, 5200, -5, r), 2100, mid, r)
 def flesh():
     for i, (r, wet, wet2, body, tear, side) in enumerate(((1., "rpgpack__slime9", "rpgpack__slime6", "sfx100__slam_04", "rpgpack__bite-small", .35), (1.09, "rpgpack__slime1", "rpgpack__slime2", "sfx100v2__sfx100v2_hit_01", "rpgpack__bite-small3", -.35), (.91, "rpgpack__slime6", "rpgpack__slime8", "sfx100__hit_04", "rpgpack__bite-small", .35)), 1):
         x = punch(mixdown(.8, L(FL, .88*r, 0, T, HP(70), a=.185, b=.42), L(FL, 1.35*r, -7, T, HP(400), a=.185, b=.40, pan=-side), L(FL, .62*r, -6, T+.006, LP(900), a=.185, b=.45), L("sfx100v2__sfx100v2_hit_02", .72*r, -3, T+.003), L(body, .82*r, -4, T+.005, LP(1600)), L("sfx100v2__sfx100v2_wood_hit_02", .5*r, -7, T+.004, LP(500)),
@@ -191,16 +217,16 @@ def scale():
         x = punch(mixdown(1.1, L("sfx100v2__sfx100v2_metal_hit_01", .92*r, 0, T, HP(110)), L(plate, .85*r, -2, T+.002, HP(100)), L("sfx100__metal_03", .8*r, -3, T+.002), L("sfx100v2__sfx100v2_wood_hit_03", .72*r, -5, T+.003), L("sfx100__metal_02", .8*r, -8, T, wide=.004), L("rpgpack__metal-small1", .62*r, -8, T+.002, pan=-side),
             L(cl, .62*r, -4, T+.002, HP(500), ("pk", 8000, .7, -4), wide=.008), L(cl, .36*r, -4, T+.004, HP(300), wide=.011), L("sfx100__metal_07", 1.25*r, -9, T+.004, HP(200)), L("sfx100__gong_01", 1.7*r, -10, T+.006, HP(500), pan=side*.5), L("rpgpack__metal-ringing", .52*r, -6, T+.012, HP(700), wide=.013), L("sfx100__metal_05", 1.7*r, -10, T+.008, HP(500), pan=-side*.6),
             L(cl2, .75*r, -5, T+.055, HP(1000), ("pk", 8500, .7, -4), pan=side), L("sfx100v2__sfx100v2_metal_06", .9*r, -8, T+.052, pan=side), L(rat, 1.1*r, -7, T+.085, HP(400), wide=.012), L("rpg80__chain_02", .7*r, -19, T+.11, HP(1500), pan=-side), L("sfx100v2__sfx100v2_stones_02", .9*r, -16, T+.09, HP(700), how="on", pan=-side*.7)), .12)
-        out("scale_%d" % i, step_back(eq(room(x, 1.1, -14, .9), *HARD)), 1.15, SCALE_DB, 2.2)
+        out("scale_%d" % i, step_back(shell(room(x, 1.1, -14, .9), *((-5.5, -4.), (-2.5, 1.), (-2.5, 6.))[i-1])), 1.15, SCALE_DB, 2.2)
     x = punch(mixdown(1.8, L("sfx100v2__sfx100v2_metal_hit_01", .68, 0, T, HP(70)), L("sfx100__metal_09", .66, -2, T+.003, HP(70)), L("sfx100__metal_08", .8, -3, T+.004, HP(80)), L("sfx100__metal_03", .6, -4, T+.002), L("sfx100__metal_06", .7, -4, T), L("sfx100v2__sfx100v2_wood_hit_03", .55, -5, T+.003), L("sfx100__metal_02", .65, -8, T, wide=.005), L("sfx100__shot_02", 1.1, -10, T, HP(400)),
         L("clash__sword_clash.1", .45, -3, T+.002, HP(300), ("pk", 6500, .7, -3), wide=.011), L("clash__sword_clash.9", .30, -4, T+.005, HP(200), wide=.013), L("sfx100__gong_01", 1.15, -7, T+.008, HP(350)), L("rpgpack__metal-ringing", .40, -5, T+.014, HP(500), wide=.015), L("sfx100__metal_05", 1.1, -7, T+.006, HP(300), pan=-.3), L("clash__sword_clash.3", .62, -6, T+.075, HP(900), pan=.5), L("sfx100__metal_11", .7, -8, T+.07, pan=.4),
         L("rpgpack__chainmail2", .85, -8, T+.10, HP(250), wide=.013), L("rpgpack__armor-light", .8, -11, T+.19, HP(250), pan=-.4), L("rpgpack__chainmail1", 1.0, -14, T+.32, HP(400), pan=.4), L("rpg80__chain_03", .7, -20, T+.16, HP(1500), how="on", wide=.011), L("sfx100v2__sfx100v2_stones_02", .7, -14, T+.12, HP(500), how="on", wide=.013)), .12)
-    out("scale_heavy", step_back(eq(room(x, 1.7, -12, 1.4), ("hp", 110), *HARD), .046), 1.8, SCALE_DB+1.5, 2.4)
-SCALE_DB = -8.5
+    out("scale_heavy", step_back(shell(eq(room(x, 1.7, -12, 1.4), ("hp", 110)), -5., -4.), .046), 1.8, SCALE_DB+1.5, 2.4)
+SCALE_DB = -7.5
 
 def night():                                              # a very quiet cold night under the video, so the gaps are not dead digital silence
     n = int(12*SR); g = np.random.default_rng(77); y = eq(g.standard_normal((n, 2)), LP(420), HP(70), ("pk", 230, .8, 5)); w = np.interp(np.arange(n)/SR, np.arange(0, 13, .8), g.uniform(.55, 1, 17)); y = norm(y*w[:, None])*db(-33); y[:22050] *= np.linspace(0, 1, 22050)[:, None]; y[-22050:] *= np.linspace(1, 0, 22050)[:, None]; save("udara_malam", y)
-PARTS = dict(swing=(swings, night), ice=(ice,), flesh=(flesh,), scale=(scale,)); js = lambda k: os.path.join(OUT, k+".json")
+PARTS = dict(swing=(swings, night), ice1=(lambda: ice(0),), ice2=(lambda: ice(1),), ice3=(lambda: ice(2),), ice4=(ice_heavy,), flesh=(flesh,), scale=(scale,)); js = lambda k: os.path.join(OUT, k+".json")
 if PART:
     for f in PARTS[PART]: f()
     json.dump([BANK, sorted(USED)], open(js("_"+PART), "w"))
