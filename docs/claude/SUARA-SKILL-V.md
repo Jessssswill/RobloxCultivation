@@ -1,6 +1,18 @@
 # Sound effect skill V "Frozen Domain: Thousand Blades" (24 Des 2026)
 
-Status: **v1 dan v2 dua-duanya ditolak will.** v2: "masih jelek dan kurang banget", padahal ukurannya mirip TikTok patokan. Jadi angka yang mirip bukan bukti enak. **Jangan bikin campuran baru sebelum will milih rekaman polosnya.** Halaman pilih: `ROBLOX/SFX/SkillV/pilih_satuan/DENGERIN.html` (28 suara, 4 momen: usap, tebas, mekar, pecah). Habis kepilih: satu suara utama per momen, maksimal tambah satu bass. Belum ada yang di-upload.
+Status: **v3 nunggu didengerin will.** Dengerin: `ROBLOX/SFX/SkillV/v3/DENGERIN.html` (tombol Polos / Pakai pendukung, tiap lapisan bisa dimatiin). Belum ada yang di-upload atau masuk Roblox.
+
+## v3: pilihan will (24 Des 2026)
+| Momen | Pilihan will | Sumber |
+|---|---|---|
+| Bilah diusap (1,3) | no 5, Ice Blade 8 | Free Frost Mage, minta kredit @danielsoundsgood |
+| Tebasan (2,12) | no 10, Sword Slash Swoosh 1476 | Mixkit |
+| Es mekar (4,1) | no 19, Icicles Spell Whoosh 881 | Mixkit |
+| Es pecah (6,6) | no 28, Ice Spell Impact 1 | Lentikula, CC0 |
+
+Empat ini **jangan diganti atau diubah nadanya**. Pendukung (diminta will biar nggak monoton) tiap lapis file sendiri: qi, angin gerak, kesedot, bass, es merambat, berderak, serpihan. Di tiap hantaman, pendukung selain bass minimal 8 dB di bawah pilihan will.
+
+v1 dan v2 ditolak (campuran buta 15 dan 283 lapis). Ukuran yang mirip TikTok bukan bukti enak: mulai dari rekaman polos yang will pilih.
 
 ## v2 (24 Des 2026, ditolak)
 v1 ditolak will: "jelek semuanya, kenapa ada gong". **Jangan pakai gong atau bunyi bernada lagi.** Sebabnya diukur lawan video TikTok patokan: v1 cuma sekitar 15 lapis dan -17 LUFS (tipis), TikTok 240 lapis dan -10 LUFS. v2: 283 lapis per versi, -12 LUFS, hantaman 54-68% bass (TikTok 41-66%), hantaman mekar dan pecah pas di gambar.
