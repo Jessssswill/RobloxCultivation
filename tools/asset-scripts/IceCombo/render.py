@@ -132,6 +132,31 @@ def played(S, con):   # frame list with the game's hit-stop: 0.055 s per hit, 0.
     for i in range(len(S)): o += [i]*(1+(3 if any(round(c*FPS) == i for c in con[:3]) else 6 if round(con[3]*FPS) == i else 0))
     return o
 PLAY = dict(new=played(SN, keys.CONTACT), old=played(OLD, OLDC))
+FX = None
+if mode in ("fxsheet", "fx", "live"):   # the ice effects (fx.py) instead of the plain trail
+    import fx; VIEWS["main"] = ((2.9,-12.6,5.0), 24.5); bg.inputs[0].default_value = (.022,.04,.085,1); ck.inputs["Color1"].default_value = (.035,.045,.065,1); ck.inputs["Color2"].default_value = (.05,.064,.09,1)
+    for l_ in bpy.data.lights: l_.energy *= .8; l_.shadow_filter_radius = 3; l_.shadow_maximum_resolution = .02; l_.angle = .02
+    bpy.data.objects.remove(TO); FX = fx.Fx(DEN["new"], SUBF, PLAY["new"]+[len(SN)-1]*20, keys, co)
+def fxframe(i, view="main"): k_ = FX.play[min(i, len(FX.play)-1)]; place("new", k_); f_ = FOL["new"][min(k_, len(FOL["new"])-1)]; look(view, (f_[0], f_[1]+(3 if view == "side" else 0), 3.0)); bpy.context.view_layer.update(); FX.update(i)
+if mode == "fxsheet":   # fxsheet f0,f1,.. [views]: played frames (hit-stop included)
+    n = int(os.environ.get("PX", 480)); sc.render.resolution_x, sc.render.resolution_y = n, n*9//16; sc.eevee.taa_render_samples = 6; C = int(os.environ.get("COLS", 4)); fs = [int(x) for x in a[2].split(",")]; rows = []
+    for v in (a[3] if len(a) > 3 else "main").split(","):
+        for r in range(0, len(fs), C):
+            row = []
+            for f in fs[r:r+C]: fxframe(f, v); row.append(shot())
+            rows.append(np.concatenate(row+[row[0]*0]*(C-len(row)), 1))
+    save(np.concatenate(rows[::-1], 0), out+"/fxsheet.png")
+elif mode == "live":   # opened in Blender's window (buka_basic_attack.bat): press space to play, scrub the timeline
+    sc.render.fps = FPS; sc.frame_start, sc.frame_end = 0, len(FX.play)-1; sc.render.resolution_x, sc.render.resolution_y = 1280, 720; sc.sync_mode = "NONE"
+    for n_, t_ in zip(("1 tebas turun", "2 sabet naik", "3 putar", "4 tusuk"), FX.tc): sc.timeline_markers.new(n_, frame=round(t_*FPS))
+    def live_(sc_, dg=None): fxframe(sc_.frame_current, bpy.context.scene.get("view", "main"))
+    bpy.app.handlers.frame_change_pre.append(live_); sc.frame_set(round(FX.tc[2]*FPS)+6); live_(sc)
+    for scr in bpy.data.screens:
+        for ar in scr.areas:
+            if ar.type == "VIEW_3D": ar.spaces[0].region_3d.view_perspective = "CAMERA"; ar.spaces[0].shading.type = "RENDERED"; ar.spaces[0].overlay.show_overlays = False
+elif mode == "fx":   # fx [first last]
+    sc.render.resolution_x, sc.render.resolution_y = 1280, 720; sc.eevee.taa_render_samples = 8
+    for i in range(int(a[2]) if len(a) > 2 else 0, int(a[3]) if len(a) > 3 else len(FX.play)): fxframe(i, os.environ.get("VIEW", "main")); sc.render.filepath = "%s/f_%04d.png" % (out, i); bpy.ops.render.render(write_still=True)
 if mode == "sheet":
     ver = os.environ.get("VER", "new"); n = int(os.environ.get("PX", 300)); sc.render.resolution_x = sc.render.resolution_y = n; sc.eevee.taa_render_samples = 6; ts = [float(x) for x in a[2].split(",")]; vs = (a[3] if len(a) > 3 else "main,side").split(","); C = int(os.environ.get("COLS", 8)); rows = []
     for r in range(0, len(ts), C):

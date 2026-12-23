@@ -7,5 +7,13 @@ v2 ala donghua: tebas turun, sabet naik, putar 360 sambil lompat, tusuk. Ancang-
 - Video: `... render.py -- <frames> frames 0 88` dan `88 178` (maksimal 2 proses), lalu `encode.py -- <frames> out.mp4`
 - Video besar versi baru aja: `... render.py -- <frames> solo`. Pakai `NICE=1` buat video, jejak bilah cuma kelihatan di EEVEE.
 - Buka di Blender: `... render.py -- <tmp> blend <file.blend>`
+## Efek es
+- `tex.py` = tekstur bikinan sendiri (`ROBLOX/VFX/BasicAttack/tex/`): `slash_ice` dan `thrust_ice` isinya 4 baris (utuh, retak, pecah, serpihan), `frost_sweep` = cincin jarum beku.
+- `fx.py` = efeknya: lembar es per tebasan (mesh tetap dari jalur bilah, melengkung kayak mangkuk biar kebuka ke kamera belakang), garis + bintang kecil di titik kena, serpihan kristal, embun di kaki, kilau bilah sebelum tusuk, duri es + cincin beku + jalur kristal di tusukan. Sisanya pakai tekstur dan kristal dari `VFX/IceSkill/roblox_pack` (udah ada di Roblox). `TIER=1/2/3` = Rendah/Sedang/Tinggi.
+- Cek gambar: `NICE=1 ... render.py -- <out> fxsheet 21,25,54,89,129 main,side` (nomor frame yang diputar, termasuk hit-stop)
+- Video: `NICE=1 VIEW=main ... render.py -- <frames> fx`, sekali lagi `VIEW=side` ke folder lain, lalu `encode.py -- <main> out.mp4 <side>`
+- Lihat langsung di Blender: `ROBLOX/VFX/BasicAttack/buka_basic_attack.bat`
+- Boneka latihan, lantai, dan warna latar cuma buat preview.
+
 Kontak: 0.30 / 0.72 / 1.28 / 1.86 detik (dihitung dari klik pertama, kalau klik terus). Tiap pukulan kena 1 kali.
 Belum ada: akhiran per pukulan kalau pemain berhenti di tengah combo, versi sambil jalan, ekspor ke Lua.
