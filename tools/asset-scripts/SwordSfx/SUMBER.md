@@ -1,6 +1,6 @@
 # Suara basic attack pedang es: cara bikin + sumber
 
-`design.py` meracik 9 suara (12-25 lapis per suara) dari 50 rekaman. `scene.py` bikin adegan Blender-nya: gerakan, waktu kena, dan hit-stop dibaca dari `SwordCombo.lua`, jadi kalau combo berubah tinggal dijalanin ulang. `render.py` buat render + gabungin suaranya.
+`design.py` meracik 9 suara (13-29 lapis per suara) dari 53 rekaman. `scene.py` bikin adegan Blender-nya: gerakan dan waktu kena dibaca dari `../IceCombo/keys.py` (basic attack v2), hit-stop sama kayak di game, jadi kalau combo berubah tinggal dijalanin ulang. Tiap suara dipasang di (waktu kena - `at` di `bank.json`). `render.py` buat render + gabungin suaranya.
 
 File kerja (di luar repo): `ROBLOX/SFX/ComboEs/` isinya `ComboEs.blend`, video, `suara/` (hasil), `sumber_cc0/` (rekaman yang kepakai).
 

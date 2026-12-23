@@ -1,6 +1,6 @@
 # blender -b file.blend --python render.py -- <framesdir> <part> <parts> [every|f1,f2,..]     frames as png; or: -- encode <framesdir> <out.mp4>
 import bpy, sys, os, glob
-a = sys.argv[sys.argv.index("--")+1:]; sc = bpy.context.scene; r = sc.render; CUTS = (224, 225)       # camera cut at 3.75 s: blur would smear both shots together
+a = sys.argv[sys.argv.index("--")+1:]; sc = bpy.context.scene; r = sc.render; CUTS = tuple(sc.get("cuts", ()))     # around the camera cut blur would smear both shots together
 if a[0] == "encode":
     F = sorted(glob.glob(a[1]+"/f_*.png")); st = sc.sequence_editor.strips; s = st.new_image("video", F[0], 12, 0, fit_method="ORIGINAL")
     for f in F[1:]: s.elements.append(os.path.basename(f))

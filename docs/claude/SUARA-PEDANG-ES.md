@@ -14,13 +14,20 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
-## Suara racikan v2 (23 Des 2026, TUNGGU will dengerin)
+## Suara racikan v3, dipasin ke gerakan basic attack v2 (23 Des 2026, TUNGGU will dengerin)
+- will OK gerakan v2, jadi suaranya dipasang ke situ: **`ROBLOX/SFX/ComboEs/ComboEs_v3.mp4`**, adegannya `ComboEs.blend`.
+- Ayunan diracik ulang per pukulan, ngikutin kecepatan ujung bilah dan telapak kaki yang diukur dari `IceCombo/keys.py`: `swing_down` (nada turun + hentakan), `swing_up` (nada naik), `swing_spin` (tolakan, kain muter, sabetan, dua kaki mendarat), `swing_thrust` (bilah diangkat, diam sebentar, melesat, hentakan), `recover` (putar pergelangan + 2 langkah).
+- Hantaman `hit_1`, `hit_2`, `hit_3`, `hit_heavy` nggak diubah dari v2 (bass yang udah ditebelin). will belum bilang bass-nya udah pas.
+- Total tetap 9 file. `bank.json` punya `at` = posisi momen kena di dalam file. Di game: putar di (waktu kena - `at`). `at` nggak pernah lebih panjang dari jeda yang dikasih combo sebelum pukulan itu.
+- Suara dan adegan lama: `suara_v2/`, `ComboEs_v2.blend`.
+- Kalau `IceCombo/keys.py` berubah: cek angka di komentar bagian "swings" di `design.py`, lalu jalanin ulang `scene.py`.
+
+## Racikan v2 dan v1 (gerakan lama)
 - **v2 = `ComboEs_v2.mp4`**: will bilang bass v1 kurang nendang. Hantaman dikasih jalur bass sendiri (`weight()` di `design.py`): 30-120 Hz naik 4-11 dB, ekornya 8-14 dB lebih kuat, detail es (2 kHz ke atas) dijaga setara v1 atau lebih. Ayunan nggak berubah, cuma dipelanin 1,5 dB di combo yang kena musuh. Suara lama disimpan di `suara_v1/`.
 - v1: `ROBLOX/SFX/ComboEs/ComboEs_v1.mp4` (combo kena angin, lalu combo kena boneka). Adegannya `ComboEs.blend`: pencet Spasi, suara jalan bareng gerakan, tiap suara satu strip di Video Sequencer.
 - 9 suara: ayunan 1-3, putaran, tusukan, kena 1-3, kena berat. Tiap suara 12-25 lapis, dari 3 file sfxmint pilihan will + 47 rekaman CC0. Cara bikin dan lisensi: `tools/asset-scripts/SwordSfx/SUMBER.md`.
 - Selera will: patokan MINIMAL = video TikTok "sfx-designer" (dibikin Claude juga, ratusan lapis rekaman asli), target setara donghua, bass berat ala Elden Ring, detail jangan hilang. Rasanya yang ditiru, bukan asetnya.
 - Hasil ukur video TikTok: bass <120 Hz sekitar 40-60% di hantaman, ekor panjang, retakan dulu baru bass. Hantaman v1 40-59%, v2 68-75%.
-- Gerakan combo lagi dirombak sesi lain. Kalau `SwordCombo.STYLES.Moon` berubah, jalanin ulang `scene.py`.
 - Belum di-upload. Upload = 9 file audio, minta OK will dulu.
 
 ## Kondisi sekarang (dicek di Studio, Edit)
