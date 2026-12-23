@@ -24,6 +24,7 @@ Kalau hasil langkah 5 belum seru, balik ke langkah 2 atau 4. Jangan nambah konte
 
 Cerita, cutscene (PR #4), ult Ink Brush, aura pedang, pedang lain, skill baru, breakthrough/tribulasi, UI baru.
 
+- **Pengecualian dari will, 23 Des:** desain pedang lain dibuka lagi, satu per satu. Lotus Jade Jian dulu, usulan berikutnya Dragon Jade Blade lalu Spirit Sword. Iron Dao dibiarin.
 - Ide baru masuk ke "Ide yang disimpan" di `STATUS-KERJAAN.md`, nggak langsung dikerjain.
 - Map dipegang map designer dan dia mutusin sendiri. Pembekuan ini cuma buat sesi will.
 
