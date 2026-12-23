@@ -1,0 +1,10 @@
+# Basic attack pedang es, gerakan baru (preview Blender, belum masuk Roblox)
+4 pukulan jadi satu jurus nyambung: tebas turun, sabet balik, putar rendah 360, tusuk panjang. Rig dan IK dari `../IceSkill/anim_v3/rig.py`.
+- `keys.py` = koreografi, ini yang diedit. Kaki ditulis di koordinat dunia (telapak yang napak nggak geser), tangan kiri dihitung dari bahu kiri.
+- `bake.py` = kurva + smoothing. Mata pedang otomatis ngikutin arah ayunan. `old.py` = combo yang sekarang ada di game, buat pembanding.
+- Cek angka: `blender -b --factory-startup -P render.py -- <out> check`
+- Pose: `... render.py -- <out> sheet 0.3,0.72,1.28,1.86 main,side` (`NICE=1` = EEVEE)
+- Video: `... render.py -- <frames> frames 0 88` dan `88 178` (maksimal 2 proses), lalu `encode.py -- <frames> out.mp4`
+- Buka di Blender: `... render.py -- <tmp> blend <file.blend>`
+Kontak: 0.30 / 0.72 / 1.28 / 1.86 detik (dihitung dari klik pertama, kalau klik terus). Tiap pukulan kena 1 kali.
+Belum ada: akhiran per pukulan kalau pemain berhenti di tengah combo, versi sambil jalan, ekspor ke Lua.
