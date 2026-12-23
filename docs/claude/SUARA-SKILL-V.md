@@ -1,5 +1,17 @@
 # Sound effect skill V "Frozen Domain: Thousand Blades" (24 Des 2026)
 
+Status: **v2 nunggu dipilih will** (A Tajam, B Berat, plus 9 suara asli paket). Dengerin: `ROBLOX/SFX/SkillV/v2/DENGERIN.html`. Belum ada yang di-upload atau masuk Roblox.
+
+## v2 (24 Des 2026)
+v1 ditolak will: "jelek semuanya, kenapa ada gong". **Jangan pakai gong atau bunyi bernada lagi.** Sebabnya diukur lawan video TikTok patokan: v1 cuma sekitar 15 lapis dan -17 LUFS (tipis), TikTok 240 lapis dan -10 LUFS. v2: 283 lapis per versi, -12 LUFS, hantaman 54-68% bass (TikTok 41-66%), hantaman mekar dan pecah pas di gambar.
+
+Paket utama (gratis, boleh di game komersial; file mentah nggak masuk repo):
+- **Free Frost Mage SFX**, Daniel Sounds Good, https://danielsoundsgood.itch.io/free-frost-mage-sfx. Minta dikreditin di game: "@danielsoundsgood". Versi penuhnya (299 suara) berbayar.
+- **Basic Spell Impacts**, Lentikula, CC0, https://lentikula.itch.io/freecc0-basic-spell-impacts-sfx
+
+Ruang buat skill G: V -12 LUFS, jadi G jangan dibikin jauh lebih keras (pecah). Bedanya dari panjang, jumlah hentakan, dan volume V yang diturunin di game.
+
+## v1 (ditolak)
 Status: 3 versi nunggu will milih. Belum ada yang di-upload atau masuk Roblox. Dengerin: `ROBLOX/SFX/SkillV/pilih_sfx/DENGERIN.html` (jalan bareng video, ada tombol per momen biar bisa dicampur).
 
 Yang diminta will: sound effect skill, bukan musik. Musik (`MUSIK-SKILL-V.md`) disimpan dulu.
