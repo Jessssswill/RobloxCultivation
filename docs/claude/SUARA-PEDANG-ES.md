@@ -14,7 +14,12 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
-## v9: versi sederhana + serigala samsak (24 Des 2026, TUNGGU will dengerin)
+## Milih suara bacokan (24 Des 2026, TUNGGU will pilih nomor)
+- will soal v9: daging masih kayak mukul kayu. Mulai sekarang nggak diracik buta: will milih dari 10 rekaman mentah di `SFX/ComboEs/pilih_daging/DENGERIN.html`.
+- 1-7 dari Mixkit (Sound Effects Free License: boleh di video game komersial, tanpa kredit; file mentahnya nggak boleh disebar, jadi jangan masuk repo dan audio Roblox-nya jangan dibikin publik). 8-10 "Fleshy fight sounds" oleh Will Leamon, OpenGameArt, OGA-BY 3.0 (wajib kredit).
+- Yang di v9 selain daging tetap: ayunan v3, es tipis, 13 file.
+
+## v9: versi sederhana + serigala samsak (24 Des 2026, daging DITOLAK will: masih kayu)
 - will: hantaman v7 kedengeran kayak **mukul kayu**, v8 kayak **plastik**. Penyebab yang keukur: hantaman lama isinya rekaman kayu + ketokan bass 210 ke 90 Hz; lapisan daging v8 isinya squish yang berdenging 20 dB di 1-2,5 kHz.
 - **Keputusan will: versi sederhana.** Ayunan v3 jadi suara utama. Kena monster = satu bacokan daging pendek. Es tipis di pukulan 1-3, penuh di tusukan. Sisik dan bahan lain ditunda sampai musuhnya ada (kodenya ada di git, commit v8).
 - Total 13 file: 5 ayunan (v3), 4 es (v7), 4 daging (`flesh_1..3`, `flesh_heavy`). `hit_*` dan `scale_*` nggak dipakai lagi.
