@@ -280,6 +280,35 @@ local function edgeDust(f, i, origin, clock, tier)
 end
 
 -- ---------------------------------------------------------------- the thrust
+-- blades of ice that shoot past the attacker on both sides and overhead and meet in the target. The lance itself runs along
+-- the line of sight, so behind the attacker's back it is hardly seen: these are what the player sees of the thrust.
+local function volley(from, dir, tier)
+	local face = CFrame.lookAt(from, from + dir)
+	local meet = from + dir * 8.5
+	local n = ({ 2, 4, 6 })[tier]
+	for j = 1, n do
+		local p = take("Spear_1")
+		if not p then return end
+		local ang = 0.08 + (math.pi - 0.16) * (j - 1) / (n - 1) -- from the right, over the head, to the left; none below the hip
+		local a0 = face * V3(math.cos(ang) * 3.1, math.sin(ang) * 2.3 + 0.9, 1.2)
+		local way = (meet - a0).Unit
+		local late = 0.014 * math.abs(j - (n + 1) / 2)
+		local s = MESH.Spear_1[2]
+		track(0.35 + late, function(a)
+			a -= late
+			if a < 0 then return end
+			local front = 14 * (1 - math.exp(-(a + 0.01) / 0.045))
+			local back = 13 * ease((a - 0.09) / 0.22)
+			local L = math.max(front - back, 0.2)
+			local w = 1.5 * (1 - 0.6 * ease((a - 0.08) / 0.2))
+			p.Size = V3(s.X * w, s.Y * w, L)
+			local mid = a0 + way * (back + L / 2)
+			p.CFrame = CFrame.lookAt(mid, mid + way) * TURN
+			p.Transparency = math.max(0.02, ease((a - 0.25) / 0.1))
+		end, function() give(p) end)
+	end
+end
+
 local function spear(f, origin, clock, tier, lib)
 	local h = FX[4]
 	local started, O, shown, coat, shownName
@@ -303,12 +332,13 @@ local function spear(f, origin, clock, tier, lib)
 		local dir = O:VectorToWorldSpace(h.dir)
 		if not rings then
 			rings = true
-			for j, r in { { 0, 1.2, 0.5, 1.9 }, { 0.03, 4.4, 0.5, 2.6 }, { 0.06, 7, 0.4, 2 } } do
+			volley(at.Position, dir, tier)
+			for j, r in { { 0.02, 5, 0.8, 4.2 }, { 0, 1.6, 0.5, 2.4 }, { 0.06, 9.5, 0.8, 5.4 } } do
 				if j <= tier then
 					task.delay(r[1] + 0.02, function()
-						plate(f, TEX.ring, CFrame.lookAt(at.Position + dir * r[2], at.Position + dir * 20), r[3] * 2, 0.26, Color3.new(1.2, 1.9, 2.4), function(_, q)
+						plate(f, TEX.ring, CFrame.lookAt(at.Position + dir * r[2], at.Position + dir * 20), r[3] * 2, 0.28, Color3.new(1.8, 2.6, 3.2), function(_, q)
 							local z = r[3] + (r[4] - r[3]) * (1 - (1 - q) ^ 3)
-							return z * 2, 1 - 0.75 * (1 - q) ^ 1.2, CFrame.lookAt(at.Position + dir * (r[2] + 1.6 * q), at.Position + dir * 20)
+							return z * 2, 1 - 0.95 * (1 - q) ^ 1.2, CFrame.lookAt(at.Position + dir * (r[2] + 1.6 * q), at.Position + dir * 20)
 						end)
 					end)
 				end
@@ -317,12 +347,12 @@ local function spear(f, origin, clock, tier, lib)
 			lib.burst(f, CFrame.lookAt(at.Position + dir, at.Position + dir * 9) * CFrame.Angles(-math.pi / 2, 0, 0), ({ 5, 9, 14 })[tier], {
 				Texture = TEX.needle, Color = ColorSequence.new(WHITE, ICE), LightEmission = 1, Brightness = 3,
 				Orientation = Enum.ParticleOrientation.VelocityParallel, Size = NS({ 0, 2.4 }, { 1, 1.2 }), Squash = NumberSequence.new(1.2),
-				Transparency = NS({ 0, 0.2 }, { 1, 1 }), Speed = NR(34, 60), SpreadAngle = Vector2.new(14, 14), Lifetime = NR(0.12, 0.2) })
+				Transparency = NS({ 0, 0.2 }, { 1, 1 }), Speed = NR(34, 60), SpreadAngle = Vector2.new(24, 24), Lifetime = NR(0.12, 0.22) })
 			lib.burst(f, CFrame.lookAt(at.Position + dir * 3, at.Position + dir * 9) * CFrame.Angles(-math.pi / 2, 0, 0), ({ 10, 20, 32 })[tier], {
 				Texture = TEX.glow, Color = ColorSequence.new(WHITE), LightEmission = 1, Brightness = 2, Size = NS({ 0, 0.2, 0.08 }, { 1, 0 }),
 				Speed = NR(8, 28), SpreadAngle = Vector2.new(22, 22), Drag = 3.2, Lifetime = NR(0.2, 0.55) })
 		end
-		if a >= 0.34 then
+		if a >= 0.3 then
 			park()
 			return
 		end
@@ -332,14 +362,17 @@ local function spear(f, origin, clock, tier, lib)
 			shown, coat, shownName = take(name), tier > 1 and take(name) or nil, name
 		end
 		if shown then
-			local L = 9.2 * (1 - math.exp(-(a + 0.012) / 0.022))
-			local w = 2.5 * (1 - 0.45 * ease((a - 0.05) / 0.25))
+			-- the front shoots out, then the back end follows it: the lance goes through, it does not stand there and fade
+			local front = 17 * (1 - math.exp(-(a + 0.012) / 0.026))
+			local back = 14 * ease((a - 0.09) / 0.2)
+			local L = math.max(front - back, 0.3)
+			local w = 3.8 * (1 - 0.6 * ease((a - 0.06) / 0.22))
 			local s = MESH[name][2]
 			shown.Size = V3(s.X * w, s.Y * w, L)
-			local mid = at.Position + dir * (0.9 + L / 2)
+			local mid = at.Position + dir * (0.9 + back + L / 2)
 			shown.CFrame = CFrame.lookAt(mid, mid + dir) * TURN
 			-- never fully 0: an opaque part ignores the clear areas of its texture and turns into a solid blue slab
-			shown.Transparency = math.max(0.02, ease((a - 0.24) / 0.1))
+			shown.Transparency = math.max(0.02, ease((a - 0.22) / 0.08))
 			if coat then -- a second, slightly bigger copy: one alone is too faint against the night
 				coat.Size, coat.CFrame = shown.Size * 1.006, shown.CFrame
 				coat.Transparency = math.max(0.15, shown.Transparency)
@@ -348,46 +381,31 @@ local function spear(f, origin, clock, tier, lib)
 	end, park)
 end
 
--- crystals burst out behind whoever was run through, then break; a row of them follows the thrust along the ground
-local function freeze(f, at, look, ground, tier, hit, lib)
+-- the thrust comes out behind whoever was run through: a flash of frost and ice splinters flying on along the thrust.
+-- Nothing grows from or lands on the ground: in tall grass, or on a low monster, that reads as ice popping up at random
+-- (will, 2026-12-24).
+local function pierce(f, at, look, tier, lib)
 	local face = CFrame.lookAt(at, at + look)
-	if hit then
-		plate(f, FROST or TEX.ring, face * CFrame.new(0, 0, 0.9), 1, 0.36, Color3.new(2.2, 2.2, 2.2), function(a, q)
-			return 7 * (1 - math.exp(-(a + 0.01) / 0.03)), ease((q - 0.35) / 0.65), face * CFrame.new(0, 0, 0.9) * CFrame.Angles(0, 0, 0.3 + q * 0.25)
-		end)
-		for j = 0, ({ 6, 10, 16 })[tier] - 1 do
-			local p = take("Shard")
-			if not p then break end
-			local a0, o = 2 * math.pi * (j * 0.382) + (math.random() - 0.5) * 0.5, 0.75 + math.random() * 0.5
-			local dir = face:VectorToWorldSpace(V3(math.sin(o) * math.cos(a0), math.sin(o) * math.sin(a0) + 0.1, -math.cos(o))).Unit
-			local len, wide = (2.3 + math.random() * 1.1) * (j % 3 == 0 and 1.35 or 0.85), 1.7 + math.random() * 1.1
-			local late, spin = math.random() * 0.03, math.random() * 6
-			p.Transparency = 0
-			track(0.4 + late, function(a)
-				local q = 1 - math.exp(-math.max(0, a - late) / 0.028)
-				crystal(p, at + dir * len * q * 0.42, dir, len * q, wide * q, spin)
-			end, function()
-				give(p)
-				chips(at + dir * len * 0.55, tier == 3 and 2 or 1, dir * 6, 3, 20, 0.25, 0.55)
-			end)
-		end
-	end
-	if not ground then return end
-	local G = CFrame.lookAt(ground, ground + look)
-	for j = 0, ({ 0, 8, 14 })[tier] - 1 do
+	plate(f, FROST or TEX.ring, face * CFrame.new(0, 0, 0.6), 1, 0.24, Color3.new(2.2, 2.2, 2.2), function(a, q)
+		return 8.5 * (1 - math.exp(-(a + 0.01) / 0.03)), ease((q - 0.25) / 0.75), face * CFrame.new(0, 0, 0.6 - 1.6 * q) * CFrame.Angles(0, 0, 0.3 + q * 0.25)
+	end)
+	for _ = 1, ({ 7, 13, 20 })[tier] do
 		local p = take("Shard")
 		if not p then break end
-		local s = j % 2 == 1 and 1 or -1
-		local foot = G * V3(s * (0.75 + 0.13 * j + math.random() * 0.3), 0, -j * 0.47 - math.random() * 0.3)
-		local dir = G:VectorToWorldSpace(V3(s * (0.15 + math.random() * 0.35), 1, -0.45)).Unit
-		local len, late, spin = (0.8 + math.random() * 0.5) * (1 + 0.05 * j), 0.01 * j, math.random() * 6
+		local a0, o = -0.35 + math.random() * (math.pi + 0.7), 0.45 + 0.6 * math.random()
+		local side = V3(math.sin(o) * math.cos(a0), math.sin(o) * math.sin(a0), -math.cos(o))
+		local dir = face:VectorToWorldSpace(side).Unit
+		local from = at + face:VectorToWorldSpace(V3(side.X, side.Y, 0)) * 0.8
+		local far, len, spin = 3.5 + math.random() * 6, 1.4 + math.random() * 1.9, math.random() * 6
 		p.Transparency = 0
-		track(0.95, function(a)
-			local c = a - late
-			local q = (1 - math.exp(-math.max(0, c) / 0.03)) * (1 - ease((c - 0.55) / 0.35))
-			crystal(p, foot + V3(0, len * q * 0.2, 0), dir, len * q * 1.3, 2 * q, spin)
+		track(0.22 + math.random() * 0.16, function(a, q)
+			local s = (1 - math.exp(-(a + 0.008) / 0.02)) * (1 - q ^ 3)
+			crystal(p, from + dir * far * (1 - math.exp(-a / 0.09)), dir, len * s, 1.3 * s, spin)
 		end, function() give(p) end)
 	end
+	lib.burst(f, CFrame.lookAt(at, at + look) * CFrame.Angles(-math.pi / 2, 0, 0), ({ 3, 5, 8 })[tier], { Texture = TEX.puff, Color = ColorSequence.new(WHITE, ICE), LightEmission = 0.4,
+		Size = NS({ 0, 0.8 }, { 1, 3 }), Transparency = NS({ 0, 0.6 }, { 1, 1 }), Speed = NR(8, 26), SpreadAngle = Vector2.new(16, 16), Drag = 6,
+		Rotation = NR(0, 360), Lifetime = NR(0.25, 0.5) })
 end
 
 -- ---------------------------------------------------------------- one-off bursts
@@ -445,14 +463,6 @@ local BEATS = {
 	{ { 0.3, step(0.66, 1.7, 4, 2.4) } },
 	{ { 0.198, step(-0.55, 1.35, 4, 2) } },
 	{ { 0.387, step(0.1, 0.7, 12, 6) },
-		{ 0.367, function(f, O) -- frost the spin leaves on the floor
-			local cf = O * CFrame.new(V3(0, 0.07, -0.7)) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.Angles(0, 0, 0.4)
-			if FROST then
-				plate(f, FROST, cf, 6, 0.85, Color3.new(1.7, 1.7, 1.7), function(a)
-					return 12 * (0.55 + 0.45 * (1 - math.exp(-a / 0.05))), 1 - 0.62 * (1 - ease((a - 0.22) / 0.63))
-				end)
-			end
-		end },
 		{ 1.02, function(_, _, _, _, tool) glint(tool) end } },
 	{ { 0.195, function(_, _, _, _, tool) glint(tool) end }, { 0.353, step(-0.6, -0.9, 6, 4) }, { 0.418, step(0.42, 2.5, 7, 3.4) } },
 }
@@ -510,10 +520,7 @@ function M.Spawn(char, tool, clip, phase, tier, lib)
 			pos = V3(root.Position.X, y, root.Position.Z) + dir * d
 			impact(f, pos, i == 4 and look or cut, i, tier, lib)
 		end
-		if i == 4 then
-			local tip = pos and pos + look * 1.2 or O * h.grip + look * 6
-			freeze(f, tip, look, lib.ground(tip, { char, f, getHome(), workspace:FindFirstChild("Monsters") }), tier, target ~= nil, lib)
-		end
+		if i == 4 and target then pierce(f, pos + look * math.max(target.Size.X, target.Size.Z), look, tier, lib) end
 		-- shake only when the hit lands; no white flash (will, 2026-12-22: it reads as a flashbang)
 		if target then lib.feel(char, i == 4 and 0.9 or 0.35, i == 4, true) end
 	end

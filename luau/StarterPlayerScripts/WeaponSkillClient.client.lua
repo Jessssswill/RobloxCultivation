@@ -356,8 +356,9 @@ local function frostTint(m, t)
 	local hl = Instance.new("Highlight")
 	hl.FillColor = THEME.Ice.b
 	hl.OutlineColor = THEME.Ice.a
-	hl.FillTransparency = 0.55
-	hl.OutlineTransparency = 0.4
+	hl.FillTransparency = 0.75
+	hl.OutlineTransparency = 1
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded -- the default draws the monster on top of the player
 	hl.Parent = m
 	Debris:AddItem(hl, t)
 end

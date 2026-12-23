@@ -26,5 +26,7 @@ Kontak: 0.30 / 0.72 / 1.28 / 1.86 detik (dihitung dari klik pertama, kalau klik 
 Boneka Blender pinggulnya 2,193 stud dari lantai. Avatar yang kakinya beda panjang disesuaiin sendiri (`SwordCombo.LegScale`): turunnya pinggul, langkah maju, dan tinggi sabit.
 Nambah script ke `ice.project.json` waktu Rojo lagi nyambung bikin salinan kedua di Studio, bukan nimpa. Cek dobel habis itu.
 Mesh bertekstur di Roblox jangan pakai `Transparency` 0: bagian transparan teksturnya diabaikan dan mesh jadi papan biru. Paling kecil 0.02.
+Cahaya sabit dan tombak: tiap mesh di `IceSlashAssets` punya SurfaceAppearance `Glow` (tekstur yang sama dipakai sebagai peta cahaya, EmissiveStrength 4). Ini cuma ada di place, nggak ada di repo: kalau mesh diimpor ulang, pasang lagi.
+Aturan dari will 24 Des: basic attack nggak ada es di tanah. Tes efek di hutan dengan kamera main (10,6 stud, FOV 78), bukan di lantai kota: tusukan sejajar arah pandang, jadi yang kebaca cuma yang mekar ke samping dan atas.
 
 Belum ada: versi sambil jalan.
