@@ -1,8 +1,8 @@
 # Sound effect skill V "Frozen Domain: Thousand Blades" (24 Des 2026)
 
-Status: **v2 nunggu dipilih will** (A Tajam, B Berat, plus 9 suara asli paket). Dengerin: `ROBLOX/SFX/SkillV/v2/DENGERIN.html`. Belum ada yang di-upload atau masuk Roblox.
+Status: **v1 dan v2 dua-duanya ditolak will.** v2: "masih jelek dan kurang banget", padahal ukurannya mirip TikTok patokan. Jadi angka yang mirip bukan bukti enak. **Jangan bikin campuran baru sebelum will milih rekaman polosnya.** Halaman pilih: `ROBLOX/SFX/SkillV/pilih_satuan/DENGERIN.html` (28 suara, 4 momen: usap, tebas, mekar, pecah). Habis kepilih: satu suara utama per momen, maksimal tambah satu bass. Belum ada yang di-upload.
 
-## v2 (24 Des 2026)
+## v2 (24 Des 2026, ditolak)
 v1 ditolak will: "jelek semuanya, kenapa ada gong". **Jangan pakai gong atau bunyi bernada lagi.** Sebabnya diukur lawan video TikTok patokan: v1 cuma sekitar 15 lapis dan -17 LUFS (tipis), TikTok 240 lapis dan -10 LUFS. v2: 283 lapis per versi, -12 LUFS, hantaman 54-68% bass (TikTok 41-66%), hantaman mekar dan pecah pas di gambar.
 
 Paket utama (gratis, boleh di game komersial; file mentah nggak masuk repo):
