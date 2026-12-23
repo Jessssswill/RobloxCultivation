@@ -6,6 +6,8 @@ Udah dikunci will: tebasan no 10 (Mixkit 1476), mekar no 19 (Mixkit 881), pecah 
 Masih dipilih: usapan bilah (will: Ice Blade 8 "agak kurang", ada 12 alternatif) dan pendukung (qi, gerak, sedot, rambat, beku, serpih, bass, masing-masing 2-3 pilihan atau tanpa).
 Sumber tambahan, semua CC0 di Freesound: 529019, 641389, 641388, 513739, 524215, 564668, 593484, 320521. Mixkit: 2639, 2586.
 
+Lanjut dari sini (will off 24 Des): minta baris "Pilihan lu" dari halaman v5, rakit versi final, minta izin upload per file, baru pasang ke `IceLotusClient`. Bahan mentah + script: `ROBLOX/SFX/SkillV/sumber/` (jangan masuk repo, lisensi Mixkit).
+
 ## v3: pilihan will (24 Des 2026)
 | Momen | Pilihan will | Sumber |
 |---|---|---|
