@@ -17,5 +17,5 @@ Perlu dicek di Studio / Creator Store (laporan agen, belum dicek ulang):
 
 Bersih: nggak ada `require(angka)`, `loadstring`, `HttpService`, secret, atau kode Robux/gacha di `luau/`.
 
-Ketemu pas tes Play 23 Des (belum disentuh):
-- `StarterPack.QiSword.HitServer` baris 29 ada sisa tanda ` `` `, jadi script itu gagal jalan. Sebelum dibenerin, cek dulu damage-nya nggak dobel sama `SwordComboServer`.
+Ketemu pas tes Play 23 Des:
+- `StarterPack.QiSword.HitServer` gagal jalan gara-gara sisa tanda di baris 29: **BERES 23 Des** (di Studio; script di dalam Tool, belum ada salinannya di repo). Damage nggak dobel: 7 ayunan di Play = 7 kali damage (15/15/15/35, sekali 23 karena crit).
