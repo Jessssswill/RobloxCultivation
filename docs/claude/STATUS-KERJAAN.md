@@ -24,6 +24,7 @@ Detail tiap kerjaan ada di `memori/`:
 - Ink Brush: `memori/ink-brush-ult.md`
 
 ## Ide yang disimpan, belum dibangun
+- **Bikin karakter sendiri di awal (will, 23 Des 2026):** semua pemain bikin karakter di game, bukan pakai avatar Roblox, biar sama rata. Gaya muka: **donghua**. Contoh (belum masuk game, belum di-OK will): `ROBLOX/Karakter/ContohKarakter.rbxlx` + 3 gambar. Kepala dan badan pakai bawaan Roblox "Anime Style 1-6" (mimik jalan), tinggi disamain 5,8 stud. Rambut dan jubah di contoh buatan kreator lain, cuma pengganti sementara: aturan pakainya buat semua pemain belum dicek. Kalau jadi, GDD (doc 01, "Pemain memakai avatar dan nama Roblox sendiri") dan Notion harus diubah. Layarnya dibangun setelah langkah 5 lolos.
 - Cinematic breakthrough: cutscene intro -> tribulation; petir tribulasi CUMA buat realm tinggi; cutscene sukses habis tribulasi; realm tinggi dapet FX gede (ruang retak, pohon goyang, badai). GDD + Notion belum diupdate.
 - Auto turunin FX kalau fps drop (ditawarin, belum dibikin).
 - Mixamo mocap buat combo: will taruh FBX (Without Skin, 30 fps, In Place), retarget ke R15 di Blender.
