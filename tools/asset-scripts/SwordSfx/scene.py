@@ -208,7 +208,7 @@ se = sc.sequence_editor_create(); st = se.strips; sc.sync_mode = "AUDIO_SYNC"; s
 def snd(name, ch, at, gain, label): s = st.new_sound(label, os.path.join(BANK, name+".wav"), ch, 1); s.sound.pack(); s.frame_start = at*FPS; s.volume = 10**((gain-1.5)/20); LOG.append((label, name, round(at, 4), gain))
 snd("udara_malam", 1, 0, 0, "udara malam")
 for i, (t, k, real) in enumerate(HIT):
-    sw = ("swing_1", "swing_2", "swing_spin", "swing_thrust")[k] if not real else ("swing_3", "swing_1", "swing_spin", "swing_thrust")[k]; snd(sw, 2+i % 3, t-.018-bank[sw]["peak"], -4.5 if real else -1.5, "ayunan %d" % (k+1))
+    sw = ("swing_1", "swing_2", "swing_spin", "swing_thrust")[k] if not real else ("swing_3", "swing_1", "swing_spin", "swing_thrust")[k]; snd(sw, 2+i % 3, t-.018-bank[sw]["peak"], -6 if real else -1.5, "ayunan %d" % (k+1))
     if real: h = ("hit_1", "hit_2", "hit_3", "hit_heavy")[k]; snd(h, 5+i % 3, t-.030, (-2.5, -2.5, -1.5, 0)[k], "kena %d" % (k+1))
 for t, k, real in HIT: sc.timeline_markers.new(("kena %d" if real else "ayun %d") % (k+1), frame=round(t*FPS))
 print("SND", LOG)
