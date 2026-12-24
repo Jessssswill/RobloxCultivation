@@ -498,7 +498,7 @@ local function impactFrame(strong)
 	if not flashGui then
 		flashGui = Instance.new("ScreenGui")
 		flashGui.Name = "IceLotusFlash"
-		flashGui.IgnoreGuiInset = true
+		flashGui.ScreenInsets = Enum.ScreenInsets.None -- edge to edge, also beside a phone's camera hole
 		flashGui.DisplayOrder = 50
 		flashGui.ResetOnSpawn = false
 		local f = Instance.new("Frame")
@@ -588,7 +588,7 @@ local function bars(on, t)
 	if not letterbox then
 		letterbox = Instance.new("ScreenGui")
 		letterbox.Name = "IceLotusBars"
-		letterbox.IgnoreGuiInset = true
+		letterbox.ScreenInsets = Enum.ScreenInsets.None
 		letterbox.DisplayOrder = 49
 		letterbox.ResetOnSpawn = false
 		for _, top in { true, false } do
@@ -1004,7 +1004,7 @@ local function play(caster, origin, scale)
 				if p:IsA("BasePart") and loot[p] == nil then
 					local tag = p:FindFirstChildOfClass("BillboardGui")
 					local pillar = p:IsA("Part") and p.Shape == Enum.PartType.Cylinder and p.Size.X == 16 and p.Size.Y < 0.7
-					local warning = p.Size.Y < 0.3 and p.Color.R > 0.9 and p.Color.G < 0.25 and p.Color.B < 0.25
+					local warning = math.min(p.Size.X, p.Size.Y) < 0.3 and p.Color.R > 0.9 and p.Color.G < 0.25 and p.Color.B < 0.25
 					if pillar or warning or (tag and p.Size.X < 1.5) then
 						loot[p] = tag or false
 						p.LocalTransparencyModifier = 1

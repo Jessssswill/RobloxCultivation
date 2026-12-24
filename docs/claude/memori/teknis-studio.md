@@ -41,3 +41,8 @@ Popup palsu "Roblox Studio Disconnected / Recovery required, Error 0x89AF2" nyur
 - `workspace.IceComboFX` sisa di mode Edit udah dihapus 24 Des (izin will). Muncul lagi kalau modul `IceComboFX` di-require di mode Edit.
 - Gambar yang baru di-upload jangan langsung di-PreloadAsync: kalau servernya belum siap, Studio nyimpen "gagal" dan `rbxassetid://ID` tampil item sekitar 10 menit (24 Des: normal sendiri tanpa buka ulang Studio). Ngecek gambarnya sehat atau nggak: `rbxassetid://ID&version=1` (kunci cache beda), khusus tes.
 - Tabel lemah (`__mode = "k"`) dengan kunci Instance bisa kosong sewaktu-waktu walau Instance-nya masih ada. Simpan nilai asli di atribut Instance-nya.
+
+## Tes HP dan dua pemain (24 Des 2026)
+- `StudioTestService:ExecuteMultiplayerTestAsync(2)` bisa dipanggil dari `execute_luau` (Edit), tapi buka 3 proses Studio baru. Dengan map penuh RAM 15,6 GB habis. Jangan diulang di laptop will.
+- Simulator HP: `KeyboardEnabled` tetap true, jadi kode `TouchEnabled and not KeyboardEnabled` ngira itu PC. Set `FXQuality` = 1 sendiri buat ngetes kualitas HP.
+- Baris `No asset content representation found` buat tekstur biasa itu nggak bahaya kalau gambarnya kelihatan. Yang bahaya buat paket SurfaceAppearance (lihat atas).

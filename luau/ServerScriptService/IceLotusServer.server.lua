@@ -68,8 +68,10 @@ local function slow(m, t)
 	end)
 end
 
--- runs while the caster kneels; ends at the shatter, or early if they die or put the sword away
-local function kneel(plr, char, tool, land)
+-- runs while the caster kneels; ends at the shatter, or early if they die or put the sword away.
+-- hurt = who the bloom already hit. Heavy ones and bosses are not lined up, so he lands up to 19 studs past them and the bloom
+-- misses them: they take it when they walk into the circle
+local function kneel(plr, char, tool, land, hurt)
 	local tEnd = os.clock() + KNEEL
 	local seen = {}
 	while charOf(plr) == char and tool.Parent == char do
@@ -84,6 +86,8 @@ local function kneel(plr, char, tool, land)
 			for _, m in Core.enemiesInRadius(land, HIT.bloom.radius) do
 				if not seen[m] then
 					seen[m] = true
+					if not hurt[m] then Core.dealDamage(plr, m, HIT.bloom.dmg * DMG_MULT, "sword", 0) end -- before the stun: frozen = 1.3x
+					if not Core.alive(m) then continue end
 					if m:GetAttribute("Boss") then
 						slow(m, t)
 					else
@@ -221,9 +225,11 @@ Remote.OnServerEvent:Connect(function(plr, what, look, at)
 	end)
 	task.delay(HIT.bloom.at, function()
 		local list = Core.enemiesInRadius(land, HIT.bloom.radius)
+		local hurt = {}
+		for _, m in list do hurt[m] = true end
 		hitList(plr, list, HIT.bloom.dmg)
 		Core.shakeNear(land, 0.9, 0.35)
-		kneel(plr, char, tool, land)
+		kneel(plr, char, tool, land, hurt)
 	end)
 	task.delay(HIT.shatter.at, function()
 		local list = Core.enemiesInRadius(land, HIT.shatter.radius)
