@@ -18,6 +18,8 @@ Dikerjain urut. Langkah berikutnya baru mulai kalau yang sekarang udah memenuhi 
 | 4 | Satu musuh yang reaksinya enak pas dipukul | Tiap pukulan combo kelihatan dan kerasa kena, tanpa lihat angka damage |
 | 5 | Rapiin area tarung, tes ke 3-5 orang | Mereka main tanpa dijelasin, dan mau main lagi tanpa disuruh |
 
+**Batas waktu: 31 Januari 2027** buat langkah 5. Tim tinggal berdua sejak 24 Des 2026 (will + temen yang pegang map). Habis lolos, lanjut ke Rilis 1: isinya di GDD bagian "Scope Rilis 1", perannya di doc 02.
+
 Kalau hasil langkah 5 belum seru, balik ke langkah 2 atau 4. Jangan nambah konten.
 
 ## Dibekuin sampai langkah 5 lolos

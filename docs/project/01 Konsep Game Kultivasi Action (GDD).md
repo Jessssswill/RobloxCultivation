@@ -6,6 +6,8 @@ Oct 17, 2026 · @will · Revisi Draft 1.0: Nov 4, 2026
 
 > **Revisi 21 Des 2026.** Gaya visual pindah dari semi-realistis ke **stylized hybrid** (lihat bagian Gaya visual di bawah). Prioritas pengerjaan: combat dan VFX dulu, cerita belakangan.
 
+> **Revisi 24 Des 2026.** Tim jadi berdua, rilis pertama dikecilin jadi **Rilis 1** (lihat "Scope Rilis 1 dan pertanyaan terbuka"). Kata "versi pertama" di bagian lain dokumen ini maksudnya target lengkap ranah 1-3, yang dicicil lewat update. Kalau bertentangan, Scope Rilis 1 yang menang.
+
 ## Konsep singkat
 
 Game action RPG kultivasi yang memberi pemain kebebasan membentuk kultivator versi mereka sendiri: kekuatan didapat dari bertarung dan pilihan build sendiri, bukan dari AFK. Pemain mulai sebagai anak desa biasa yang desanya dihancurkan, bangkit jadi kultivator lewat Serpihan Tianya, naik ranah lewat tribulasi petir, lalu di Bab 10 memilih jalan Xiandao atau Modao.
@@ -428,21 +430,37 @@ Aturan:
 3. Wajib ada setting Efek: Tinggi, Sedang, Rendah untuk HP spesifikasi rendah
 4. Kaligrafi hanya untuk momen besar, angka dan menu pakai font yang mudah dibaca
 
-## Scope versi pertama dan pertanyaan terbuka
+## Scope Rilis 1 dan pertanyaan terbuka
 
-Visinya terlalu berat untuk tim kecil, jadi rilis pertama dipangkas berdasarkan prioritas. Kalau minggu 8 belum beres, yang dipotong dari bawah, bukan tanggal rilis yang mundur terus.
+Dikecilin 24 Des 2026 karena tim tinggal berdua. Rilis 1 cuma buat ngebuktiin satu hal: combat-nya bikin orang balik main.
 
-| Prioritas | Isi |
+| Bagian | Isi Rilis 1 |
 | --- | --- |
-| Wajib (tanpa ini bukan game kita) | Combat mulus dengan combo, dash, parry, skillshot. Ranah 1 sampai 3 dengan tribulasi. Sword dan Palm Manual. Prolog, Desa Shiqiao, Sekte Lanyun, Hutan Lingshou, 1 bos dengan pola serangan. Serpihan menyerap qi. Penyimpanan data yang aman |
-| Sebaiknya ada (pembeda kuat) | Terbang pakai pedang. Visual punggung ranah 1 sampai 3. Ultimate cut-in. Cutscene 1-8. Gua Laolong dan Mu Song |
-| Bisa menyusul di update pertama | Kota Hongcheng dan bounty board. Bab 10 dan pilih jalur (kalau mepet, rilis berhenti di Bab 8 dengan cliffhanger). Dao. Barter NPC |
+| Combat | Pedang es: combo, dash, parry, skill V "Frozen Domain" |
+| Area | Satu zona berburu, usulan Hutan Lingshou, dengan titik aman kecil. Bentuknya diputusin B |
+| Musuh | 1-2 jenis binatang roh |
+| Bos | 1 bos dengan pola serangan. Usulan: Pan Wei, karena badannya manusia, jadi gerakan pedang bisa dipakai ulang dan nggak perlu commission model |
+| Progresi | Ranah 1 Tiegu, tahap 1-9. Qi didapat dari ngalahin musuh |
+| Data | Progres kesimpan aman pakai session locking |
+| Wajib teknis | Bisa dimainin di HP, efek Tinggi/Sedang/Rendah, HUD minimal |
+
+Syarat mulai ngerjain Rilis 1: tes combat ke 3-5 orang lolos (batas 31 Januari 2027, lihat 02 Rencana).
+
+Yang ditunda. Masuk satu per satu setelah Rilis 1, urutannya ngikutin data pemain:
+
+| Urutan | Isi |
+| --- | --- |
+| Duluan | Pedang kedua, ultimate cut-in, breakthrough dengan tribulasi, ranah 2, terbang pakai pedang, jualan pertama |
+| Berikutnya | Palm Manual, Prolog dan Desa Shiqiao, Sekte Lanyun, ranah 3, Gua Laolong dan Mu Song, bikin karakter sendiri |
+| Nanti | Cutscene 1-8, Kota Hongcheng dan bounty board, Bab 10 dan pilih jalur, Dao, barter NPC, gacha senjata |
+
+Desain yang udah jadi (pedang lain, cutscene, Ink Brush, layar bikin karakter) disimpan, nggak dibuang.
 
 Cara meringankan beban: beli aset dan VFX pack dari Creator Store, commission bagian tersulit (model boss, animasi ultimate), pakai AI untuk kode rutin dan draft teks lore, dan bagi tugas sesuai pembagian tim.
 
-Perbandingan versi pertama dan nanti:
+Perbandingan target lengkap ranah 1-3 (dicicil setelah Rilis 1) dan nanti:
 
-| Versi pertama | Nanti |
+| Target lengkap ranah 1-3 | Nanti |
 | --- | --- |
 | Fana + ranah 1 sampai 3 (Tiegu, Lingquan, Neitian) | Ranah 4 sampai 9 (Fuwen sampai Feisheng), lalu tangga baru Shangjie dan Xingyu |
 | Combat: combo, dash, parry, skillshot | Spell elemen sebagai penutup combo |
@@ -478,15 +496,17 @@ Pertanyaan yang harus dijawab tim:
 - [ ] Nama game final? (nama kerja: Qi Cultivation, judul cerita: The Threefold Expanse: Debu yang Menantang Langit)
 - [x] Nama dunia: Xiajie, Shangjie, Xingyu (diputuskan 27 Okt 2026)
 - [x] Gaya visual: stylized hybrid / stylized PBR (diputuskan 21 Des 2026, menggantikan semi-realistis 19 Okt)
-- [ ] VFX dan animasi dipegang C. Berapa budget commission untuk visual tersulit (model boss, animasi ultimate)? Patokan awal 3-5 juta
+- [x] VFX dan animasi: will ngarahin, Claude ngerjain (sejak C keluar, 24 Des 2026)
+- [ ] Berapa budget commission untuk visual tersulit (model boss, animasi ultimate)? Patokan awal 3-5 juta, belum kepakai di Rilis 1
+- [ ] Bos Rilis 1: Pan Wei (usulan) atau elite beast Hutan Lingshou?
 - [x] Nama realm: Tiegu sampai Feisheng (diputuskan 27 Okt 2026). Nama skill final masih terbuka
 - [x] Ras: dihapus, semua pemain mulai fana dan memilih jalur di Bab 10 (diputuskan 27 Okt 2026)
 - [x] Premis story dan sekte awal: Story Draft 1.0, Sekte Lanyun (diputuskan 27 Okt 2026)
 - [ ] Nama tangga ranah Shangjie dan Xingyu
 - [ ] Nama dan efek tiap tingkat Dao Pedang dan Dao Telapak
 - [ ] Nama 5 stat final
-- [ ] Siapa yang memegang lore bible?
-- [ ] Siapa yang memegang promosi, dan apakah ada yang sudah punya audiens?
+- [ ] Lore bible: usulan will, dibekuin sampai Rilis 1 keluar
+- [ ] Promosi: usulan will rekam klip, B potong dan upload. B belum ditanya
 
 ## Rencana pre-produksi
 
