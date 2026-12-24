@@ -14,8 +14,8 @@ Dikerjain urut. Langkah berikutnya baru mulai kalau yang sekarang udah memenuhi 
 |---|---|---|
 | 1 | Beresin repo dan Studio (**selesai 24 Des**, PR #8) | Tabel "Beda Studio dan repo" di bawah kosong, semua branch yang kepakai udah masuk `main` |
 | 2 | Kunci gerakan: postur, basic attack, lalu gerakan skill V (**dikunci will 24 Des**) | will bilang OK habis main sendiri di Studio, bukan dari gambar |
-| 3 | **Pedang es v10** (sekarang di sini) | Kepasang di tangan, dilihat dari kamera main, will OK |
-| 4 | Satu musuh yang reaksinya enak pas dipukul | Tiap pukulan combo kelihatan dan kerasa kena, tanpa lihat angka damage |
+| 3 | Pedang es v10 (**di-OK will 24 Des**) | Kepasang di tangan, dilihat dari kamera main, will OK |
+| 4 | **Satu musuh yang reaksinya enak pas dipukul: serigala** (sekarang di sini) | Tiap pukulan combo kelihatan dan kerasa kena, tanpa lihat angka damage |
 | 5 | Rapiin area tarung, tes ke 3-5 orang | Mereka main tanpa dijelasin, dan mau main lagi tanpa disuruh |
 
 **Batas waktu: 31 Januari 2027** buat langkah 5. Tim tinggal berdua sejak 24 Des 2026 (will + temen yang pegang map). Habis lolos, lanjut ke Rilis 1: isinya di GDD bagian "Scope Rilis 1", perannya di doc 02.
