@@ -3,8 +3,10 @@ local RS = game:GetService("ReplicatedStorage")
 local SwordCombo = require(RS:WaitForChild("SwordCombo"))
 local SwordFX = require(RS:WaitForChild("SwordFX"))
 local IceComboFX = require(RS:WaitForChild("IceComboFX"))
+local SwordSfx = require(RS:WaitForChild("SwordSfx"))
 local relay = RS:WaitForChild("SwordComboRelay")
 IceComboFX.Start(true) -- this script outlives respawns, the script inside the sword does not
+task.spawn(SwordSfx.Preload) -- once per player, for their own sword too
 
 relay.OnClientEvent:Connect(function(char, tool, step)
 	if typeof(char) ~= "Instance" or typeof(tool) ~= "Instance" or not char.Parent then return end
@@ -20,7 +22,9 @@ relay.OnClientEvent:Connect(function(char, tool, step)
 		if d:IsA("Trail") then table.insert(trails, d) end
 	end
 	local ice = clip.chain and IceComboFX.Ready and tool:GetAttribute("Element") == "Ice" -- own effects instead of the ribbon trail
+	local sfx = SwordSfx.Track(char, tool, clip)
 	SwordCombo.Play(char, step, {
+		onStep = sfx and function(t, _, moving) sfx(t, moving) end or nil,
 		onTrail = function(on)
 			if not ice then
 				for _, t in ipairs(trails) do t.Enabled = on end

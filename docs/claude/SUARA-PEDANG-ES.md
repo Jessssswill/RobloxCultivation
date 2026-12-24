@@ -14,6 +14,13 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Kena: flesh-hit-04, flesh-hit-06, impact-sword-25
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
+## Pemasangan di game (24 Des 2026, will OK upload 6 file)
+- Yang di-upload: `swing_down`, `swing_up`, `swing_spin`, `swing_thrust`, `recover`, `flesh_1` (dipanggil `flesh` di kode). ID diisi di tabel `S` di `SwordSfx.lua`.
+- Suara ngikutin jam klip lewat `onStep`, bukan `trail` atau timer. File ayunan mulai sebelum kena (langkah, kain, bilah ngebut), jadi mulainya hampir di awal klip. Kalau dimulai dari `trail`, awalannya kepotong.
+- `flesh` mulai 78 ms sebelum kena (desis bilah dulu), cuma kalau `IceComboFX.Target` nemu monster, satu kali per tebasan. `recover` cuma sesudah tusukan dan pemain diam.
+- Volume ngikutin `video.py` v11.
+- **Sebelum game dibuka ke publik: tampilin kredit "Additional Sound FX by Will Leamon".** Belum ada layar kredit di game.
+
 ## v11: es dibuang dari basic attack (24 Des 2026, keputusan will)
 - will: suara es "ga terlalu berguna, gak perlu sedetail itu kan basic attack doang, intinya suara pas dia ke musuh itu aja baru harus jelas". **Basic attack = ayunan + satu bacokan yang jelas. Titik.**
 - Bacokan dinaikin 2,5 dB dibanding ayunan. Video: `ComboEs_v11.mp4`.

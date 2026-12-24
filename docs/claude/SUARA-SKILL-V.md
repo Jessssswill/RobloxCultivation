@@ -1,6 +1,8 @@
 # Sound effect skill V "Frozen Domain: Thousand Blades" (24 Des 2026)
 
-Status: **v9, versi full nomor 2 (kristal raksasa nyembul) dan 3 (pilihan will + es gede), udah diselarasin. Nunggu will milih.** Halaman: `ROBLOX/SFX/SkillV/v9_selaras/DENGERIN.html`. Belum ada yang di-upload atau masuk Roblox.
+Status: **DIPARKIR (keputusan will, 24 Des 2026).** Sembilan versi racikan ditolak ("gak ada yang bagus"). Jangan bikin v10 dengan cara yang sama: Claude nggak bisa denger hasilnya. Kalau dibuka lagi, pilihannya: will bikin di ElevenLabs pakai prompt dari Claude, atau sound designer. Cadangan sementara: 4 suara pilihan will (tabel v3 di bawah), polos tanpa pendukung.
+
+Terakhir sebelum diparkir: v9, versi full nomor 2 (kristal raksasa nyembul) dan 3 (pilihan will + es gede), udah diselarasin. Halaman: `ROBLOX/SFX/SkillV/v9_selaras/DENGERIN.html`. Belum ada yang di-upload atau masuk Roblox.
 
 **Aturan selaras (will: "kadang soundnya bentrok", `sfx9.py`):**
 - Satu tangga nada: D# mayor, ngikutin suara yang udah dikunci will (881, 1476, 1693). Suara kunci nggak digeser, pendukungnya yang nyesuain.

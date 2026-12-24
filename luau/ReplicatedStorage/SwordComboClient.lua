@@ -13,6 +13,7 @@ return function(tool)
 	local SwordCombo = require(RS:WaitForChild("SwordCombo"))
 	local SwordFX = require(RS:WaitForChild("SwordFX"))
 	local IceComboFX = require(RS:WaitForChild("IceComboFX"))
+	local SwordSfx = require(RS:WaitForChild("SwordSfx"))
 	local relay = RS:WaitForChild("SwordComboRelay")
 	local player = Players.LocalPlayer
 	local remote = tool:WaitForChild("Hit")
@@ -142,6 +143,7 @@ return function(tool)
 		local ice = clip.chain and IceComboFX.Ready and tool:GetAttribute("Element") == "Ice"
 		local push, endPush = nil, nil
 		if clip.chain then push, endPush = stepper(root, clip) end
+		local sfx = SwordSfx.Track(char, tool, clip)
 		ownChain = true
 		mine = SwordCombo.Play(char, i, {
 			onTrail = function(on)
@@ -154,6 +156,7 @@ return function(tool)
 			end or nil,
 			onStep = push and function(t, dt, moving)
 				push(t, dt, moving)
+				if sfx then sfx(t, moving) end
 				if clip.pace and savedSpeed and current == mine then hum.WalkSpeed = savedSpeed * paceAt(clip.pace, t) end
 			end,
 			onChain = function()

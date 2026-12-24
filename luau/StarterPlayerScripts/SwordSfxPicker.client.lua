@@ -1,6 +1,9 @@
+-- OFF since 24 Dec 2026: will picked, the sounds are in SwordSfx. Waiting for his OK to delete this file.
 -- TEMPORARY listening panel for the ice sword sounds. Studio Play only, place owner only. Delete it once will has picked.
 -- Click A/B/C: that sound alone plays over the real combo timing, and it becomes the one used by the ice sword.
 -- It wraps SwordFX.Spawn at runtime, so no combat script is changed while the options are being compared.
+if true then return end
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")

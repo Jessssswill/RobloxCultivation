@@ -1,170 +1,100 @@
--- SwordSfx: ice sword basic attack sounds. Three options each for the swing and for the hit; will picks by ear
--- (SwordSfxPicker), then the losing options get deleted and SwordFX/SwordComboClient call this directly.
--- Every id is from Pro Sound Effects on the Creator Store (account ProSoundEffects, 7462895450), nothing uploaded.
--- peak / level were measured with an AudioAnalyzer: peak = second where the sound is loudest, level = how loud it is there.
--- They are used to line the loudest moment up with the blade, and to bring every file to the same loudness.
+-- SwordSfx: ice sword basic attack sounds (will's pick, 24 Dec 2026): one swing per hit, one flesh cut when a monster is
+-- really hit, and a soft "back to ready" after the thrust. Mixed by tools/asset-scripts/SwordSfx, uploaded to will's account.
+-- Balance and timing are copied from the video will approved (ComboEs_v11.mp4): the swings are not to be changed, and the
+-- flesh cut gets no extra layers. License: the flesh cut is by Will Leamon (OGA-BY 3.0). The game MUST show the credit
+-- "Additional Sound FX by Will Leamon". The other sources are listed in docs/claude/SUARA-PEDANG-ES.md.
 local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
+local RS = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local IceComboFX = require(RS:WaitForChild("IceComboFX"))
 
 local SwordSfx = {}
 
-local S = { -- id, peak, level
-	-- "Swish, sharp, swords": thin and quick
-	thin1 = { 9126013382, 0.11, 0.60 },
-	thin2 = { 9126014020, 0.09, 0.68 },
-	thin3 = { 9126014008, 0.13, 0.61 },
-	thin4 = { 9126013292, 0.15, 0.59 },
-	thinWide = { 9126013811, 0.19, 0.53 },
-	thinHeavy = { 9126014013, 0.19, 0.66 },
-	-- "Sword swishes, metal foil": the blade itself rings a little
-	foil1 = { 9119750384, 0.09, 0.44 },
-	foil2 = { 9119750447, 0.11, 0.73 },
-	foil3 = { 9119750367, 0.11, 0.37 },
-	foil4 = { 9119750131, 0.09, 0.34 },
-	foilSharp = { 9119749822, 0.06, 0.54 },
-	-- "Swish, brass rod, sharp, sword": bright edge / low body
-	rod1 = { 9119691895, 0.09, 0.67 },
-	rod2 = { 9119691359, 0.13, 0.30 },
-	rod3 = { 9119692278, 0.28, 0.62 },
-	rod4 = { 9119691520, 0.15, 0.67 },
-	low1 = { 9119691982, 0.11, 0.46 },
-	low2 = { 9119691969, 0.13, 0.56 },
-	wideLow = { 9120629501, 0.21, 0.50 },
-	shing = { 9119749145, 0.09, 0.84 },
-	-- hits
-	thud1 = { 9114482142, 0.06, 0.81 },
-	thud2 = { 9114482141, 0.02, 0.81 },
-	thud3 = { 9114482569, 0.04, 0.80 },
-	thud4 = { 9114482566, 0.04, 0.81 },
-	stab1 = { 9114486901, 0.09, 0.41 },
-	stab2 = { 9114487427, 0.09, 0.46 },
-	body = { 9113524166, 0.06, 0.79 },
-	ice1 = { 9114865174, 0.02, 0.60 },
-	ice2 = { 9114865191, 0.02, 0.56 },
-	ice3 = { 9114864974, 0.02, 0.58 },
-	ice4 = { 9114864953, 0.02, 0.56 },
-	iceBig1 = { 9114855626, 0.19, 0.58 },
-	iceBig2 = { 9114856749, 0.49, 0.64 },
-	shards = { 9114601337, 0.38, 0.44 },
-	chop1 = { 9116485127, 0.19, 1.00 },
-	chop2 = { 9116485130, 0.21, 0.98 },
-	chop3 = { 9116485156, 0.32, 0.91 },
-	edge1 = { 9119746759, 0.02, 1.00 },
-	edge2 = { 9119746598, 0.11, 1.00 },
-	edgeBig = { 9119746592, 0.21, 1.00 },
+local S = { -- asset id, second in the file where the blade lands
+	swing_down = { 0, 0.24 },
+	swing_up = { 0, 0.24 },
+	swing_spin = { 0, 0.40 },
+	swing_thrust = { 0, 0.40 },
+	recover = { 0, 0.33 },
+	flesh = { 0, 0.0785 }, -- the blade hisses in first, then the flesh
 }
 
--- a layer = { list of sounds (one is picked, never the same twice in a row), loudness, speed, delay }
-SwordSfx.OPTIONS = {
-	swing = {
-		A = { name = "Angin tipis",
-			light = { { { "thin1", "thin2", "thin3", "thin4" }, 0.5, 1 } },
-			spin = { { { "thinWide" }, 0.55, 0.88 }, { { "thin1", "thin3" }, 0.35, 1, 0.12 } },
-			heavy = { { { "thinHeavy" }, 0.65, 0.85 } },
-		},
-		B = { name = "Bilah baja",
-			light = { { { "foil1", "foil2", "foil3", "foil4" }, 0.5, 1 } },
-			spin = { { { "foil2" }, 0.55, 0.82 }, { { "foil1", "foil3" }, 0.35, 1, 0.12 } },
-			heavy = { { { "foilSharp" }, 0.45, 0.95 }, { { "foil1", "foil3" }, 0.55, 0.8 } },
-		},
-		C = { name = "Tebal berdesing",
-			light = { { { "rod1", "rod2", "rod3", "rod4" }, 0.35, 1 }, { { "low1", "low2" }, 0.5, 1 } },
-			spin = { { { "wideLow" }, 0.65, 0.95 }, { { "rod1", "rod4" }, 0.35, 0.9 } },
-			heavy = { { { "shing" }, 0.5, 0.95 }, { { "low2" }, 0.65, 0.82 } },
-		},
-	},
-	hit = {
-		A = { name = "Hantaman + sayatan",
-			light = { { { "thud1", "thud2", "thud3", "thud4" }, 0.6, 0.95 }, { { "stab1", "stab2" }, 0.35, 1.05 }, { { "ice1", "ice3" }, 0.16, 1.15 } },
-			heavy = { { { "body" }, 0.75, 0.95 }, { { "thud1", "thud4" }, 0.5, 0.85 }, { { "stab1", "stab2" }, 0.4, 0.9 }, { { "iceBig1" }, 0.3, 1 } },
-		},
-		B = { name = "Es pecah",
-			light = { { { "ice1", "ice2", "ice3", "ice4" }, 0.55, 1.05 }, { { "thud1", "thud2", "thud3" }, 0.4, 0.9 }, { { "shards" }, 0.12, 1.1, 0.04 } },
-			heavy = { { { "iceBig2", "iceBig1" }, 0.65, 0.92 }, { { "body" }, 0.65, 0.9 }, { { "shards" }, 0.2, 0.95, 0.06 } },
-		},
-		C = { name = "Bacokan berat",
-			light = { { { "chop1", "chop2", "chop3" }, 0.5, 1.08 }, { { "edge1", "edge2" }, 0.22, 1.05 }, { { "ice1", "ice3" }, 0.14, 1.15 } },
-			heavy = { { { "chop1", "chop2" }, 0.75, 0.88 }, { { "edgeBig" }, 0.4, 0.95 }, { { "body" }, 0.55, 0.9 }, { { "iceBig1" }, 0.25, 1 } },
-		},
-	},
+-- { sound, clip time where it lands, volume, speed, when }. The files start before the landing (steps, cloth, the blade
+-- picking up speed), so each one starts early enough for its landing to fall on the hit.
+-- when: "hit" = only with a monster in reach, "still" = only when the player is not walking out of the closing move
+local CUES = {
+	Moon1_Fall = { { "swing_down", 0.3, 0.53, 1 }, { "flesh", 0.3, 0.94, 1, "hit" } },
+	Moon2_Rise = { { "swing_up", 0.2533, 0.53, 1 }, { "flesh", 0.2533, 0.94, 1.06, "hit" } },
+	Moon3_LeapSpin = { { "swing_spin", 0.3967, 0.53, 1 }, { "flesh", 0.3967, 0.94, 0.95, "hit" } },
+	Moon4_Thrust = { { "swing_thrust", 0.3933, 0.53, 1 }, { "flesh", 0.3933, 1, 0.84, "hit" }, { "recover", 1.128, 0.45, 1, "still" } },
 }
 
-local rng = Random.new()
 local templates = {}
-local lastPick = {}
-
-local function template(key)
-	local t = templates[key]
-	if not t then
-		t = Instance.new("Sound")
-		t.Name = "SwordSfx_" .. key
-		t.SoundId = "rbxassetid://" .. S[key][1]
-		t.RollOffMode = Enum.RollOffMode.InverseTapered
-		t.RollOffMinDistance, t.RollOffMaxDistance = 14, 140
-		templates[key] = t
-	end
-	return t
+for name, s in S do
+	local t = Instance.new("Sound")
+	t.Name = "SwordSfx_" .. name
+	t.SoundId = "rbxassetid://" .. s[1]
+	t.RollOffMode = Enum.RollOffMode.InverseTapered
+	t.RollOffMinDistance, t.RollOffMaxDistance = 14, 140
+	templates[name] = t
 end
 
--- load every file up front so the first swing is not late or silent. Returns how many failed. Yields.
+-- load every file up front so the first swing is not late or silent. Returns the names that failed. Yields.
 function SwordSfx.Preload()
 	local folder = SoundService:FindFirstChild("SwordSfxBank") or Instance.new("Folder")
 	folder.Name = "SwordSfxBank"
 	folder.Parent = SoundService
-	local list = {}
-	for key in S do
-		local t = template(key)
+	local list, failed = {}, {}
+	for _, t in templates do
 		t.Parent = folder
 		table.insert(list, t)
 	end
-	local failed = 0
-	ContentProvider:PreloadAsync(list, function(_, status)
-		if status ~= Enum.AssetFetchStatus.Success then failed += 1 end
+	ContentProvider:PreloadAsync(list, function(id, status)
+		if status ~= Enum.AssetFetchStatus.Success then table.insert(failed, id) end
 	end)
 	return failed
 end
 
-local function pick(list)
-	local key
-	repeat key = list[rng:NextInteger(1, #list)] until #list == 1 or key ~= lastPick[list]
-	lastPick[list] = key
-	return key
+-- late = seconds of clip time since the file should have started
+local function play(cue, parent, late)
+	local s = templates[cue[1]]:Clone()
+	s.Volume, s.PlaybackSpeed = cue[3], cue[4]
+	s.TimePosition = late * cue[4]
+	s.Parent = parent
+	s:Play()
+	Debris:AddItem(s, 3)
 end
 
--- lead = seconds from now until the loudest moment should be heard
-local function play(layers, parent, lead)
-	for _, layer in layers do
-		local key = pick(layer[1])
-		local peak, level = S[key][2], S[key][3]
-		local speed = layer[3] * rng:NextNumber(0.96, 1.04)
-		local s = template(key):Clone()
-		s.Volume = layer[2] / level * rng:NextNumber(0.92, 1.05)
-		s.PlaybackSpeed = speed
-		s.TimePosition = math.max(0, peak - lead * speed) -- skip the quiet run-up so the sound lands with the blade
-		s.Parent = parent
-		if layer[4] then
-			task.delay(layer[4], function() if s.Parent then s:Play() end end)
-		else
-			s:Play()
+-- Sounds for one hit of the combo. Returns step(t, moving), to be called every frame with the clip time (hook onStep of
+-- SwordCombo.Play), or nil when this clip has no sounds. Follows the clip and not a timer, so it stays with the blade on a
+-- slow phone, and an attack that is cut off plays nothing more.
+function SwordSfx.Track(char, tool, clip)
+	local cues = CUES[clip.name]
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not (cues and root) or tool:GetAttribute("Element") ~= "Ice" then return nil end
+	local done = {}
+	return function(t, moving)
+		for i, cue in cues do
+			local late = t - (cue[2] - S[cue[1]][2] / cue[4])
+			if done[i] or late < 0 then continue end
+			done[i] = true
+			if cue[5] == "hit" then
+				-- one cut per swing, no matter how many monsters. Not parented to the monster: a killing hit would cut it off
+				local target = IceComboFX.Target(root, clip)
+				if target then
+					local at = Instance.new("Attachment")
+					at.Name = "SwordSfxHit"
+					at.Position = target.Position -- Terrain sits at the origin
+					at.Parent = workspace.Terrain
+					Debris:AddItem(at, 3)
+					play(cue, at, late)
+				end
+			elseif cue[5] ~= "still" or not moving then
+				play(cue, root, late)
+			end
 		end
-		Debris:AddItem(s, 3.5)
 	end
-end
-
--- call when the blade starts moving fast (clip.trail[1]); the whoosh peaks just before the contact
-function SwordSfx.Swing(parent, clip, option)
-	local o = SwordSfx.OPTIONS.swing[option]
-	if not o then return end
-	local layers = clip.heavy and o.heavy or (clip.fx and clip.fx.spin and o.spin) or o.light
-	play(layers, parent, math.max(0.03, clip.contact[1] - clip.trail[1] - 0.02))
-end
-
--- call at the contact, only when something was really hit
-function SwordSfx.Hit(parent, clip, option)
-	local o = SwordSfx.OPTIONS.hit[option]
-	if not o then return end
-	play(clip.heavy and o.heavy or o.light, parent, 0.02)
 end
 
 return SwordSfx
