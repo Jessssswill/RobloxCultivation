@@ -48,6 +48,16 @@ Cerita, cutscene (PR #4), ult Ink Brush, aura pedang, pedang lain, skill baru, b
 | Kamera maju, mundur, maju lagi tanpa alasan | Skill V kerasa patah pas domain udah mekar | Satu gerakan kamera per momen. Tiap zoom harus punya alasan |
 | Aset luar dipakai tanpa dicek | SFX "wind" ternyata lagu 4:51, plugin "avatar loader" dicurigai bawa backdoor | Cek creator + durasi, baca script-nya dulu, tolak `require(id)` |
 
+## Referensi donghua (dari will, 24 Des 2026)
+
+Animasi, skill, efek, dan kamera berangkat dari klip donghua, terus diubah. Bukan ngarang dari nol.
+
+1. Mulai dari klip 3-10 detik + satu kalimat dari will "yang mau ditiru apa". Belum ada klip, jangan mulai bikin gerakan baru.
+2. Pecah klipnya per frame dulu: ancang-ancang, kena, pose ditahan, posisi kamera. Hasil Blender dibandingin sebelahan sama klip.
+3. Yang diambil: timing, pose, arah kamera, bentuk umum efek, reaksi musuh, palet warna.
+4. Yang nggak diambil: karakter, kostum, nama, jurus atau senjata ikonik, adegan terkenal shot demi shot, dan potongan video/tekstur/model/suara aslinya. Minimal 3 ciri utama diganti (doc 10).
+5. Basic attack harus tetap responsif pas dipencet. Koreografi panjang cuma buat skill dan ultimate.
+
 ## Aturan kamera skill (dari will, 22 Des 2026, berlaku buat SEMUA skill)
 
 1. **Pandangan harus bersih.** Monster, pohon, daun, semak, tiang, dan rumput nggak boleh nutupin adegan. `SkillCameraGuard` (`src/client/skillCameraGuard.client.ts`) ngurus ini otomatis buat kamera `Scriptable` yang nyorot pemain: yang ngalangin dibikin transparan di layar pemain itu aja, lensa diangkat ke atas rumput, dan nyala terus sampai pandangan bersih habis skill.
