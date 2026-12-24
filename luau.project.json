@@ -158,6 +158,9 @@
 					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonV10Part0.lua",
 					"$ignoreUnknownInstances": true
 				}
+			},
+			"InkPainting": {
+				"$path": "luau/ReplicatedStorage/InkPainting"
 			}
 		},
 		"ServerScriptService": {
@@ -288,6 +291,10 @@
 			},
 			"DuanyunVillagers": {
 				"$path": "luau/ServerScriptService/DuanyunVillagers.server.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"InkPaintingServer": {
+				"$path": "luau/ServerScriptService/InkPaintingServer.server.lua",
 				"$ignoreUnknownInstances": true
 			}
 		},
@@ -425,6 +432,10 @@
 				},
 				"SuarLanyun": {
 					"$path": "luau/StarterPlayerScripts/SuarLanyun.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkPaintingClient": {
+					"$path": "luau/StarterPlayerScripts/InkPaintingClient.client.lua",
 					"$ignoreUnknownInstances": true
 				}
 			}
