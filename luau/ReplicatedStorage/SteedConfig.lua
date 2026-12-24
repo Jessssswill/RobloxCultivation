@@ -1,0 +1,270 @@
+-- SteedConfig: semua angka Kuda Langit di satu tempat. Ubah di sini, tidak perlu menyentuh skrip lain.
+-- Satuan: stud, detik, radian. Sudut ditulis rad(derajat) supaya mudah dibaca.
+-- Dipakai oleh: SteedAnimator (animasi, client), SteedSpeed (kecepatan menunggang, client).
+local rad = math.rad
+local C = {}
+
+-- ================================================================ KECEPATAN MENUNGGANG
+-- Kuda dipercepat bertahap: walk -> trot -> canter. Tahan Shift = gallop (kecepatan maksimum dari server,
+-- CombatCore.baseSpeed: menunggang 57, menunggang + Shift 68). Kecepatan tidak pernah melebihi nilai server.
+C.Speed = {
+	Walk = 6.5,          -- jalan (stud/detik); sesuai kaki kuda ini, kira-kira 1,8 m/detik kuda asli
+	Trot = 21,           -- derap
+	Canter = 36,         -- canter: batas atas kalau Shift tidak ditahan
+	RampWalk = 0.5,      -- detik bertahan di walk setelah mulai bergerak
+	RampTrot = 1.2,      -- detik (sejak mulai bergerak) sampai trot
+	RampCanter = 2.0,    -- detik sampai canter
+	RampGallop = 3.0,    -- detik sampai gallop penuh (saat Shift ditahan)
+	Accel = 18,          -- percepatan maksimum menuju kecepatan target (stud/detik^2)
+	Brake = 34,          -- perlambatan saat target turun, misal Shift dilepas (stud/detik^2)
+	Jerk = 70,           -- seberapa cepat percepatan boleh berubah (stud/detik^3): kecepatan naik mulus tanpa sentakan
+	Catch = 5,           -- mendekati kecepatan target dengan lembut (makin kecil makin halus di ujung)
+	BrakeRelease = 55,   -- tombol gerak dilepas: kuda tidak berhenti mendadak, meluncur lurus sambil mengerem sebesar ini
+	CoastMin = 3,        -- di bawah kecepatan ini kuda langsung berhenti saat tombol dilepas
+	SlowStick = 0.55,    -- joystick HP ditekan kurang dari ini = jalan pelan saja
+	WalkKey = Enum.KeyCode.LeftControl,   -- PC: tahan untuk jalan pelan
+}
+
+-- ================================================================ PERGANTIAN GAYA JALAN (berdasar kecepatan nyata kuda)
+C.Gait = {
+	IdleBelow = 0.6,     -- di bawah ini kuda diam (idle)
+	WalkToTrot = 11,     -- batas walk/trot (stud/detik)
+	TrotToCanter = 28,   -- batas trot/canter
+	CanterToGallop = 46, -- batas canter/gallop
+	Hysteresis = 2,      -- jarak supaya tidak bolak-balik di sekitar batas
+	BlendTime = 0.4,     -- detik campuran antar gaya jalan (brief: 0.2 - 0.4); kurva S, kaki berganti pola dengan mulus
+	StrideGrow = 0.4,    -- langkah memanjang kalau lebih cepat dari RefSpeed: Stride x (kecepatan/RefSpeed)^angka ini
+}
+
+-- ================================================================ TIAP GAYA JALAN
+-- Stride   : jarak tempuh satu siklus penuh (stud) pada kecepatan RefSpeed. Frekuensi langkah = kecepatan / Stride
+--            -> kuku tidak meluncur.
+--            Lebih kecil = langkah lebih pendek & cepat. Sudut ayun kaki dihitung otomatis dari panjang kaki.
+-- Duty     : bagian siklus kaki menapak (walk 0.62: selalu 2-3 kaki di tanah).
+-- Offset   : SAAT kuku itu menapak, sebagai bagian siklus (0..1).
+--            Walk: belakang-kiri 0 -> depan-kiri 0.25 -> belakang-kanan 0.5 -> depan-kanan 0.75 (4 ketukan rata).
+-- Reach    : porsi langkah di depan bahu/pinggul saat menapak (0.5 = simetris depan/belakang).
+-- Carpus   : tekukan lutut depan saat kaki diangkat (kuku terangkat ke belakang).
+-- Hock     : tekukan hock belakang saat kaki diangkat.   Stifle: tekukan stifle (ikut hock).
+-- Elbow    : siku depan saat mengayun.   Fetlock: lipatan fetlock saat mengayun.   Toe: lipatan kuku sebelum menapak.
+-- Load     : fetlock turun saat menopang beban (kaki "membal").
+-- Give     : kaki memendek di tengah menapak (0 = kaku, badan banyak naik-turun; 1 = badan rata).
+-- Spring   : pegas tambahan gaya lari (stud): badan paling rendah di tengah menapak, lalu terlempar saat melayang.
+-- SwingMatch : 0..1, ujung ayunan menyamai kecepatan kaki menapak: kaki tidak berhenti mendadak saat terangkat & menapak
+--            (1 = penuh, dipakai walk supaya mulus; 0 = ayunan lama yang mulai & berhenti dari diam).
+-- BreakOver / PreLand : (opsional per gaya jalan) menimpa Body.BreakOver / Body.PreLand untuk gaya jalan itu.
+-- StrideGrowLow / StrideMin : (opsional) di bawah RefSpeed langkah memendek dengan pangkat ini (1 = irama kaki tetap),
+--            paling pendek StrideMin x Stride. Dipakai supaya irama kaki nyambung saat berganti dari gaya jalan yang
+--            lebih lambat (dulu irama anjlok ~25% saat walk -> trot, terasa patah).
+-- Bob/BobN : naik-turun badan (stud) dan berapa kali per siklus; paling tinggi di BobShift (dipakai saat fase melayang).
+-- Roll     : guling kiri-kanan.  Pitch: ayun depan-belakang (+ = kepala naik), puncaknya di PitchShift + 0.25.
+-- HeadNod/HeadN : anggukan kepala & leher dan berapa kali per siklus.  NeckDown: leher memanjang/merendah ke depan.
+-- Spine    : badan mengumpul (+) dan meregang (-) per siklus, puncak mengumpul di SpineShift + 0.25.
+-- Lead     : true = punya kaki pemimpin (canter, gallop). Offset ditulis untuk pemimpin KANAN; pemimpin kiri dicerminkan
+--            otomatis dan dipilih menurut arah belok (lihat Body.LeadTurn).
+C.Gaits = {
+	Walk = {   -- 4 ketukan: belakang-kiri, depan-kiri, belakang-kanan, depan-kanan; selalu 2-3 kaki menapak
+		Stride = 6.5, RefSpeed = 6.5, Duty = 0.62, Offset = {HL = 0.00, FL = 0.25, HR = 0.50, FR = 0.75}, Reach = 0.50,
+		Carpus = rad(62), Elbow = rad(20), Hock = rad(46), Stifle = rad(24), Fetlock = rad(55), Toe = rad(30), Load = rad(9),
+		Give = 1.0, Spring = 0, SwingMatch = 1, BreakOver = 0.24,   -- badan rata (naik-turun hanya dari Bob), tumit terangkat pelan
+		Bob = 0.02, BobN = 2, BobShift = 0.10, Roll = rad(1.6), RollShift = 0.0, Pitch = rad(0.7), PitchShift = 0.15,
+		HeadNod = rad(5), HeadN = 2, HeadShift = 0.37, NeckDown = 0, Spine = 0,   -- kepala terendah saat kaki depan di tengah menapak
+	},
+	Trot = {   -- 2 ketukan diagonal (depan-kiri + belakang-kanan, lalu depan-kanan + belakang-kiri), melayang singkat 2x
+		Stride = 14.0, RefSpeed = 21, Duty = 0.38, Offset = {FL = 0.00, HR = 0.00, FR = 0.50, HL = 0.50}, Reach = 0.50,
+		Carpus = rad(90), Elbow = rad(26), Hock = rad(60), Stifle = rad(30), Fetlock = rad(70), Toe = rad(35), Load = rad(10),
+		Give = 0.95, Spring = 0.20, StrideGrowLow = 1.0, StrideMin = 0.55,   -- trot pelan: langkah pendek, irama = walk cepat
+		Bob = 0.30, BobN = 2, BobShift = 0.38, Roll = rad(1.0), RollShift = 0.0, Pitch = rad(0.6), PitchShift = 0.0,
+		HeadNod = rad(1.5), HeadN = 2, HeadShift = 0.63, NeckDown = rad(2), Spine = 0,   -- kepala relatif stabil
+	},
+	Canter = {   -- 3 ketukan (pemimpin kanan): belakang-kiri -> diagonal (belakang-kanan + depan-kiri) -> depan-kanan, melayang
+		Stride = 20.0, RefSpeed = 36, Duty = 0.26, Offset = {HL = 0.00, HR = 0.27, FL = 0.30, FR = 0.52}, Reach = 0.52,
+		Carpus = rad(100), Elbow = rad(30), Hock = rad(70), Stifle = rad(34), Fetlock = rad(80), Toe = rad(38), Load = rad(12),
+		Give = 0.9, Spring = 0.22, Lead = true, StrideGrowLow = 1.2, StrideMin = 0.6,   -- irama nyambung dari trot
+		Bob = 0.40, BobN = 1, BobShift = 0.39, Roll = rad(1.5), RollShift = 0.25, Pitch = rad(5.0), PitchShift = 0.75,
+		HeadNod = rad(10), HeadN = 1, HeadShift = 0.90, NeckDown = rad(5), Spine = rad(3), SpineShift = 0.64,   -- ayunan & angguk besar
+	},
+	Gallop = {   -- 4 ketukan (pemimpin kanan): belakang-kiri, belakang-kanan, depan-kiri, depan-kanan, lalu melayang panjang
+		Stride = 26.0, RefSpeed = 57, Duty = 0.20, Offset = {HL = 0.00, HR = 0.10, FL = 0.38, FR = 0.48}, Reach = 0.56,
+		Carpus = rad(110), Elbow = rad(36), Hock = rad(82), Stifle = rad(40), Fetlock = rad(90), Toe = rad(42), Load = rad(14),
+		Give = 0.9, Spring = 0.25, Lead = true, StrideGrowLow = 0.9,   -- irama nyambung dari canter
+		Bob = 0.50, BobN = 1, BobShift = 0.34, Roll = rad(1.0), RollShift = 0.25, Pitch = rad(5.0), PitchShift = 0.78,
+		HeadNod = rad(9), HeadN = 1, HeadShift = 0.78, NeckDown = rad(16), Spine = rad(7), SpineShift = 0.59,   -- regang lalu kumpul
+	},
+}
+
+-- ================================================================ IDLE (diam)
+C.Idle = {
+	BreathPeriod = 3.8,          -- detik satu tarikan napas
+	BreathLift = 0.035,          -- dada naik-turun (stud)
+	BreathPitch = rad(0.6),      -- badan ikut sedikit mengangguk saat bernapas
+	HeadEvery = {5, 11},         -- jeda acak (detik) sebelum kepala bergerak lagi
+	HeadHold = {2, 4.5},         -- lama menahan pose kepala
+	HeadDown = rad(-24),         -- kepala menunduk (seperti mengendus tanah)
+	HeadLook = rad(20),          -- menoleh kiri/kanan
+	HeadSpeed = 2.2,             -- kecepatan pegas kepala
+	EarEvery = {1.2, 4.5},       -- jeda acak kedutan telinga (tiap telinga sendiri)
+	EarTwitch = rad(30),         -- besar kedutan
+	EarTime = 0.35,              -- lama satu kedutan
+	TailEvery = {3, 8},          -- jeda acak kibasan ekor
+	TailSwish = rad(38),         -- besar kibasan (lewat fisika ekor BeastHairPhysics)
+	TailTime = 0.9,
+	RestEvery = {7, 14},         -- jeda acak sebelum memindahkan berat ke satu kaki belakang
+	RestHold = {4, 8},           -- lama mengistirahatkan satu kaki belakang
+	RestHock = rad(16),          -- hock kaki yang diistirahatkan menekuk
+	RestFetlock = rad(30),       -- kuku kaki itu menjungkit (ujung kuku di tanah)
+	RestHipDrop = rad(2.5),      -- pinggul sisi itu turun
+	RestSpeed = 2.5,
+}
+
+-- ================================================================ GERAK SELURUH TUBUH
+C.Body = {
+	TurnLean = 0.010,            -- guling ke dalam belokan per (kecepatan x laju belok)
+	TurnLeanMax = rad(9),
+	TurnHead = 0.45,             -- kepala/leher menoleh duluan ke arah belokan (rad per rad/detik)
+	TurnHeadMax = rad(24),
+	AccelPitch = rad(0.18),      -- per (stud/detik^2): mempercepat -> badan condong maju & turun
+	AccelPitchMax = rad(4),
+	AccelLower = 0.006,          -- badan merendah saat mempercepat (stud per stud/detik^2)
+	BrakeHeadUp = rad(0.30),     -- mengerem: kepala terangkat (per stud/detik^2)
+	BrakeBrace = rad(0.35),      -- mengerem: kaki depan menahan ke depan
+	BrakeMax = rad(10),
+	SlopeMax = rad(32),          -- kemiringan badan maksimum mengikuti lereng/tangga
+	SlopeSpeed = 7,              -- kecepatan mengikuti lereng
+	GroundFit = 1,               -- kuku menapak tanah: badan depan/belakang naik-turun & kaki menekuk mengikuti tanah (0 = mati, 1 = penuh)
+	IKMax = 1.4,                 -- tinggi maksimum badan naik / kaki menekuk untuk tanah lebih tinggi (stud)
+	LiftDown = 1.0,              -- badan depan/belakang boleh turun sejauh ini supaya kuku yang menapak tetap di tanah (stud)
+	StanceGive = 0.6,            -- cadangan Give kalau gaya jalan tidak menulis Give sendiri
+	LeadTurn = 0.35,             -- laju belok (rad/detik) yang membuat kaki pemimpin canter/gallop pindah ke sisi dalam belokan
+	LeadChange = 0.7,            -- detik berbelok ke arah lain sebelum kaki pemimpin berganti di udara (flying change)
+	-- kehalusan langkah (supaya tidak patah-patah):
+	BreakOver = 0.18,            -- akhir menapak: tumit kuku terangkat duluan, kuku pelan-pelan ikut sudut kaki selama bagian MENAPAK ini
+	PreLand = 0.15,              -- akhir ayunan: kuku sudah mendatar sebelum menapak, selama bagian ayunan ini (0 = langsung)
+	ContactRamp = 0.12,          -- awal & akhir menapak: kaki itu dihitung pelan-pelan oleh penyelesai kuku (bagian menapak)
+	ContactSoft = 0.4,           -- seberapa ringan kuku yang baru menapak / hampir terangkat dihitung (stud, x skala kuda)
+	NeutralFit = 1,              -- siklus kaki dipusatkan di sudut "kaki tegak" tiap kaki (diukur otomatis); 0 = berpusat di pose diam
+}
+
+-- ================================================================ PERFORMA (jarak dari kamera, stud)
+C.LOD = {
+	Full = 90,                   -- dekat: animasi penuh + IK kuku tiap frame
+	Half = 220,                  -- sedang: tanpa IK, diperbarui tiap 2 frame
+	Far = 420,                   -- jauh: diperbarui ~8x per detik; lebih jauh dari ini tidak dianimasikan
+}
+
+-- ================================================================ PENUNGGANG
+C.Rider = {
+	Hip = {rad(25.8), 0, rad(77.3)},      -- pose duduk dasar {maju, putar, mengangkang}; kiri memakai tanda kebalikan sumbu Z
+	Knee = {rad(-34.4), 0, rad(60.2)},
+	Ankle = {rad(17.2), 0, rad(8.0)},
+	-- Postur per gaya jalan (dicampur menurut bobot gaya jalan, jadi berganti halus):
+	-- Lean   : badan condong ke depan (rad)          Rise  : panggul naik dari pelana = berdiri di sanggurdi (stud)
+	-- Post   : trot "posting": naik-turun sekali per langkah, ikut pasangan kaki diagonal (stud)
+	-- Absorb : pantulan badan kuda yang diredam kaki penunggang (0 = ikut penuh, 1 = melayang rata)
+	-- Hip/Knee : tambahan tekukan pinggul (+ = maju) & lutut (- = menekuk)    Hands : tangan maju ke leher kuda (rad)
+	Gaits = {
+		Idle   = {Lean = rad(4),  Rise = 0,    Post = 0,    Absorb = 0,    Hip = 0,       Knee = 0,        Hands = 0},
+		Walk   = {Lean = rad(3),  Rise = 0,    Post = 0,    Absorb = 0.1,  Hip = 0,       Knee = 0,        Hands = 0},         -- tegak
+		Trot   = {Lean = rad(12), Rise = 0.12, Post = 0.45, Absorb = 0.35, Hip = rad(6),  Knee = rad(-6),  Hands = rad(6)},    -- sedikit berdiri
+		Canter = {Lean = rad(15), Rise = 0.18, Post = 0,    Absorb = 0.45, Hip = rad(8),  Knee = rad(-8),  Hands = rad(10)},
+		Gallop = {Lean = rad(34), Rise = 0.70, Post = 0,    Absorb = 0.70, Hip = rad(20), Knee = rad(-22), Hands = rad(24)},   -- condong ke depan
+	},
+	PostShift = 0.0,                      -- geser saat naik pada trot posting (bagian siklus)
+	LeapPose = true,                      -- pose kaki mengangkang saat melompat naik & merapat saat turun
+}
+
+-- ================================================================ SUARA (client, 3D di kuku & kepala)
+-- Daftar Ids: angka = asset audio; {id, mulai, akhir} = potongan satu ketukan (detik); teks = suara bawaan Roblox.
+-- Sumber: Horse Step 1/3/4/5 (CoderQwerty), langkah keledai tanah/salju & ketukan kuku di kayu & napas banteng
+-- (Pro Sound Effects, pustaka berlisensi Roblox), ringkik (HeyOverHere, CoderQwerty). Ganti Ids di sini kalau mau suara lain.
+C.Sound = {
+	Enabled = true,
+	Volume = 0.9,                         -- volume keseluruhan
+	MaxDistance = 110,                    -- derap terdengar sampai jarak ini (stud)
+	PitchJitter = 0.06,                   -- variasi nada acak tiap ketukan
+	Surfaces = {
+		Stone = {Ids = {362849486, 362849611, 362849666, 362849763}, Volume = 0.8, Pitch = 1.0},       -- batu, marmer, beton
+		Earth = {Ids = {9114128232}, Region = {0, 0.32}, Volume = 1.0, Pitch = 1.0},                  -- tanah, rumput, pasir
+		Snow  = {Ids = {9114127473, 9114127650, {9114127350, 0.11, 0.45}}, Volume = 0.9, Pitch = 1.0},
+		Wood  = {Ids = {{9126286513, 0.30, 0.42}, {9126286513, 0.62, 0.74}, {9126286513, 0.88, 0.99}}, Volume = 1.3, Pitch = 1.0},
+		Water = {Ids = {"rbxasset://sounds/impact_water.mp3"}, Volume = 0.45, Pitch = 1.5},
+	},
+	Gaits = {                             -- per gaya jalan: makin cepat makin keras & berat
+		Walk = {Volume = 0.55, Pitch = 1.0}, Trot = {Volume = 0.7, Pitch = 1.04},
+		Canter = {Volume = 0.85, Pitch = 0.97}, Gallop = {Volume = 1.0, Pitch = 0.92},
+	},
+	Snort = {Ids = {9113630536, 9113629973}, Volume = 0.45, Every = {9, 22}},           -- dengus saat diam & setelah berlari
+	Neigh = {Ids = {609578817, 178645076}, Volume = 0.6, OnMount = 0.6, Every = {50, 110}, Chance = 0.35},   -- ringkik
+}
+
+-- ================================================================ EFEK PARTIKEL (client)
+C.FX = {
+	Enabled = true,
+	Distance = 140,                       -- efek & suara hanya untuk kuda sedekat ini dari kamera (stud)
+	Burst = {                             -- per kuku menapak: jumlah partikel debu, gumpal awan, cipratan air
+		Walk = {Dust = 0, Cloud = 1, Splash = 3}, Trot = {Dust = 4, Cloud = 2, Splash = 5},
+		Canter = {Dust = 6, Cloud = 2, Splash = 7}, Gallop = {Dust = 9, Cloud = 3, Splash = 9},
+	},
+	Dusty = {Earth = 1, Snow = 1.2, Stone = 0.35, Wood = 0.3},   -- seberapa berdebu tiap permukaan
+	Cloud = {Rate = 4, RunRate = 18, Color = Color3.fromRGB(214, 232, 255), Transparency = 0.45},   -- awan tipis di kuku (agak biru supaya terlihat di lantai putih)
+	Aura = {Enabled = true, Rate = 7, Color = Color3.fromRGB(200, 232, 255), Color2 = Color3.fromRGB(255, 236, 190)},   -- aura qi
+}
+
+-- ================================================================ LOMPAT (seperti kuda show jumping)
+-- Lompatnya tetap lompat Humanoid biasa (Space / tombol lompat); di sini hanya pose kuda & penunggang selama di udara.
+-- Fase lompat 0..1 dihitung dari kecepatan naik/turun: 0 = tolakan, 0.5 = puncak, 1 = siap mendarat.
+-- Keys = pose kunci sepanjang fase (dicampur halus di antaranya). Sudut dalam DERAJAT, relatif terhadap badan kuda:
+--   Pitch : badan (+ = kepala naik).   Neck : leher & kepala menjulur turun ke depan (+) atau naik (-).
+--   F = kaki depan    {skapula, humerus, siku, lutut, fetlock, kuku}  : + = ke depan; lutut - = melipat ke belakang.
+--   H = kaki belakang {pelvis, femur, stifle, hock, fetlock, kuku}     : femur + = ke depan; stifle - & hock + = melipat.
+--   Penunggang: Lean = condong ke depan terhadap tanah, Rise = panggul naik dari pelana (stud), Hands = tangan maju
+--   ke leher kuda, Hip/Knee = tambahan tekukan pinggul & lutut  -> posisi lompat (berdiri di sanggurdi, tangan di leher).
+C.Jump = {
+	Enabled = true,
+	AirHeight = 0.9,       -- dianggap melayang kalau telapak kuku (akar kuda) lebih tinggi dari ini di atas tanah (stud)
+	LandHeight = 0.45,     -- mendarat lagi kalau di bawah ini sambil turun
+	TakeoffSpeed = 15,     -- kecepatan naik (stud/detik) yang dihitung melompat, bukan sekadar jatuh dari tepi
+	FallDelay = 0.18,      -- jatuh tanpa melompat (turun tangga/tebing): pose lompat baru dipakai setelah melayang selama ini
+	RefSpeed = 59,         -- kecepatan lompat normal (JumpHeight 9 di game ini = 59 stud/detik); dipakai saat jatuh tanpa melompat
+	BlendIn = 0.06,        -- detik masuk ke pose lompat
+	BlendOut = 0.22,       -- detik kembali ke gaya jalan setelah mendarat
+	PivotLift = 0.9,       -- tolakan: badan berputar di sekitar pinggul (depan terangkat dulu); mendarat: di sekitar kaki depan
+	LandSquat = 0.35,      -- badan merendah sesaat waktu mendarat (stud)
+	LandTime = 0.3,        -- lama meredam pendaratan (detik)
+	LeadReach = 8,         -- kaki depan pemimpin menjulur lebih jauh saat turun; kaki depan satunya menapak duluan (derajat)
+	SnortChance = 0.35,    -- peluang dengus saat menolak
+	LandBoost = 1.6,       -- derap & debu pendaratan lebih berat dari derap gallop
+	Keys = {
+		{At = 0.00, Pitch = 22, Neck = -6, F = {12, 30, 40, -115, -40, -20}, H = {-8, -46, 10, -10, 15, 10},
+			Lean = 40, Rise = 0.6, Hands = 30, Hip = 22, Knee = -28},    -- tolakan: depan naik, kaki depan terlipat, belakang mendorong
+		{At = 0.22, Pitch = 12, Neck = 8, F = {14, 34, 44, -140, -55, -25}, H = {-8, -60, 18, -18, 10, 12},
+			Lean = 48, Rise = 0.85, Hands = 40, Hip = 28, Knee = -34},   -- naik: kaki depan terlipat rapat, kaki belakang terjulur ke belakang
+		{At = 0.50, Pitch = 0, Neck = 20, F = {14, 34, 44, -145, -55, -25}, H = {6, 10, -45, 70, -30, -15},
+			Lean = 50, Rise = 0.9, Hands = 42, Hip = 30, Knee = -36},    -- puncak: leher menjulur turun (bascule), kaki belakang mulai melipat
+		{At = 0.78, Pitch = -10, Neck = 14, F = {8, 26, 16, -35, -8, -5}, H = {10, 30, -60, 95, -40, -20},
+			Lean = 40, Rise = 0.8, Hands = 36, Hip = 26, Knee = -32},    -- turun: kaki depan membuka, kaki belakang terlipat di bawah perut
+		{At = 1.00, Pitch = -14, Neck = 2, F = {4, 28, 2, 0, 12, 5}, H = {10, 34, -50, 80, -30, -15},
+			Lean = 22, Rise = 0.5, Hands = 26, Hip = 20, Knee = -30},    -- mendarat: kaki depan lurus menjangkau tanah, kepala naik
+	},
+}
+
+-- ================================================================ ARMOR KUDA (server & client)
+-- Set armor = Model di ReplicatedStorage.SteedArmorSets (MeshPart yang di-skin ke tulang kuda yang sama, jadi ikut
+-- setiap gerakan). Atribut set: Default = true -> dimiliki semua pemain; DisplayName = nama tampilan.
+-- Atribut tiap MeshPart: Slot = nama Attachment titik pasang di tulang kuda (HeadArmorAttachment, NeckArmorAttachment1-3,
+-- ChestArmorAttachment, FlankArmorAttachment, RumpArmorAttachment). Set baru: buat Model baru di folder itu.
+C.Armor = {
+	DataStore = "SteedArmor_v1",          -- DataStore pilihan & kepemilikan armor (terpisah dari data utama game)
+	Set = "GiokLangit",                   -- set yang dipasang tombol armor
+	Cooldown = 1.0,                       -- detik jeda antar pakai/lepas (anti spam)
+	Key = Enum.KeyCode.J,                 -- PC: pakai/lepas (G/B/F/Q/R/Z/X/C/V/H/U/M sudah dipakai jurus & meditasi di QiClient)
+	SoundOn = {9116685061, 0.7, 1.15},    -- {id, volume, nada}: denting logam saat dipakai (Pro Sound Effects)
+	SoundOff = {9116672675, 0.7, 1.0},    -- logam dilepas (Pro Sound Effects)
+	Chime = {108306323478967, 0.45, 1.7}, -- denting qi
+	Fx = {Count = 30, Color = Color3.fromRGB(190, 240, 210), Color2 = Color3.fromRGB(255, 226, 150), Light = 3, Time = 0.6},
+	JadeTint = Color3.fromRGB(226, 242, 232),  -- warna pelat giok (dikalikan ke tekstur); 255,255,255 = putih murni (menyatu dengan bulu putih)
+	GemTint = Color3.fromRGB(140, 210, 170),   -- cakram giok di dahi (di dalam cincin emas)
+	Stats = false,                       -- murni kosmetik (pilihan Will); tidak menyentuh CombatCore
+}
+
+return C

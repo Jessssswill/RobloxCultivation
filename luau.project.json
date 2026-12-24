@@ -42,6 +42,122 @@
 			"SwordComboClient": {
 				"$path": "luau/ReplicatedStorage/SwordComboClient.lua",
 				"$ignoreUnknownInstances": true
+			},
+			"SteedConfig": {
+				"$path": "luau/ReplicatedStorage/SteedConfig.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"SteedFX": {
+				"$path": "luau/ReplicatedStorage/SteedFX.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"InkM1Assets": {
+				"$className": "Folder",
+				"$ignoreUnknownInstances": true,
+				"OriginalInkVFX": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/OriginalInkVFX.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"CurvedInkRibbon": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/CurvedInkRibbon.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"NaturalSweepMotion": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/NaturalSweepMotion.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkComboMotion": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkComboMotion.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkSkillConfig": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkSkillConfig.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkSkillVFX": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkSkillVFX.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDanceMotion": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDanceMotion.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDanceVFX": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDanceVFX.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonV10Camera": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonV10Camera.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonV10Data": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonV10Data.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonInkFX": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonInkFX.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonCinematicShots": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonCinematicShots.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonChoreography": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonChoreography.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonTimeline": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonTimeline.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonBurstFX": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonBurstFX.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonImpactFrame": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonImpactFrame.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonBlenderPlayback": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonBlenderPlayback.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkQiRules": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkQiRules.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkSlash": {
+					"$className": "Folder",
+					"$ignoreUnknownInstances": true,
+					"SlashDebris": {
+						"$className": "Folder",
+						"$ignoreUnknownInstances": true,
+						"4": {
+							"$className": "Folder",
+							"$ignoreUnknownInstances": true,
+							"Script": {
+								"$path": "luau/ReplicatedStorage/InkM1Assets/InkSlash/SlashDebris/4/Script.server.lua",
+								"$ignoreUnknownInstances": true
+							}
+						}
+					}
+				},
+				"InkDragonV10Part3": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonV10Part3.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonV10Part2": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonV10Part2.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonV10Part1": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonV10Part1.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkDragonV10Part0": {
+					"$path": "luau/ReplicatedStorage/InkM1Assets/InkDragonV10Part0.lua",
+					"$ignoreUnknownInstances": true
+				}
 			}
 		},
 		"ServerScriptService": {
@@ -124,6 +240,54 @@
 			},
 			"SwordComboRelay": {
 				"$path": "luau/ServerScriptService/SwordComboRelay.server.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"InkQiCombat": {
+				"$path": "luau/ServerScriptService/InkQiCombat.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"InkSkillServer": {
+				"$path": "luau/ServerScriptService/InkSkillServer.server.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"InkM1Server": {
+				"$path": "luau/ServerScriptService/InkM1Server.server.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"FireCavePortals": {
+				"$path": "luau/ServerScriptService/FireCavePortals.server.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"NinthPillarPortals": {
+				"$path": "luau/ServerScriptService/NinthPillarPortals.server.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"TownNPCs": {
+				"$path": "luau/ServerScriptService/TownNPCs.server.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"FeishengTribulation": {
+				"$path": "luau/ServerScriptService/FeishengTribulation.server.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"DevFastTravel": {
+				"$path": "luau/ServerScriptService/DevFastTravel.server.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"LanyunNPCDress": {
+				"$path": "luau/ServerScriptService/LanyunNPCDress.server.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"SteedArmor": {
+				"$path": "luau/ServerScriptService/SteedArmor.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"SteedArmorServer": {
+				"$path": "luau/ServerScriptService/SteedArmorServer.server.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"DuanyunVillagers": {
+				"$path": "luau/ServerScriptService/DuanyunVillagers.server.lua",
 				"$ignoreUnknownInstances": true
 			}
 		},
@@ -209,6 +373,58 @@
 				},
 				"SwordComboRemote": {
 					"$path": "luau/StarterPlayerScripts/SwordComboRemote.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkSkillReplicator": {
+					"$path": "luau/StarterPlayerScripts/InkSkillReplicator.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"ZonaLookV3": {
+					"$path": "luau/StarterPlayerScripts/ZonaLookV3.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"InkM1Replicator": {
+					"$path": "luau/StarterPlayerScripts/InkM1Replicator.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"StepAssist": {
+					"$path": "luau/StarterPlayerScripts/StepAssist.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"LavaFlow": {
+					"$path": "luau/StarterPlayerScripts/LavaFlow.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"PillarSky": {
+					"$path": "luau/StarterPlayerScripts/PillarSky.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"FeishengClient": {
+					"$path": "luau/StarterPlayerScripts/FeishengClient.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"LanyunMist": {
+					"$path": "luau/StarterPlayerScripts/LanyunMist.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"HeavenAmbience": {
+					"$path": "luau/StarterPlayerScripts/HeavenAmbience.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"SteedAnimator": {
+					"$path": "luau/StarterPlayerScripts/SteedAnimator.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"SteedSpeed": {
+					"$path": "luau/StarterPlayerScripts/SteedSpeed.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"DuanyunMotion": {
+					"$path": "luau/StarterPlayerScripts/DuanyunMotion.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"SuarLanyun": {
+					"$path": "luau/StarterPlayerScripts/SuarLanyun.client.lua",
 					"$ignoreUnknownInstances": true
 				}
 			}

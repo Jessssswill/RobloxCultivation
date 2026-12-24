@@ -1,6 +1,7 @@
 -- Kuda Langit: panggil + naik (toggle). Panggil: pemain mengangkat tangan (kilau emas), kuda muncul dari awan emas
 -- di kejauhan lalu berlari mendatangi, berhenti di samping, pemain melompat ke pelana; kuda dilas ke HumanoidRootPart,
 -- HipHeight dinaikkan supaya kuku menyentuh tanah.
+-- Turun (Tahap 4): penunggang melompat ke samping kuda, kuda berdiri sebentar lalu lenyap ke awan.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -8,15 +9,18 @@ local Debris = game:GetService("Debris")
 local CS = game:GetService("CollectionService")
 local Core = require(script.Parent:WaitForChild("CombatCore"))
 local FX = require(script.Parent:WaitForChild("MountFX"))   -- efek panggil setara wujud iblis
+local Armor = require(script.Parent:WaitForChild("SteedArmor"))   -- armor kuda (Tahap 5): pilihan terakhir pemain
 local remote = RS:WaitForChild("QiRemotes"):WaitForChild("Steed")
 local TEMPLATE = game:GetService("ServerStorage"):WaitForChild("Mounts"):WaitForChild("CelestialSteed")
 local SIT = 1.4           -- pusat HumanoidRootPart di atas titik pelana (studs, skala penunggang 1)
-local HORSE_K = 0.72      -- kuda diperkecil & penunggang diperbesar supaya proporsinya seperti kuda & orang sungguhan
-local RIDER_K = 1.25      -- (gumba kuda setinggi bahu orang, kaki penunggang bisa mengapit badan kuda)
+local HORSE_K = 0.576     -- kuda diperkecil supaya proporsinya seperti kuda & orang sungguhan (gumba setinggi bahu orang)
+local RIDER_K = 1.0       -- penunggang TIDAK diperbesar lagi (Will 2026-11-12: dulu 1.25 + kuda 0.72, bangunan jadi terlihat kecil)
 local COOLDOWN = 1.5
 local CALL = 0.8          -- lama gerakan memanggil sebelum kuda muncul
 local RUN = 42            -- kecepatan lari kuda saat menyongsong (studs/detik)
 local LEAP = 0.55         -- lama lompatan ke pelana (sambil berputar menghadap arah lari kuda)
+local HOP = 0.5           -- lama lompat turun ke samping kuda (lengkungnya dianimasikan client)
+local LINGER = 1.2        -- kuda berdiri sebentar setelah ditinggal, lalu lenyap ke awan
 local active, last, calling = {}, {}, {}
 
 local function puff(pos)
@@ -54,25 +58,6 @@ local function sound(parent, id, vol, speed)
 	return s
 end
 
-local function dismount(plr)
-	local a = active[plr]
-	if not a then return end
-	active[plr] = nil
-	local char = plr.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	plr:SetAttribute("Mounted", nil)
-	if hum then
-		-- ScaleTo dulu (ia ikut mengalikan HipHeight), baru HipHeight asli dipasang: kalau terbalik karakter tenggelam
-		if a.scale and char and char.Parent then pcall(function() char:ScaleTo(a.scale) end) end
-		hum.HipHeight = a.hip
-		hum.WalkSpeed = Core.baseSpeed(plr)   -- ScaleTo ikut mengalikan WalkSpeed: setel ulang dari CombatCore
-	end
-	if a.model and a.model.Parent then
-		puff(a.model.RootPart.Position)
-		a.model:Destroy()
-	end
-end
-
 -- tanah di bawah titik (abaikan karakter & kuda)
 local groundRP = RaycastParams.new()
 groundRP.FilterType = Enum.RaycastFilterType.Exclude
@@ -85,6 +70,72 @@ end
 local function flat(v)
 	v = Vector3.new(v.X, 0, v.Z)
 	return v.Magnitude > 1e-3 and v.Unit or Vector3.zAxis
+end
+
+-- titik mendarat saat turun: samping kiri kuda; kalau terhalang dinding coba kanan; kalau tetap terhalang: nil (turun di tempat)
+local wallRP = RaycastParams.new()
+wallRP.FilterType = Enum.RaycastFilterType.Exclude
+wallRP.RespectCanCollide = true
+local function landingSpot(m, hrp)
+	local ignore = {m}
+	for _, p in Players:GetPlayers() do if p.Character then table.insert(ignore, p.Character) end end
+	wallRP.FilterDescendantsInstances = ignore
+	groundRP.FilterDescendantsInstances = ignore
+	local fwd = flat(hrp.CFrame.LookVector)
+	local right = fwd:Cross(Vector3.yAxis).Unit
+	for _, side in {-1, 1} do
+		local dir = right * side
+		local low = hrp.Position - Vector3.new(0, 3, 0)
+		if not workspace:Raycast(hrp.Position, dir * 6.5, wallRP) and not workspace:Raycast(low, dir * 6.5, wallRP) then
+			local spot = hrp.Position + dir * 5.5
+			local hit = workspace:Raycast(spot + Vector3.new(0, 2, 0), Vector3.new(0, -40, 0), wallRP)
+			if hit and hit.Normal.Y > 0.5 then return hit.Position, fwd end
+		end
+	end
+	return nil, fwd
+end
+
+-- turun: smooth = lompat ke samping (kuda berdiri sebentar lalu lenyap ke awan); tidak smooth = langsung (meditasi, mati)
+local function dismount(plr, smooth)
+	local a = active[plr]
+	if not a then return end
+	active[plr] = nil
+	local char = plr.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local m = a.model
+	local rp = m and m.Parent and m:FindFirstChild("RootPart")
+	local spot, fwd
+	if smooth and rp and hum and hrp and hum.Health > 0 and char.Parent then spot, fwd = landingSpot(m, hrp) end
+	if spot then
+		-- lepas las penunggang; kuda tetap berdiri di tempat dan tetap dianimasikan client (atribut Summoner)
+		local w = rp:FindFirstChild("RiderWeld")
+		if w then w:Destroy() end
+		rp.Anchored = true
+		m:SetAttribute("Summoner", plr.UserId)
+		m:SetAttribute("Rider", nil)
+	end
+	plr:SetAttribute("Mounted", nil)
+	if hum then
+		-- ScaleTo dulu (ia ikut mengalikan HipHeight), baru HipHeight asli dipasang: kalau terbalik karakter tenggelam
+		if a.scale and char and char.Parent then pcall(function() char:ScaleTo(a.scale) end) end
+		hum.HipHeight = a.hip
+		hum.WalkSpeed = Core.baseSpeed(plr)   -- ScaleTo ikut mengalikan WalkSpeed: setel ulang dari CombatCore
+	end
+	if spot then
+		local p = spot + Vector3.new(0, hrp.Size.Y / 2 + hum.HipHeight, 0)
+		remote:FireClient(plr, "dismount", CFrame.lookAt(p, p + fwd), HOP)
+		sound(hrp, "107073250463751", 0.6, 1.25)            -- desir lompatan
+		task.delay(HOP + LINGER, function()
+			if m.Parent then
+				puff(rp.Position)
+				m:Destroy()
+			end
+		end)
+	elseif m and m.Parent then
+		puff(m.RootPart.Position)
+		m:Destroy()
+	end
 end
 
 local function mount(plr)
@@ -155,6 +206,8 @@ local function mount(plr)
 	m:SetAttribute("PhysProfile", "Steed")               -- surai & ekor pakai fisika pegas (BeastHairPhysics)
 	CS:AddTag(m, "HairPhysics")
 	m.Parent = workspace
+	local armorSet = Armor.equipped(plr)              -- pakai armor sesuai pilihan terakhir (DataStore)
+	if armorSet and Armor.owns(plr, armorSet) then Armor.apply(m, armorSet) end
 	puff(rp.Position)
 	FX.impact(rp.Position, "Steed", 16, Vector3.new(rp.Position.X, y0, rp.Position.Z))
 	local trail = Instance.new("ParticleEmitter")
@@ -227,7 +280,7 @@ remote.OnServerEvent:Connect(function(plr)
 	if calling[plr] then return end
 	if last[plr] and os.clock() - last[plr] < COOLDOWN then return end
 	last[plr] = os.clock()
-	if active[plr] then dismount(plr) else mount(plr) end
+	if active[plr] then dismount(plr, true) else mount(plr) end
 end)
 
 Players.PlayerAdded:Connect(function(plr)

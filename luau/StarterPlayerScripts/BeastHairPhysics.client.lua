@@ -125,7 +125,10 @@ RunService:BindToRenderStep("BeastHairPhysics", Enum.RenderPriority.Camera.Value
 			local rest = parentWorld(b) * b.CFrame                         -- tulang tanpa putaran fisika
 			local head = rest.Position
 			local k = scale / c.s0                                        -- model di-ScaleTo setelah dibangun
-			local target = rest * (c.tip * k)
+			local tip = c.tip * k
+			local sw = c.kind == "Tail" and model:GetAttribute("TailSwish")
+			if sw then tip = CFrame.fromAxisAngle(rest:VectorToObjectSpace(Vector3.yAxis), sw):VectorToWorldSpace(tip) end   -- kibasan ekor (SteedAnimator)
+			local target = rest * tip
 			local gust = (0.6 + 0.4 * math.noise(t * 0.8, c.depth * 0.13)) * S.wind
 			local acc = (target - c.p) * S.stiff + (Vector3.new(0, -S.gravity, 0) + windDir * gust) * c.len * k   -- relatif panjang ruas
 				- vel * S.drag * S.stiff * 0.02                                -- hambatan udara: tersibak berlawanan arah gerak
