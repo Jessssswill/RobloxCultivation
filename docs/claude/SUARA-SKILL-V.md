@@ -1,6 +1,18 @@
 # Sound effect skill V "Frozen Domain: Thousand Blades" (24 Des 2026)
 
-Status: **v7, satu momen dulu (es mekar), semua lapisannya es.** Halaman: `ROBLOX/SFX/SkillV/v7_mekar/DENGERIN.html` (1 gletser pecah, 2 kristal raksasa nyembul, 3 pilihan will + es gede). Kalau satu kena, resepnya dipakai ke seluruh skill. Belum ada yang di-upload atau masuk Roblox.
+Status: **v9, versi full nomor 2 (kristal raksasa nyembul) dan 3 (pilihan will + es gede), udah diselarasin. Nunggu will milih.** Halaman: `ROBLOX/SFX/SkillV/v9_selaras/DENGERIN.html`. Belum ada yang di-upload atau masuk Roblox.
+
+**Aturan selaras (will: "kadang soundnya bentrok", `sfx9.py`):**
+- Satu tangga nada: D# mayor, ngikutin suara yang udah dikunci will (881, 1476, 1693). Suara kunci nggak digeser, pendukungnya yang nyesuain.
+- Satu sumber bass per hantaman. Pendukung lain dipotong di bawah 170 Hz.
+- Pendukung turun 9 dB pas suara utama bunyi.
+- Ekor suara lama ditutup sebelum hantaman berikutnya (2,12 / 2,43 / 4,1 / 6,6).
+- Derak es jaraknya makin renggang, bukan acak.
+- Rekaman yang nadanya pecah dari sananya diganti, bukan digeser. Contoh: usapan versi 3 ganti Mixkit 2639 jadi Mixkit 2798 (Fantasy sword slide). Cek pakai `cek9.py` (gesekan) dan `bersih.py` (nyari rekaman bersih).
+
+Hasil ukur: -14,5 LUFS, puncak 0,81, nggak ada yang pecah. Sisa gesekan: versi 2 satu di usapan, versi 3 nol. Ini ukuran, bukan bukti enak didenger.
+
+Sebelumnya: v7 = 3 pilihan buat satu momen (es mekar), will minta nomor 2 dan 3 dibikin full (v8, belum selaras, `v8_full/`).
 
 **Koreksi will (v6):** video TikTok itu **standar kualitas** (berat, detail, rapi), bukan suara yang ditiru, dan jangan ditaruh di halaman pilihan. Skill es harus kedengeran es: beratnya dari bongkahan es dan danau beku beneran (Freesound CC0: 406220, 719169, 668786, 209818, 677716, 677718, 719973, 737896), bukan dari ledakan.
 
