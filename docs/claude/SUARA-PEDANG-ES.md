@@ -15,6 +15,7 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
 ## Pemasangan di game (24 Des 2026, will OK upload 6 file)
+- Panel pemilih lama `SwordSfxPicker` udah dihapus dari Studio dan repo (OK will, 24 Des). Versi lamanya ada di riwayat git, commit ce5e956.
 - **Kepasang dan jalan.** ID: swing_down 122119626412623, swing_up 96325126377215, swing_spin 119565346933951, swing_thrust 91377885478405, recover 103449624907407, flesh 93000659052379.
 - Dites di Play: nebas angin cuma ayunan, nebas serigala ada satu bacokan per tebasan, jalur pemain lain (`SwordComboRemote`) jalan. `recover` baru kelihatan di jalur pemain lain, belum di jalur pemain sendiri (kodenya sama).
 - Upload dari Claude butuh file/foldernya didaftarin di Studio: Assistant Settings > MCP Permissions > Local file access > Save.

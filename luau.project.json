@@ -207,10 +207,6 @@
 					"$path": "luau/StarterPlayerScripts/MountCamFX.client.lua",
 					"$ignoreUnknownInstances": true
 				},
-				"SwordSfxPicker": {
-					"$path": "luau/StarterPlayerScripts/SwordSfxPicker.client.lua",
-					"$ignoreUnknownInstances": true
-				},
 				"SwordComboRemote": {
 					"$path": "luau/StarterPlayerScripts/SwordComboRemote.client.lua",
 					"$ignoreUnknownInstances": true
