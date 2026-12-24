@@ -1,5 +1,14 @@
 # Sound effect skill V "Frozen Domain: Thousand Blades" (24 Des 2026)
 
+Status: **v6, nyari arah lewat satu momen dulu (es mekar).** v5 dibilang will "jelek banget". Halaman: `ROBLOX/SFX/SkillV/v6_mekar/DENGERIN.html` (3 arah + hantaman TikTok patokan + versi kemarin, volume disamain). Kalau satu arah kena, resep yang sama baru dipakai ke seluruh skill. Belum ada yang di-upload atau masuk Roblox.
+
+**Beda paling besar sama TikTok patokan (diukur, `beda.py`):**
+- Awal hantaman mereka gelap (pusat 150-950 Hz), punya kita cempreng (860-3300 Hz). Paket es isinya hampir semua desis tinggi.
+- Mereka punya nada panjang yang nyambung di bawah semua efek, kita nggak ada.
+
+Resep v6: ledakan/guntur gelap jadi badan (Mixkit 1694, 2186, 1703, 2777, 1300, 565), nada dari Imperial China Cinematic (CC BY 4.0, Shane Ivers, wajib kredit) dan Epic Transformation (CC0), es cuma detail. Patokan TikTok cuma buat dengerin di laptop, jangan masuk game.
+
+## Catatan v5
 Status: **v5 nunggu will milih.** Halaman racik: `ROBLOX/SFX/SkillV/v5/DENGERIN.html` (klik pilihan per bagian, salin baris "Pilihan lu"). Belum ada yang di-upload atau masuk Roblox.
 
 Udah dikunci will: tebasan no 10 (Mixkit 1476), mekar no 19 (Mixkit 881), pecah **26 + 28** (Mixkit 1693 + Lentikula Ice Spell Impact 1) dengan ekor beling di 26 dikecilin (di atas 1,1 kHz turun 13-22 dB mulai 0,1 detik sesudah ledakan).
