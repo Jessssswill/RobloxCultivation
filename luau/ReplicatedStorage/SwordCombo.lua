@@ -667,14 +667,21 @@ function SwordCombo.Play(char, index, hooks, styleName)
 		end
 		if grip and grip.Parent then
 			local c0 = bakedAt(clip, "GRIP", t) * gripBase.Rotation
+			local hold = gripBase.Position -- a posture may hold the hilt off-centre in the fist: slide there and back, no hop
 			if fadeIn < 0.999 or fadeOut < 0.999 then
 				-- crossfade the direction of the SWORD, not arm and fist separately (halfway those two don't add up)
 				local sword = handTurn(clipPose) * c0
-				if fadeIn < 0.999 then sword = (handTurn(from) * gripFrom.Rotation):Lerp(sword, fadeIn) end
-				if fadeOut < 0.999 then sword = (handTurn(animPose) * grip.C0.Rotation):Lerp(sword, fadeOut) end
+				if fadeIn < 0.999 then
+					sword = (handTurn(from) * gripFrom.Rotation):Lerp(sword, fadeIn)
+					hold = gripFrom.Position:Lerp(hold, fadeIn)
+				end
+				if fadeOut < 0.999 then
+					sword = (handTurn(animPose) * grip.C0.Rotation):Lerp(sword, fadeOut)
+					hold = hold:Lerp(grip.C0.Position, 1 - fadeOut)
+				end
 				c0 = handTurn(outPose):Inverse() * sword
 			end
-			c0 = CFrame.new(gripBase.Position) * c0.Rotation
+			c0 = CFrame.new(hold) * c0.Rotation
 			gripWant = gripC1 * c0:Inverse()
 			grip.C1 = gripWant * grip.C0 -- hand * C0 * C1^-1 = hand * c0 * (tool's own C1)^-1
 		end

@@ -1,4 +1,4 @@
-# Postur pegang pedang (preview Blender, belum masuk Roblox)
+# Postur pegang pedang (preview Blender; nomor 2 udah masuk game buat Ice dan Lotus)
 Diam, jalan (17 stud/dtk), lari (28 stud/dtk). Pakai rig, boneka, dan pedang v10 dari `../IceCombo`.
 - `postur.py` = semua postur ada di tabel `STYLE`. 0 = kira-kira yang sekarang di game (dari angka `WeaponLife`), 1 = bilah rendah ke samping, 2 = bilah tegak di balik lengan, 3 = bilah di bahu.
 - Cek angka (bilah kena tanah atau badan, tangan nyampe): `blender -b --factory-startup -P postur.py -- <out> check`

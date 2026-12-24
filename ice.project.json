@@ -61,6 +61,10 @@
 				"swordAura": {
 					"$path": "out/client/swordAura"
 				},
+				"WeaponLife": {
+					"$path": "luau/StarterPlayerScripts/WeaponLife.client.lua",
+					"$ignoreUnknownInstances": true
+				},
 				"SwordComboRemote": {
 					"$path": "luau/StarterPlayerScripts/SwordComboRemote.client.lua",
 					"$ignoreUnknownInstances": true

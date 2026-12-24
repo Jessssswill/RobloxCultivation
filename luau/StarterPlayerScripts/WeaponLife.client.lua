@@ -59,6 +59,26 @@ local BODY = {
 	leftShoulder = Vector3.new(-6, 0, -10),
 	leftElbow = Vector3.new(18, 0, 0),
 }
+-- Every kind of sword can have its own posture, picked by the Element attribute of the Tool (will 2026-12-24). No entry = STANCE above.
+-- Angles solved for the in-game torso (it leans 17 deg forward while moving) from tools/asset-scripts/PosturPedang, posture 2.
+local STYLES = {
+	default = { stance = STANCE, body = BODY, swing = 1, loose = 1, gripOffset = Vector3.zero },
+	-- blade upright behind the arm, the other hand folded in front of the belly; when sprinting the blade tips back and the left arm runs along
+	elegant = {
+		stance = {
+			idle = { shoulder = Vector3.new(-20, 0, 10), elbow = Vector3.new(8, 0, 0), grip = Vector3.new(215, -16, -75) },
+			walk = { shoulder = Vector3.new(0, 0, 11), elbow = Vector3.new(8, 0, 0), grip = Vector3.new(219, -19, -82) },
+			run = { shoulder = Vector3.new(-16, 0, 14), elbow = Vector3.new(10, 0, 0), grip = Vector3.new(255, -17, -76) },
+			air = { shoulder = Vector3.new(-14, 0, 30), elbow = Vector3.new(14, 0, 0), grip = Vector3.new(246, -35, -57) },
+		},
+		body = { waist = Vector3.new(3, 6, 0), neck = Vector3.new(-2, -7, 0), leftShoulder = Vector3.zero, leftElbow = Vector3.zero },
+		leftHand = { shoulder = Vector3.new(7, -59, 2), elbow = Vector3.new(60, 0, 0) },
+		swing = 0.35, -- calm: the sword arm hardly swings
+		loose = 0.25, -- and the wrist hardly plays, or the blade would rub through the sleeve
+		gripOffset = Vector3.new(0.1, -0.22, 0), -- studs in the fist (right, forward): hilt at the back of the hand, so the blade clears the forearm
+	},
+}
+local STYLE_OF = { Ice = "elegant", Lotus = "elegant" }
 local MOTION = {
 	spring = 55, -- joint spring stiffness
 	damping = 10, -- < 2*sqrt(spring) so it overshoots slightly
@@ -334,6 +354,8 @@ local function rigState(char)
 		pose = nil, -- { shoulder, elbow, grip } current spring values (degrees)
 		poseVel = nil,
 		air = 0,
+		tool = nil,
+		fold = 0, -- 0..1, left hand folded in front of the belly
 		stride = 0,
 		nextFidget = 0,
 		fidgetT = -1,
@@ -405,7 +427,7 @@ local function blend(a, b, t)
 	}
 end
 
-local function updateHold(char, s, dt, now)
+local function updateHold(char, s, dt, now, tool)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local animator = hum and hum:FindFirstChildOfClass("Animator")
 	local upper = char:FindFirstChild("RightUpperArm")
@@ -413,6 +435,11 @@ local function updateHold(char, s, dt, now)
 	if not (animator and upper and lower) then
 		return
 	end
+	if tool ~= s.tool then -- another sword in the hand: start in its posture instead of swinging over from the last one
+		s.tool, s.pose = tool, nil
+	end
+	local style = STYLES[STYLE_OF[tool:GetAttribute("Element")] or "default"]
+	local stance = style.stance
 	local want = (actionPlaying(animator) or char:GetAttribute("SwordAttacking")) and 0 or 1
 	s.hold += (want - s.hold) * math.min(1, dt * MOTION.fade)
 	local v = char.PrimaryPart.AssemblyLinearVelocity
@@ -424,16 +451,16 @@ local function updateHold(char, s, dt, now)
 	-- target stance from speed and air time
 	local walkT = math.clamp((speed - MOTION.walkFrom) / 6, 0, 1)
 	local runT = math.clamp((speed - MOTION.runFrom) / (MOTION.runFull - MOTION.runFrom), 0, 1)
-	local target = blend(blend(blend(STANCE.idle, STANCE.walk, walkT), STANCE.run, runT), STANCE.air, s.air)
+	local target = blend(blend(blend(stance.idle, stance.walk, walkT), stance.run, runT), stance.air, s.air)
 
 	-- stride swing, breathing, slow wrist drift, and the odd idle fidget
 	s.stride += speed * dt * MOTION.strideRate
-	local swing = math.sin(s.stride) * (MOTION.walkSwing * walkT * (1 - runT) + MOTION.runSwing * runT) * (1 - s.air)
+	local swing = math.sin(s.stride) * (MOTION.walkSwing * walkT * (1 - runT) + MOTION.runSwing * runT) * (1 - s.air) * style.swing
 	local idleT = (1 - walkT) * (1 - s.air)
 	local br = math.sin((now + s.phase) * math.pi * 2 * MOTION.breatheHz)
 	local b2 = math.sin((now + s.phase) * math.pi * 2 * MOTION.breatheHz + 1.1)
-	local wx = math.noise(now * 0.18, s.phase, 1) * MOTION.wander * idleT
-	local wy = math.noise(now * 0.13, s.phase, 2) * MOTION.wander * idleT
+	local wx = math.noise(now * 0.18, s.phase, 1) * MOTION.wander * idleT * style.loose
+	local wy = math.noise(now * 0.13, s.phase, 2) * MOTION.wander * idleT * style.loose
 	local fid = 0
 	if idleT > 0.9 then
 		if s.fidgetT < 0 and now > s.nextFidget then
@@ -449,12 +476,12 @@ local function updateHold(char, s, dt, now)
 			s.fidgetT = -1
 			s.nextFidget = now + MOTION.fidgetEvery[1] + math.random() * (MOTION.fidgetEvery[2] - MOTION.fidgetEvery[1])
 		else
-			fid = math.sin(t * math.pi) * MOTION.fidget
+			fid = math.sin(t * math.pi) * MOTION.fidget * style.loose
 		end
 	end
 	target.shoulder += Vector3.new(swing + br * MOTION.breathe.X * idleT, 0, 0)
 	target.elbow += Vector3.new(-swing * 0.6 + b2 * MOTION.breathe.Y * idleT, 0, 0)
-	target.grip += Vector3.new(swing * 0.8 + br * MOTION.breathe.Z * idleT + wx, wy + fid, fid * 0.5)
+	target.grip += Vector3.new(swing * 0.8 + br * MOTION.breathe.Z * idleT * style.loose + wx, wy + fid, fid * 0.5)
 
 	-- springs
 	if not s.pose then
@@ -469,7 +496,7 @@ local function updateHold(char, s, dt, now)
 	end
 
 	local w = s.hold
-	s.gripPose = CFrame.identity:Lerp(rad(s.pose.grip), w)
+	s.gripPose = CFrame.identity:Lerp(CFrame.new(style.gripOffset) * rad(s.pose.grip), w)
 	if w < 0.01 then
 		return
 	end
@@ -485,6 +512,15 @@ local function updateHold(char, s, dt, now)
 	if el then
 		el.Transform = el.Transform:Lerp(rad(s.pose.elbow), w)
 	end
+	s.fold += ((style.leftHand and (1 - runT) * (1 - s.air) or 0) - s.fold) * math.min(1, dt * 7)
+	if style.leftHand and s.fold * w > 0.01 then
+		local ls, le = joint("LeftUpperArm", "LeftShoulder"), joint("LeftLowerArm", "LeftElbow")
+		if ls and le then
+			ls.Transform = ls.Transform:Lerp(rad(style.leftHand.shoulder + Vector3.new(br * 1.5 * idleT + swing * 0.5, 0, 0)), s.fold * w)
+			le.Transform = le.Transform:Lerp(rad(style.leftHand.elbow + Vector3.new(b2 * 1.5 * idleT, 0, 0)), s.fold * w)
+		end
+	end
+	local body = style.body
 	local bw = w * idleT
 	if bw > 0.01 then
 		local sway = math.noise(now * 0.11, s.phase, 3)
@@ -493,10 +529,10 @@ local function updateHold(char, s, dt, now)
 				j.Transform = j.Transform * CFrame.identity:Lerp(rad(v), bw)
 			end
 		end
-		add(joint("UpperTorso", "Waist"), BODY.waist + Vector3.new(br * 1.5, sway * 4, 0))
-		add(joint("Head", "Neck"), BODY.neck + Vector3.new(-br * 1, -sway * 3 + wy * 0.6, 0))
-		add(joint("LeftUpperArm", "LeftShoulder"), BODY.leftShoulder + Vector3.new(br * 2, 0, -b2 * 1.5))
-		add(joint("LeftLowerArm", "LeftElbow"), BODY.leftElbow + Vector3.new(b2 * 3, 0, 0))
+		add(joint("UpperTorso", "Waist"), body.waist + Vector3.new(br * 1.5, sway * 4, 0))
+		add(joint("Head", "Neck"), body.neck + Vector3.new(-br * 1, -sway * 3 + wy * 0.6, 0))
+		add(joint("LeftUpperArm", "LeftShoulder"), body.leftShoulder + Vector3.new(br * 2, 0, -b2 * 1.5) * (1 - s.fold))
+		add(joint("LeftLowerArm", "LeftElbow"), body.leftElbow + Vector3.new(b2 * 3, 0, 0) * (1 - s.fold))
 	end
 end
 
@@ -522,8 +558,9 @@ RunService.Stepped:Connect(function(_, dt)
 	local now = os.clock()
 	for _, plr in ipairs(Players:GetPlayers()) do
 		local char = plr.Character
-		if char and char.PrimaryPart and heldTool(char) then
-			updateHold(char, rigState(char), dt, now)
+		local tool = char and char.PrimaryPart and heldTool(char)
+		if tool then
+			updateHold(char, rigState(char), dt, now, tool)
 		end
 	end
 end)
