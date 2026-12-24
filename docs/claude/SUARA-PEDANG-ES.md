@@ -15,7 +15,11 @@ Suara dipasin dulu ke video animasi di Blender, will dengerin di situ, baru yang
   - Es: ice-crack-02, crystal-shatter-04, magic-projectile-03
 
 ## Pemasangan di game (24 Des 2026, will OK upload 6 file)
-- Yang di-upload: `swing_down`, `swing_up`, `swing_spin`, `swing_thrust`, `recover`, `flesh_1` (dipanggil `flesh` di kode). ID diisi di tabel `S` di `SwordSfx.lua`.
+- **Kepasang dan jalan.** ID: swing_down 122119626412623, swing_up 96325126377215, swing_spin 119565346933951, swing_thrust 91377885478405, recover 103449624907407, flesh 93000659052379.
+- Dites di Play: nebas angin cuma ayunan, nebas serigala ada satu bacokan per tebasan, jalur pemain lain (`SwordComboRemote`) jalan. `recover` baru kelihatan di jalur pemain lain, belum di jalur pemain sendiri (kodenya sama).
+- Upload dari Claude butuh file/foldernya didaftarin di Studio: Assistant Settings > MCP Permissions > Local file access > Save.
+- `SwordSfx` didaftarin di `ice.project.json`, karena `SwordComboClient` sekarang butuh modul itu. Kalau Rojo lagi nyala, jangan edit script yang sama lewat Studio: perubahannya masuk dobel.
+- Yang di-upload: `swing_down`, `swing_up`, `swing_spin`, `swing_thrust`, `recover`, `flesh_1` (dipanggil `flesh` di kode). ID ada di tabel `S` di `SwordSfx.lua`.
 - Suara ngikutin jam klip lewat `onStep`, bukan `trail` atau timer. File ayunan mulai sebelum kena (langkah, kain, bilah ngebut), jadi mulainya hampir di awal klip. Kalau dimulai dari `trail`, awalannya kepotong.
 - `flesh` mulai 78 ms sebelum kena (desis bilah dulu), cuma kalau `IceComboFX.Target` nemu monster, satu kali per tebasan. `recover` cuma sesudah tusukan dan pemain diam.
 - Volume ngikutin `video.py` v11.

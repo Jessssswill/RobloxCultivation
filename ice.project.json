@@ -33,6 +33,10 @@
 				"$path": "luau/ReplicatedStorage/SwordFX.lua",
 				"$ignoreUnknownInstances": true
 			},
+			"SwordSfx": {
+				"$path": "luau/ReplicatedStorage/SwordSfx.lua",
+				"$ignoreUnknownInstances": true
+			},
 			"SwordComboClient": {
 				"$path": "luau/ReplicatedStorage/SwordComboClient.lua",
 				"$ignoreUnknownInstances": true

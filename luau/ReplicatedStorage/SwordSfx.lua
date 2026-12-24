@@ -12,12 +12,12 @@ local IceComboFX = require(RS:WaitForChild("IceComboFX"))
 local SwordSfx = {}
 
 local S = { -- asset id, second in the file where the blade lands
-	swing_down = { 0, 0.24 },
-	swing_up = { 0, 0.24 },
-	swing_spin = { 0, 0.40 },
-	swing_thrust = { 0, 0.40 },
-	recover = { 0, 0.33 },
-	flesh = { 0, 0.0785 }, -- the blade hisses in first, then the flesh
+	swing_down = { 122119626412623, 0.24 },
+	swing_up = { 96325126377215, 0.24 },
+	swing_spin = { 119565346933951, 0.40 },
+	swing_thrust = { 91377885478405, 0.40 },
+	recover = { 103449624907407, 0.33 },
+	flesh = { 93000659052379, 0.0785 }, -- the blade hisses in first, then the flesh
 }
 
 -- { sound, clip time where it lands, volume, speed, when }. The files start before the landing (steps, cloth, the blade
