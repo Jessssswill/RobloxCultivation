@@ -1,0 +1,1 @@
+local Playback=require(script.Parent.InkDragonBlenderPlayback) local C={} function C.Sample(t) local p=Playback.Sample(t) return p.character,0,p.direction end return C

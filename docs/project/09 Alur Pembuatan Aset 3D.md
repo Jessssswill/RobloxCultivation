@@ -161,7 +161,7 @@ Status per 19 Okt 2026. Daftar langkah yang kelewat ada di `status/Langkah susul
 | 1 | Iron Dao | Starter murid luar | v4 (5,5 stud, tekstur detail) di-approve Will 20 Okt 2026. Belum di-import ke Studio |
 | 2 | Spirit Sword | Hadiah quest pertama | Versi realistis selesai, di Studio (Tool + sarung). Belum dites dan di-approve Will |
 | 3 | Jian giok teratai (ref L3) | Drop Spirit Beast Forest | Selesai, di Studio. Belum dites dan di-approve Will |
-| 4 | Pedang lebar giok kepala naga (ref B1) | Drop boss Old Dragon Cave | Bilah selesai, di Studio. Kepala naga placeholder, nunggu keputusan commission. Belum di-approve |
+| 4 | Pedang lebar giok kepala naga (ref belum dipilih, bukan B1) | Drop boss Old Dragon Cave | Bilah selesai, di Studio. Kepala naga placeholder, nunggu keputusan commission. Belum di-approve |
 | 5 | Sky Sword (ref L4 + Mingjing.blend) | Senjata signature, dipakai untuk ultimate | Dioptimasi (4,8 stud, ~8,6k segitiga), di Studio. Belum dites dan di-approve Will |
 
 Detail referensi tiap senjata ada di `10 Katalog Referensi.md`.

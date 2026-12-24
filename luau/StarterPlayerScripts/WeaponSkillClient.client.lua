@@ -335,12 +335,12 @@ local function iceSpike(pos, dir, h, th, life)
 end
 
 -- balok es menyelimuti musuh yang membeku
-local function encase(m, t, th)
+local function encase(m, t, th, thin) -- thin = clear ice, so a frozen monster never hides what stands behind it (skill V)
 	local root = m:FindFirstChild("HumanoidRootPart")
 	if not root or not near(root.Position) then return end
 	local cf, size = m:GetBoundingBox()
-	local b = part(size * 1.15, cf, th.b, {Material = Enum.Material.Glass, Transparency = 0.45, Reflectance = 0.25})
-	local inner = part(size * 1.05, cf, th.a, {Material = Enum.Material.ForceField, Transparency = 0.3})
+	local b = part(size * (thin and 1.05 or 1.15), cf, th.b, {Material = Enum.Material.Glass, Transparency = thin and 0.85 or 0.45, Reflectance = thin and 0 or 0.25})
+	local inner = part(size * (thin and 1 or 1.05), cf, th.a, {Material = Enum.Material.ForceField, Transparency = thin and 1 or 0.3})
 	for _, p in {b, inner} do
 		local s = p.Size
 		p.Size = s * 0.6
@@ -356,8 +356,9 @@ local function frostTint(m, t)
 	local hl = Instance.new("Highlight")
 	hl.FillColor = THEME.Ice.b
 	hl.OutlineColor = THEME.Ice.a
-	hl.FillTransparency = 0.55
-	hl.OutlineTransparency = 0.4
+	hl.FillTransparency = 0.75
+	hl.OutlineTransparency = 1
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded -- the default draws the monster on top of the player
 	hl.Parent = m
 	Debris:AddItem(hl, t)
 end
@@ -852,7 +853,7 @@ local function cast(key)
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	local root = char:FindFirstChild("HumanoidRootPart")
 	if not (hum and root) or hum.Health <= 0 then return end
-	if player:GetAttribute("Casting") or player:GetAttribute("Meditating") or player:GetAttribute("Flying") then return end
+	if player:GetAttribute("SkillLock") or player:GetAttribute("Casting") or player:GetAttribute("Meditating") or player:GetAttribute("Flying") then return end
 	local s = SKILLS[el][key]
 	local id = el .. key
 	local now = os.clock()
@@ -1887,8 +1888,8 @@ function FX.Frost(m, t)
 	if m and m.Parent then frostTint(m, t) end
 end
 
-function FX.Freeze(m, t)
-	if m and m.Parent then encase(m, t, THEME.Ice) end
+function FX.Freeze(m, t, thin)
+	if m and m.Parent then encase(m, t, THEME.Ice, thin) end
 end
 
 function FX.PetalDance(root, radius, dur)

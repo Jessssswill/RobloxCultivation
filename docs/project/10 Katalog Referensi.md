@@ -23,7 +23,7 @@ Masalah teknis Mingjing yang harus dibereskan sebelum masuk Roblox:
 | 1 | Iron Dao (starter) | dao museum, guard bulat, pegangan tali | v3 semi-realistis selesai |
 | 2 | Spirit Sword (quest pertama) | L1 | Perlu dibikin ulang versi realistis |
 | 3 | Drop Spirit Beast Forest | **L3** jian giok teratai: hijau giok cocok dengan hutan | Belum |
-| 4 | Drop boss Old Dragon Cave | **B1** pedang lebar giok berkepala naga: pas dengan tema naga | Belum |
+| 4 | Drop boss Old Dragon Cave | Referensi belum dipilih. **B1 bukan buat pedang ini** (dikoreksi will 23 Des 2026) | Belum |
 | 5 | Sky Sword (signature ultimate) | **L4** Mingjing + model `Mingjing.blend` | Model ada, perlu dioptimasi |
 
 **Cadangan untuk update berikutnya:**
@@ -53,6 +53,8 @@ Masalah teknis Mingjing yang harus dibereskan sebelum masuk Roblox:
 **Kesimpulan gaya pegangan:**
 - **Jian dipegang satu tangan.** Tangan kiri membentuk jari pedang (K5). Ini yang membedakan game kita dari game katana.
 - **Dao boleh dua tangan** untuk serangan berat, dan satu tangan untuk serangan cepat.
+
+**B1** (`urf5mm9kmr1g1.png`): referensi **pedang terbang**, buat pose karakternya nanti (will, 23 Des 2026). Bukan referensi desain Dragon Jade Blade.
 
 ## 4. Gerakan battle
 
@@ -113,7 +115,7 @@ Pakaian di Roblox pakai **layered clothing** atau aksesori. Ini di luar kemampua
 1. Bikin ulang Spirit Sword versi semi-realistis, pakai `build_dao_real.py` sebagai template.
 2. Optimasi `Mingjing.blend` jadi Sky Sword: skala, segitiga, origin, gabung jadi 1 mesh Sword + QiGlow, lalu bake tekstur PBR.
 3. Bikin L3 (jian giok teratai), drop Spirit Beast Forest.
-4. Bikin B1 (pedang lebar giok kepala naga), drop boss Old Dragon Cave.
+4. Bikin Dragon Jade Blade, drop boss Old Dragon Cave (referensinya belum dipilih, bukan B1).
 5. Sarung pedang untuk Iron Dao dan Spirit Sword (lihat P2), dipasang di pinggang kiri.
 6. Animasi P1 sesuai tabel bagian 4. Mulai dari idle combat jian, combo ringan 1-3, dan parry.
 7. Props map gaya Tiongkok untuk temen yang pegang map: lentera, pilar merah, gerbang sekte (lihat K1 dan M3).

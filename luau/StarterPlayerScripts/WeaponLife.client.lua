@@ -43,14 +43,21 @@ local SWAY = {
 -- settle like a real arm carrying weight. All of it fades out while an attack/skill animation plays.
 local STANCE = {
 	-- blade up-forward at ~40 deg, hand in front of the belly, turned a little outward so it stays off the face
-	idle = { shoulder = Vector3.new(-60, 0, 0), elbow = Vector3.new(50, 0, 0), grip = Vector3.new(55, -15, 0) },
+	idle = { shoulder = Vector3.new(18, 0, 12), elbow = Vector3.new(28, 0, 0), grip = Vector3.new(128, -38, 0) },
 	-- same carry while walking (the stride swing is added on top); lower would put the tip into the ground
-	walk = { shoulder = Vector3.new(-60, 0, 0), elbow = Vector3.new(52, 0, 0), grip = Vector3.new(58, -15, 0) },
+	walk = { shoulder = Vector3.new(12, 0, 14), elbow = Vector3.new(24, 0, 0), grip = Vector3.new(158, -35, 0) },
 	-- running: arm hangs back, blade turned behind and ~15 deg up. grip Y twists the sword around the forearm; going
 	-- negative swings the blade out to the side on the way, so it never sweeps through the legs or the ground
-	run = { shoulder = Vector3.new(-95, 0, 0), elbow = Vector3.new(15, 0, 0), grip = Vector3.new(60, -170, 0) },
+	run = { shoulder = Vector3.new(-35, 0, 14), elbow = Vector3.new(10, 0, 0), grip = Vector3.new(280, -18, 0) }, -- 280 not -80: the springs then turn the blade over the top, never through the ground
 	-- in the air: arm a little up, blade out and back
-	air = { shoulder = Vector3.new(-72, 0, 0), elbow = Vector3.new(30, 0, 0), grip = Vector3.new(55, -120, 0) },
+	air = { shoulder = Vector3.new(-15, 0, 40), elbow = Vector3.new(20, 0, 0), grip = Vector3.new(290, -20, 0) },
+}
+-- v3 2026-12-21: arm posed absolutely (low relaxed carry, refs K3/K5/P2) + small whole-body touches while standing
+local BODY = {
+	waist = Vector3.new(-3, -14, 0),
+	neck = Vector3.new(0, 12, 0),
+	leftShoulder = Vector3.new(-6, 0, -10),
+	leftElbow = Vector3.new(18, 0, 0),
 }
 local MOTION = {
 	spring = 55, -- joint spring stiffness
@@ -65,8 +72,8 @@ local MOTION = {
 	breatheHz = 0.26,
 	breathe = Vector3.new(2, 3, 3), -- shoulder, elbow, grip degrees
 	wander = 5, -- slow wrist drift, degrees
-	fidgetEvery = { 6, 11 }, -- seconds between small wrist turns while idle
-	fidget = 18,
+	fidgetEvery = { 5, 9 }, -- seconds between small wrist turns while idle
+	fidget = 22,
 }
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -348,9 +355,20 @@ local function updateSway(char, s, dt, now)
 		s.weld, s.lastLook = nil, nil
 		return
 	end
-	if weld ~= s.weld or weld.C0 ~= s.written then -- new grip, or someone else changed it: take it as the base
-		s.weld, s.baseC0 = weld, weld.C0
+	-- base = the hand's grip attachment (where Roblox puts a fresh tool weld). Rebasing on weld.C0 compounded our own
+	-- turn into the base (the sword ended up pointing backwards). If another script writes the weld (cutscene), back off.
+	if weld ~= s.weld then
+		s.weld, s.written = weld, nil
 	end
+	local att = hand:FindFirstChild("RightGripAttachment")
+	if s.written and weld.C0 ~= s.written then
+		s.external = now + 0.5
+	end
+	if s.external and now < s.external then
+		s.written = weld.C0
+		return
+	end
+	s.baseC0 = att and att.CFrame or s.baseC0 or weld.C0
 	local look = root.CFrame.LookVector
 	local vel = root.AssemblyLinearVelocity
 	local target = Vector3.zero
@@ -372,7 +390,7 @@ local function updateSway(char, s, dt, now)
 	local off = CFrame.Angles(s.ang.X + b, s.ang.Y, s.ang.Z + b * 0.4)
 	local c0 = s.baseC0 * s.gripPose * off
 	weld.C0 = c0
-	s.written = c0
+	s.written = weld.C0 -- read it back: the engine rounds, and a mismatch looked like another script writing (froze 0.5 s, then jumped)
 end
 
 local function rad(v)
@@ -455,13 +473,30 @@ local function updateHold(char, s, dt, now)
 	if w < 0.01 then
 		return
 	end
-	local sh = upper:FindFirstChild("RightShoulder")
-	local el = lower:FindFirstChild("RightElbow")
+	local function joint(partName, jointName)
+		local part = char:FindFirstChild(partName)
+		return part and part:FindFirstChild(jointName)
+	end
+	local sh = joint("RightUpperArm", "RightShoulder")
+	local el = joint("RightLowerArm", "RightElbow")
 	if sh then
-		sh.Transform = sh.Transform * CFrame.identity:Lerp(rad(s.pose.shoulder), w)
+		sh.Transform = sh.Transform:Lerp(rad(s.pose.shoulder), w)
 	end
 	if el then
-		el.Transform = el.Transform * CFrame.identity:Lerp(rad(s.pose.elbow), w)
+		el.Transform = el.Transform:Lerp(rad(s.pose.elbow), w)
+	end
+	local bw = w * idleT
+	if bw > 0.01 then
+		local sway = math.noise(now * 0.11, s.phase, 3)
+		local add = function(j, v)
+			if j then
+				j.Transform = j.Transform * CFrame.identity:Lerp(rad(v), bw)
+			end
+		end
+		add(joint("UpperTorso", "Waist"), BODY.waist + Vector3.new(br * 1.5, sway * 4, 0))
+		add(joint("Head", "Neck"), BODY.neck + Vector3.new(-br * 1, -sway * 3 + wy * 0.6, 0))
+		add(joint("LeftUpperArm", "LeftShoulder"), BODY.leftShoulder + Vector3.new(br * 2, 0, -b2 * 1.5))
+		add(joint("LeftLowerArm", "LeftElbow"), BODY.leftElbow + Vector3.new(b2 * 3, 0, 0))
 	end
 end
 

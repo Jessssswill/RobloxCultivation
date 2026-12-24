@@ -1,6 +1,11 @@
 # CLAUDE.md – Qi Cultivation (Roblox, kultivasi action xianxia)
 
-Project will (Shen) + temen-temennya, semua mahasiswa software engineering. Baca ini dulu tiap sesi, terus `docs/claude/STATUS-KERJAAN.md` buat tahu kerjaan yang lagi jalan.
+Project will (Shen) + temen-temennya, semua mahasiswa software engineering. Baca ini dulu tiap sesi, terus `docs/claude/KESIMPULAN-DAN-FOKUS.md` (fokus sekarang + kesalahan yang nggak boleh keulang), terus `docs/claude/STATUS-KERJAAN.md` buat tahu kerjaan yang lagi jalan.
+
+## Fokus sekarang (keputusan will, 22 Des 2026)
+- **Satu hal dulu: 1 menit gameplay pedang es yang seru** (satu pedang, satu musuh, satu area). Langkahnya urut di `KESIMPULAN-DAN-FOKUS.md`.
+- Maksimal satu kerjaan aktif. Permintaan di luar langkah yang aktif: bilang ke will, tawarin dicatat dulu di "Ide yang disimpan".
+- Jangan connect Rojo pakai `default.project.json` sebelum PR #4 (cutscene) di-merge: 10 file cutscene di Studio bakal ketimpa versi lama. Pedang es pakai `ice.project.json`.
 
 ## Cara jawab
 - Bahasa Indonesia santai (gua/lu), padat tapi lengkap, jujur. Jangan pakai gaya AI (em-dash, kalimat template).

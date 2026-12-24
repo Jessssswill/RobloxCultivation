@@ -96,7 +96,7 @@ Kerjakan urutan kerja nomor 3 di Katalog bagian 7: jian giok teratai dari refere
 Ubah minimal 3 ciri dari referensi supaya jadi desain sendiri. Sebutkan ciri mana yang diubah.
 ```
 
-### Langkah 5: Drop boss Old Dragon Cave (B1)
+### Langkah 5: Drop boss Old Dragon Cave (B1 batal, itu referensi pose pedang terbang)
 ```
 Kerjakan urutan kerja nomor 4 di Katalog bagian 7: pedang lebar giok kepala naga dari referensi B1.
 Kepala naga itu bagian tersulit. Bikin versi yang bisa dicapai lewat script dulu, lalu nilai jujur apakah perlu commission.

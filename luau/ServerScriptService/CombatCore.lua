@@ -36,6 +36,24 @@ pcall(function() store = DSS:GetDataStore("QiCultivation_v1") end)
 local function defaults()
 	return {Qi = 0, Stage = 1, Race = "", SwordDao = 0, PalmDao = 0, Mats = {}, Lore = {}}
 end
+-- Cuma pemain yang datanya beneran kebaca yang boleh disimpan. Kalau muatnya gagal, data awal
+-- nggak boleh nimpa progres asli.
+local canSave = {}
+local leaving = {}
+local function dataKey(plr) return "u" .. plr.UserId end
+local function tryStore(tries, what, fn)
+	local delay = 1
+	for i = 1, tries do
+		local ok, res = pcall(fn)
+		if ok then return true, res end
+		warn(("[QiSword] DataStore %s failed (%d/%d): %s"):format(what, i, tries, tostring(res)))
+		if i < tries then
+			task.wait(delay)
+			delay *= 2
+		end
+	end
+	return false
+end
 
 function Core.sync(plr)
 	local d = Core.Data[plr]
@@ -58,12 +76,27 @@ function Core.sync(plr)
 	end
 end
 
+-- true = data siap dipakai. false = pemain keburu keluar atau dikeluarin karena datanya gagal dimuat.
 function Core.load(plr)
+	local studio = RunS:IsStudio()
 	local d
+	local ok, res = false, nil
 	if store then
-		local ok, res = pcall(function() return store:GetAsync("u" .. plr.UserId) end)
-		if ok and type(res) == "table" then d = res end
-		if not ok then warn("[QiSword] DataStore not active (needs publish + API access):", res) end
+		ok, res = tryStore(studio and 1 or 4, "load " .. plr.Name, function() return store:GetAsync(dataKey(plr)) end)
+	end
+	if not plr:IsDescendantOf(Players) then return false end
+	if ok and res ~= nil and type(res) ~= "table" then
+		warn("[QiSword] saved data has a wrong format, not touching it:", plr.Name, type(res))
+		ok = false
+	end
+	if ok then
+		d = res -- nil = pemain baru
+		canSave[plr] = true
+	elseif studio then
+		warn("[QiSword] Studio: playing with starter data, nothing will be saved (needs publish + API access)")
+	else
+		plr:Kick("Your progress couldn't be loaded, so we stopped here to keep it safe. Please rejoin in a moment.")
+		return false
 	end
 	local def = defaults()
 	d = d or def
@@ -83,13 +116,27 @@ function Core.load(plr)
 	Core.sync(plr)
 	plr:SetAttribute("TribReady", d.Stage % 3 == 0 and d.Stage < 9 and d.Qi >= Core.qiNeed(d.Stage))
 	plr:SetAttribute("DataLoaded", true)
+	return true
 end
 
 function Core.save(plr)
 	local d = Core.Data[plr]
-	if store and d then
-		pcall(function() store:SetAsync("u" .. plr.UserId, d) end)
-	end
+	if not (store and d and canSave[plr]) then return false end
+	return (tryStore(3, "save " .. plr.Name, function()
+		store:UpdateAsync(dataKey(plr), function()
+			-- pemainnya udah selesai disimpan dan keluar: percobaan yang telat jangan nulis lagi
+			if Core.Data[plr] ~= d then return nil end
+			return d, {plr.UserId}
+		end)
+	end))
+end
+
+-- Simpan terakhir pas pemain keluar atau server mati. Data dilepas SETELAH simpannya kelar.
+function Core.unload(plr)
+	if leaving[plr] then return end
+	leaving[plr] = true
+	Core.save(plr)
+	Core.Data[plr], canSave[plr], leaving[plr] = nil, nil, nil
 end
 
 -- ===== Helper VFX =====
@@ -466,7 +513,8 @@ function Core.dealDamage(plr, m, base, src, kb)
 	hl.Name = "HitFlash"
 	hl.FillColor = Color3.new(1, 1, 1)
 	hl.OutlineColor = CYAN
-	hl.FillTransparency = 0.25
+	hl.FillTransparency = 0.5
+	hl.DepthMode = Enum.HighlightDepthMode.Occluded -- or the flash paints over the attacker and the hit effects
 	hl.Enabled = true
 	hl.Parent = m
 	task.delay(0.09, function() if hl.Parent then hl.Enabled = false end end)
@@ -778,33 +826,6 @@ function Skills.QiPalm(plr, char, root, aim)
 		for _, m in Core.enemiesInRadius(endPos, 10) do Core.dealDamage(plr, m, 15, "palm", 30) end
 	end
 	fadeModel(palm, 0.25)
-end
-
--- V: hentakan bumi di sekitar diri
-function Skills.GroundShock(plr, char, root)
-	local d = Core.Data[plr]
-	local lvl2 = Core.daoLevel(d.PalmDao) >= 2
-	local radius = lvl2 and 20 or 16
-	local pos = ground(root.Position)
-	Core.ring(pos + Vector3.new(0, 0.2, 0), radius, GOLD, 0.45, 0.6)
-	Core.ring(pos + Vector3.new(0, 0.3, 0), radius * 0.6, Color3.new(1, 1, 1), 0.3, 0.4)
-	for i = 0, 11 do
-		local a = i / 12 * math.pi * 2
-		task.delay(i * 0.015, function()
-			local at = pos + Vector3.new(math.cos(a), 0, math.sin(a)) * radius * 0.6
-			local cf = CFrame.new(at - Vector3.new(0, 2, 0)) * CFrame.Angles(math.rad(math.random(-20, 20)), a, math.rad(math.random(-20, 20)))
-			local rock = Core.part(Vector3.new(2, 4, 2), cf, Color3.fromRGB(120, 110, 100), {Material = Enum.Material.Slate})
-			TS:Create(rock, TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {CFrame = cf + Vector3.new(0, 3.5, 0)}):Play()
-			Core.fade(rock, 0.5, Vector3.new(1, 1, 1), 0.6)
-		end)
-	end
-	Core.sparks(pos + Vector3.new(0, 1, 0), Color3.fromRGB(230, 210, 170), 30, 25)
-	for _, m in Core.enemiesInRadius(pos, radius) do
-		Core.dealDamage(plr, m, lvl2 and 32 or 25, "palm", 20)
-		m:SetAttribute("StunUntil", os.clock() + 0.7)
-		if not m:GetAttribute("Heavy") then m.HumanoidRootPart.AssemblyLinearVelocity += Vector3.new(0, 45, 0) end
-	end
-	shakeNear(pos, 0.7, 0.3, 40)
 end
 
 -- G (ultimate): Galaxy Severing Blade. Avatar emas raksasa muncul di belakang,

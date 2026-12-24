@@ -1,0 +1,79 @@
+{
+	"name": "qi-ice-skill-only",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"$className": "ReplicatedStorage",
+			"$ignoreUnknownInstances": true,
+			"IceLotusAnim": {
+				"$path": "luau/ReplicatedStorage/IceLotusAnim.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"SwordCombo": {
+				"$path": "luau/ReplicatedStorage/SwordCombo.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"IceLotus": {
+				"$path": "luau/ReplicatedStorage/IceLotus.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"FrozenDomain": {
+				"$path": "luau/ReplicatedStorage/FrozenDomain.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"IceComboAnim": {
+				"$path": "luau/ReplicatedStorage/IceComboAnim.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"IceComboFX": {
+				"$path": "luau/ReplicatedStorage/IceComboFX.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"SwordFX": {
+				"$path": "luau/ReplicatedStorage/SwordFX.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"SwordSfx": {
+				"$path": "luau/ReplicatedStorage/SwordSfx.lua",
+				"$ignoreUnknownInstances": true
+			},
+			"SwordComboClient": {
+				"$path": "luau/ReplicatedStorage/SwordComboClient.lua",
+				"$ignoreUnknownInstances": true
+			}
+		},
+		"StarterPlayer": {
+			"$className": "StarterPlayer",
+			"$ignoreUnknownInstances": true,
+			"StarterPlayerScripts": {
+				"$className": "StarterPlayerScripts",
+				"$ignoreUnknownInstances": true,
+				"IceLotusClient": {
+					"$path": "luau/StarterPlayerScripts/IceLotusClient.client.lua",
+					"$ignoreUnknownInstances": true
+				},
+				"SkillCameraGuard": {
+					"$path": "out/client/skillCameraGuard.client.luau"
+				},
+				"SwordAuraPlayer": {
+					"$path": "out/client/swordAuraPlayer.client.luau"
+				},
+				"swordAura": {
+					"$path": "out/client/swordAura"
+				},
+				"SwordComboRemote": {
+					"$path": "luau/StarterPlayerScripts/SwordComboRemote.client.lua",
+					"$ignoreUnknownInstances": true
+				}
+			}
+		},
+		"ServerScriptService": {
+			"$className": "ServerScriptService",
+			"$ignoreUnknownInstances": true,
+			"IceLotusServer": {
+				"$path": "luau/ServerScriptService/IceLotusServer.server.lua",
+				"$ignoreUnknownInstances": true
+			}
+		}
+	}
+}

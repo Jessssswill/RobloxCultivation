@@ -14,7 +14,7 @@ return function(tool, opts)
 		local char = tool.Parent
 		if typeof(step) ~= "number" or step % 1 ~= 0 or not char or plr.Character ~= char then return end
 		local root = char:FindFirstChild("HumanoidRootPart")
-		if not root then return end
+		if not root or (char:GetAttribute("ComboLockUntil") or 0) > os.clock() then return end -- no basic attacks during skill V
 		local clip = SwordCombo.Get(step, SwordCombo.StyleOf(tool))
 		if not clip then return end
 		-- anti-spam (exploiters firing the heavy finisher over and over): a hit must be the next contact of the same clip,

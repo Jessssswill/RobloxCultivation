@@ -24,12 +24,11 @@ local SKILLS = {
 	{key = KC.Z, name = "Crescent", label = "Crescent", cd = 3, sword = true},
 	{key = KC.X, name = "SwordRain", label = "Sword Rain", cd = 8, sword = true},
 	{key = KC.C, name = "QiPalm", label = "Qi Palm", cd = 5},
-	{key = KC.V, name = "GroundShock", label = "Ground Shock", cd = 7},
 	{key = KC.G, name = "SkySword", label = "Galaxy Blade", cd = 3, sword = true, ult = true, title = "GALAXY SEVERING BLADE"},
 	{key = KC.H, name = "HeavenPalm", label = "Heaven Palm", cd = 25, ult = true, req = 7, title = "PALM OF THE NINE HEAVENS"},
 	{key = KC.U, name = "DivineDragon", label = "Divine Dragon", cd = 3, ult = true, req = 1, title = "NINE HEAVENS DIVINE DRAGON"},
 }
-local LEN = {Crescent = 0.7, SwordRain = 0.85, SkySword = 4.3, QiPalm = 0.7, GroundShock = 0.85, HeavenPalm = 1.9, DivineDragon = 7.6}
+local LEN = {Crescent = 0.7, SwordRain = 0.85, SkySword = 4.3, QiPalm = 0.7, HeavenPalm = 1.9, DivineDragon = 7.6}
 
 local char, hum, root, animator
 local tracks = {}
@@ -71,28 +70,26 @@ local IVORY = Color3.fromRGB(246, 234, 204)
 local F_TITLE = Font.new("rbxasset://fonts/families/Fondamento.json")
 local F_BODY = Font.new("rbxasset://fonts/families/Merriweather.json")
 local F_BODY_B = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold)
-local panel = make("Frame", {Name="CultivationStatus",Position=UDim2.fromOffset(20,66),Size=UDim2.fromOffset(346,180),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0},gui)
+local panel = make("Frame", {Name="CultivationStatus",Position=UDim2.fromOffset(20,66),Size=UDim2.fromOffset(200,86),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0},gui)
 make("UIGradient",{Color=ColorSequence.new({
  ColorSequenceKeypoint.new(0,PAPER_EDGE),ColorSequenceKeypoint.new(.10,PAPER),
  ColorSequenceKeypoint.new(.50,Color3.fromRGB(247,235,204)),ColorSequenceKeypoint.new(.90,PAPER),ColorSequenceKeypoint.new(1,PAPER_EDGE)
 })},panel)
 make("UIStroke",{Color=WOOD,Thickness=2,Transparency=0},panel)
-local inset=make("Frame",{Name="CinnabarBorder",Position=UDim2.fromOffset(6,6),Size=UDim2.new(1,-12,1,-12),BackgroundTransparency=1,BorderSizePixel=0},panel)
+local inset=make("Frame",{Name="CinnabarBorder",Position=UDim2.fromOffset(4,4),Size=UDim2.new(1,-8,1,-8),BackgroundTransparency=1,BorderSizePixel=0},panel)
 make("UIStroke",{Color=CINNABAR,Thickness=1,Transparency=.22},inset)
-local inner=make("Frame",{Position=UDim2.fromOffset(9,9),Size=UDim2.new(1,-18,1,-18),BackgroundTransparency=1,BorderSizePixel=0},panel)
-make("UIStroke",{Color=GOLD_DIM,Thickness=1,Transparency=.45},inner)
 for _,c in {{0,0},{1,0},{0,1},{1,1}} do
  local anchor=Vector2.new(c[1],c[2])
- for _,size in {Vector2.new(11,2),Vector2.new(2,11)} do
+ for _,size in {Vector2.new(8,2),Vector2.new(2,8)} do
   make("Frame",{AnchorPoint=anchor,Position=UDim2.fromScale(c[1],c[2]),Size=UDim2.fromOffset(size.X,size.Y),BackgroundColor3=CINNABAR,BorderSizePixel=0},inset)
  end
 end
 for _,y in {0,1} do
- local rod=make("Frame",{Name="ScrollRod",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,y),Size=UDim2.new(1,12,0,7),BackgroundColor3=WOOD,BorderSizePixel=0,ZIndex=3},panel)
+ local rod=make("Frame",{Name="ScrollRod",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,y),Size=UDim2.new(1,8,0,5),BackgroundColor3=WOOD,BorderSizePixel=0,ZIndex=3},panel)
  corner(rod,3)
  make("UIGradient",{Rotation=90,Color=ColorSequence.new(Color3.fromRGB(153,97,54),Color3.fromRGB(54,28,15))},rod)
  for _,x in {0,1} do
-  local cap=make("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(x,.5),Size=UDim2.fromOffset(11,11),BackgroundColor3=SCROLL_GOLD,BorderSizePixel=0,ZIndex=4},rod)
+  local cap=make("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(x,.5),Size=UDim2.fromOffset(8,8),BackgroundColor3=SCROLL_GOLD,BorderSizePixel=0,ZIndex=4},rod)
   corner(cap,5) make("UIStroke",{Color=GOLD_DIM,Thickness=1},cap)
  end
 end
@@ -101,38 +98,36 @@ local function statusLabel(props,parent)
  for k,v in props do t[k]=v end
  return t
 end
-statusLabel({Name="CultivationHeading",Position=UDim2.fromOffset(18,14),Size=UDim2.fromOffset(265,14),FontFace=F_BODY_B,TextSize=10,TextColor3=CINNABAR,TextXAlignment=Enum.TextXAlignment.Left,Text="修 行 境 界   ·   CULTIVATION"},panel)
 local statusScale=make("UIScale",{Name="ResponsiveStatusScale",Scale=1},panel)
 local function fitStatusPanel()
  local view=workspace.CurrentCamera
- if view then statusScale.Scale=math.clamp((view.ViewportSize.X-40)/346,.72,1) end
+ if view then statusScale.Scale=math.clamp((view.ViewportSize.X-40)/200,.72,1) end
 end
 fitStatusPanel()
 if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(fitStatusPanel) end
-local realmL=statusLabel({Name="Realm",Position=UDim2.fromOffset(18,29),Size=UDim2.fromOffset(267,30),FontFace=F_TITLE,TextSize=25,TextXAlignment=Enum.TextXAlignment.Left,Text="Iron Bone Early"},panel)
-make("UITextSizeConstraint",{MinTextSize=17,MaxTextSize=25},realmL)
+local realmL=statusLabel({Name="Realm",Position=UDim2.fromOffset(14,9),Size=UDim2.fromOffset(144,20),FontFace=F_TITLE,TextSize=18,TextXAlignment=Enum.TextXAlignment.Left,Text="Iron Bone Early"},panel)
+make("UITextSizeConstraint",{MinTextSize=12,MaxTextSize=18},realmL)
 realmL.TextScaled=true
-local seal=make("Frame",{Name="CultivationSeal",Position=UDim2.new(1,-49,0,20),Size=UDim2.fromOffset(29,31),Rotation=7,BackgroundColor3=CINNABAR,BorderSizePixel=0,ZIndex=4},panel)
+local seal=make("Frame",{Name="CultivationSeal",Position=UDim2.new(1,-34,0,9),Size=UDim2.fromOffset(19,20),Rotation=7,BackgroundColor3=CINNABAR,BorderSizePixel=0,ZIndex=4},panel)
 corner(seal,2) make("UIStroke",{Color=Color3.fromRGB(120,18,14),Thickness=1},seal)
-local sealLine=make("Frame",{Position=UDim2.fromOffset(3,3),Size=UDim2.new(1,-6,1,-6),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=5},seal)
+local sealLine=make("Frame",{Position=UDim2.fromOffset(2,2),Size=UDim2.new(1,-4,1,-4),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=5},seal)
 make("UIStroke",{Color=IVORY,Transparency=.5,Thickness=1},sealLine)
-statusLabel({Size=UDim2.fromScale(1,1),Text="氣",TextSize=21,TextColor3=IVORY,FontFace=F_BODY_B,ZIndex=6},seal)
-local line=make("Frame",{Position=UDim2.fromOffset(18,61),Size=UDim2.new(1,-36,0,1),BackgroundColor3=GOLD_DIM,BackgroundTransparency=.5,BorderSizePixel=0},panel)
+statusLabel({Size=UDim2.fromScale(1,1),Text="氣",TextSize=14,TextColor3=IVORY,FontFace=F_BODY_B,ZIndex=6},seal)
 local function bar(y,color,name)
- local bg=make("Frame",{Name=name.."Track",Position=UDim2.fromOffset(18,y),Size=UDim2.new(1,-36,0,17),BackgroundColor3=Color3.fromRGB(48,33,24),BorderSizePixel=0,ClipsDescendants=true,ZIndex=3},panel)
+ local bg=make("Frame",{Name=name.."Track",Position=UDim2.fromOffset(14,y),Size=UDim2.new(1,-28,0,14),BackgroundColor3=Color3.fromRGB(48,33,24),BorderSizePixel=0,ClipsDescendants=true,ZIndex=3},panel)
  corner(bg,2)
  make("UIStroke",{Color=GOLD_DIM,Thickness=1,Transparency=.1},bg)
  local fill=make("Frame",{Name=name.."Fill",Size=UDim2.fromScale(0,1),BackgroundColor3=color,BorderSizePixel=0,ZIndex=3},bg)
  corner(fill,2)
  make("UIGradient",{Rotation=90,Color=ColorSequence.new(Color3.fromRGB(230,224,197),Color3.fromRGB(133,117,88))},fill)
  local shine=make("Frame",{Size=UDim2.new(1,0,0,1),BackgroundColor3=IVORY,BackgroundTransparency=.65,BorderSizePixel=0,ZIndex=4},fill)
- local t=statusLabel({Name=name.."Value",Size=UDim2.fromScale(1,1),FontFace=F_BODY_B,TextSize=11,TextColor3=IVORY,TextStrokeColor3=Color3.fromRGB(27,18,12),TextStrokeTransparency=.25,ZIndex=5},bg)
+ local t=statusLabel({Name=name.."Value",Size=UDim2.fromScale(1,1),FontFace=F_BODY_B,TextSize=10,TextColor3=IVORY,TextStrokeColor3=Color3.fromRGB(27,18,12),TextStrokeTransparency=.25,ZIndex=5},bg)
  return fill,t
 end
-local qiFill,qiText=bar(71,Color3.fromRGB(78,158,150),"Qi")
-local hpFill,hpText=bar(95,Color3.fromRGB(185,60,43),"HP")
-local infoL=statusLabel({Name="CultivationDetails",Position=UDim2.fromOffset(18,120),Size=UDim2.new(1,-36,0,30),TextSize=10,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,TextWrapped=true},panel)
-local tribL=statusLabel({Name="TribulationNotice",Position=UDim2.fromOffset(18,155),Size=UDim2.new(1,-36,0,13),TextSize=10,FontFace=F_BODY_B,TextXAlignment=Enum.TextXAlignment.Left,TextColor3=CINNABAR,Text=""},panel)
+local qiFill,qiText=bar(33,Color3.fromRGB(78,158,150),"Qi")
+local hpFill,hpText=bar(50,Color3.fromRGB(185,60,43),"HP")
+local infoL=statusLabel({Name="CultivationDetails",Position=UDim2.fromOffset(14,68),Size=UDim2.new(1,-28,0,12),TextSize=10,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top},panel)
+local tribL=statusLabel({Name="TribulationNotice",Position=UDim2.fromOffset(14,82),Size=UDim2.new(1,-28,0,12),TextSize=9,FontFace=F_BODY_B,TextXAlignment=Enum.TextXAlignment.Left,TextColor3=CINNABAR,Text=""},panel)
 
 -- slot skill
 local slotsF = make("Frame", {AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -84), Size = UDim2.fromOffset(6 * 74, 70), BackgroundTransparency = 1}, gui)
@@ -386,7 +381,7 @@ local function onChar(c)
 	animator = hum:WaitForChild("Animator")
 	mouse.TargetFilter = c
 	tracks = {}
-	for _, n in {"Crescent", "SwordRain", "SkySword", "QiPalm", "GroundShock", "HeavenPalm", "Parry", "Block", "Dash", "Meditate", "Fly"} do
+	for _, n in {"Crescent", "SwordRain", "SkySword", "QiPalm", "HeavenPalm", "Parry", "Block", "Dash", "Meditate", "Fly"} do
 		tracks[n] = loadTrack(n)
 	end
 	tracks.DivineDragon = loadSeq(DRAGON_KS)
@@ -397,7 +392,7 @@ end
 player.CharacterAdded:Connect(onChar)
 if player.Character then task.spawn(onChar, player.Character) end
 
-local function alive() return char and hum and hum.Health > 0 and root end
+local function alive() return char and hum and hum.Health > 0 and root and not player:GetAttribute("SkillLock") end -- SkillLock = skill V pedang es lagi jalan
 
 local function cancelActions()
 	for _, t in animator:GetPlayingAnimationTracks() do
@@ -1134,8 +1129,9 @@ RunS.RenderStepped:Connect(function()
 	qiFill.Size = UDim2.fromScale(math.clamp(qi / need, 0, 1), 1)
 	qiText.Text = ("Qi  %d / %d"):format(qi, need)
 	local race = player:GetAttribute("Race")
-	infoL.Text = ("%s\nSword Dao %d  ·  Palm Dao %d  ·  Mats %d"):format((race and race ~= "") and race or "No origin", player:GetAttribute("SwordDao") or 0, player:GetAttribute("PalmDao") or 0, player:GetAttribute("Mats") or 0)
+	infoL.Text = ("%s · Sword %d · Palm %d · Mats %d"):format((race and race ~= "") and race or "No origin", player:GetAttribute("SwordDao") or 0, player:GetAttribute("PalmDao") or 0, player:GetAttribute("Mats") or 0)
 	tribL.Text = player:GetAttribute("TribReady") and "Peak reached! Go to the Tribulation Arena" or ""
+	panel.Size = UDim2.fromOffset(200, tribL.Text ~= "" and 100 or 86)
 	if hum then
 		hpFill.Size = UDim2.fromScale(math.clamp(hum.Health / hum.MaxHealth, 0, 1), 1)
 		hpText.Text = ("HP  %d / %d"):format(hum.Health, hum.MaxHealth)
