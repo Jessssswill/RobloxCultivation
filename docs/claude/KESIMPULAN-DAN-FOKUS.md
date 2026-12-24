@@ -12,7 +12,7 @@ Dikerjain urut. Langkah berikutnya baru mulai kalau yang sekarang udah memenuhi 
 
 | # | Langkah | Selesai kalau |
 |---|---|---|
-| 1 | **Beresin repo dan Studio** (sekarang di sini) | Tabel "Beda Studio dan repo" di bawah kosong, semua branch yang kepakai udah masuk `main` |
+| 1 | **Beresin repo dan Studio** (24 Des: script udah sama semua, tinggal PR-nya di-merge ke `main`) | Tabel "Beda Studio dan repo" di bawah kosong, semua branch yang kepakai udah masuk `main` |
 | 2 | Kunci gerakan: postur, basic attack, lalu gerakan skill V | will bilang OK habis main sendiri di Studio, bukan dari gambar |
 | 3 | Pedang es v10 | Kepasang di tangan, dilihat dari kamera main, will OK |
 | 4 | Satu musuh yang reaksinya enak pas dipukul | Tiap pukulan combo kelihatan dan kerasa kena, tanpa lihat angka damage |
@@ -57,40 +57,31 @@ Cerita, cutscene (PR #4), ult Ink Brush, aura pedang, pedang lain, skill baru, b
 4. **Dites di hutan sambil dikerubungin monster** sebelum dibilang jadi, bukan cuma di lapangan kosong.
 5. Hampir semua tanaman di map `CanQuery = false`, jadi raycast biasa nggak ngelihat mereka. Jangan ngandelin raycast buat ngecek kamera ketutupan.
 
-## Beda Studio dan repo (dicek 22 Des 2026)
+## Beda Studio dan repo (dicek 24 Des 2026: beres)
 
-Dicek dengan bandingin isi script Studio (Edit) dan repo di ReplicatedStorage, ServerScriptService, StarterPlayerScripts, dan StarterGui. Script di dalam Tool, model, dan Workspace belum dicek.
+Dicek dengan bandingin sidik jari semua 241 script di Studio (Edit), termasuk yang di dalam Tool, model, dan Workspace. **Nol yang beda, dan nggak ada script terpakai yang cuma ada di Studio.** Semuanya ada di branch `claude/beresin-studio-repo`, kecuali cutscene (di bawah).
 
-**JANGAN connect Rojo pakai `default.project.json` sebelum bagian A beres.** Versi Studio bakal ketimpa.
+- 5 script yang dulu beda (`WeaponLife`, `SteedServer`, `SteedClient`, `BeastHairPhysics`, `HeavenCloudsPrime`): yang dipakai versi Studio, karena versi repo cuma salinan lama. `WeaponLife` Studio = postur v3 dari branch `project-thread-da4l6v` + perbaikan bug loncat 22 Des, jadi branch itu nggak perlu di-merge.
+- Script yang dulu cuma ada di Studio (Ink Brush lama, tunggangan, map, tribulasi, alat dev) masuk ke `luau/` dan dipetain. Yang di dalam Tool/model ada di `luau/dalam_model/`.
+- Salinan backup lama di `ServerStorage` (`QiClient_lama`, `ZonaLookV3_sebelum_*`, `SteedServer_sebelum_skala`, combo lama, Ink Brush V1) sengaja nggak ditarik.
 
-**A. Ada di dua tempat tapi isinya beda (5 script)**
+**Rojo mana yang boleh connect:**
 
-| Script | Studio (byte) | Repo (byte) |
-|---|---|---|
-| `WeaponLife` | 19860 | 18283 (branch postur: 20332) |
-| `SteedServer` | 14359 | 11706 |
-| `SteedClient` | 7150 | 19218 |
-| `BeastHairPhysics` | 6682 | 6450 |
-| `HeavenCloudsPrime` | 673 | 294 |
+| Project | Boleh? |
+|---|---|
+| `ice.project.json` | Boleh. Cuma script pedang es |
+| `luau.project.json` | Isinya udah sama dengan Studio, tapi belum pernah dicoba connect |
+| `default.project.json` | **JANGAN.** Cutscene di Studio = branch `cutscene-finishing` (PR #4, dibekuin), sedangkan `main` masih versi lama. 10 file cutscene bakal ketimpa. Boleh lagi sesudah PR #4 di-merge |
 
-`QiClient` di Studio sama dengan file di laptop, tapi perubahannya (panel status diperkecil) belum di-commit.
+Kalau Rojo lagi nyala, edit script di file, jangan di Studio juga (24 Des kejadian: perubahan masuk dobel).
 
-**B. Cuma ada di Studio, nggak ada di git (50 script)**
-
-- Ink Brush lama: 22 modul di `InkM1Assets`, plus `InkQiCombat`, `InkSkillServer`, `InkM1Server`, `InkSkillReplicator`, `InkM1Replicator`.
-- Tunggangan: `SteedConfig`, `SteedFX`, `SteedArmor`, `SteedArmorServer`, `SteedAnimator`, `SteedSpeed`.
-- Map dan dunia: `FireCavePortals`, `NinthPillarPortals`, `TownNPCs`, `LanyunNPCDress`, `DuanyunVillagers`, `DuanyunMotion`, `LanyunMist`, `SuarLanyun`, `LavaFlow`, `PillarSky`, `HeavenAmbience`, `ZonaLookV3`, `StepAssist`.
-- Tribulasi: `FeishengTribulation`, `FeishengClient`.
-- Alat dev: `DevFastTravel`, `DevFastTravelGui.Click`.
-
-**C. Branch**
+**Branch**
 
 | Branch | Kondisi | Rencana |
 |---|---|---|
-| `claude/ice-lotus-anim-v3` | Script skill V sama persis dengan Studio, 12 commit belum di-push | Push, PR ke `main`. Isinya udah termasuk `project-thread-itxsti` |
-| `claude/project-thread-9sbx8p` (Ink Brush) | Sama persis dengan Studio, nggak konflik | Merge biar aman, lalu bekuin |
-| `claude/project-thread-da4l6v` (postur) | Beda dari Studio | Backup versi Studio, bandingin, pilih satu |
-| `cutscene-finishing` (PR #4) | Dibekuin | Biarin kebuka, jangan di-merge |
+| `claude/beresin-studio-repo` | Isinya `ice-lotus-anim-v3` + Ink Brush (`project-thread-9sbx8p`) + semua script Studio | PR ke `main`, nunggu OK will |
+| `claude/project-thread-da4l6v` (postur) | Udah kewakilan `WeaponLife` versi Studio | Nggak usah di-merge |
+| `cutscene-finishing` (PR #4) | Dibekuin, sama persis dengan Studio (18 file dicek) | Biarin kebuka, jangan di-merge |
 
 ## Cara mulai dan nutup sesi
 
