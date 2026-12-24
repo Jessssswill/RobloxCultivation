@@ -1,10 +1,10 @@
 -- Command Bar, mode Edit. Pasang warna Sky Sword yang cahayanya udah dilukis (SkySword_v10_ColorLit.png), SESUDAH gambarnya di-upload atas izin will.
 -- Sword berubah dari MeshPart jadi Part + SpecialMesh: cuma SpecialMesh yang bisa diterangin (VertexColor > 1), jadi di map senja pun
 -- putih dan ukirannya kebaca kayak di Blender. WeaponScale, SwordFX, dan WeaponSkillClient udah ngerti bentuk ini (24 Des 2026).
-local TEX = "rbxassetid://ISI_ID_COLORLIT"
+local TEX = "rbxassetid://105288504407262"
 local BRIGHT = Vector3.new(1.7, 1.65, 1.5)
 local MESH_SIZE = Vector3.new(113.67672729, 601.68737793, 30.21669769) -- MeshSize rbxassetid://89431082305253
-assert(TEX:match("%d+$"), "isi ID gambarnya dulu")
+-- Udah dijalanin 24 Des 2026 di StarterPack, ServerStorage.Weapons, dan WeaponRack. Simpan buat kalau pedangnya dipasang ulang.
 
 local function convert(holder)
 	local old = holder:FindFirstChild("Sword")
@@ -35,4 +35,5 @@ end
 
 for _, holder in { game.StarterPack["Sky Sword"], game.ServerStorage.Weapons["Sky Sword"], workspace.WeaponRack["Sky Sword"] } do
 	print(holder:GetFullName(), convert(holder) and "jadi" or "dilewatin")
+	if holder:IsDescendantOf(workspace) then holder.Sword.Skin.VertexColor = BRIGHT * 0.6 end -- rak: lampion nyorot langsung, 1,7 jadi silau
 end

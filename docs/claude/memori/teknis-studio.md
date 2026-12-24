@@ -38,4 +38,6 @@ Popup palsu "Roblox Studio Disconnected / Recovery required, Error 0x89AF2" nyur
 - Nyoba tekstur tanpa upload: taruh PNG di folder `content/textures/...` versi Studio yang aktif, pakai `rbxasset://textures/...`. Cuma kelihatan di laptop itu, hapus lagi habis tes.
 - `game_lit.py` + `game_lit_paint.py` (`tools/asset-scripts/SkySword/`) = panggang cahaya render ke gambar warna, 20-30 detik; ngatur tampilan cukup paint, 6 detik.
 - Alat screenshot MCP ninggalin `CameraType` = Scriptable, jadi `SkillCameraGuard` ngira ada skill. Balikin ke Custom sebelum ngetes kamera.
-- `workspace.IceComboFX` di mode Edit = sisa pool mesh tebasan (35 MeshPart nggak kelihatan) dari modul `IceComboFX` yang pernah di-require di Edit. Belum dihapus, nunggu izin will.
+- `workspace.IceComboFX` sisa di mode Edit udah dihapus 24 Des (izin will). Muncul lagi kalau modul `IceComboFX` di-require di mode Edit.
+- Gambar yang baru di-upload jangan langsung di-PreloadAsync: kalau servernya belum siap, Studio nyimpen "gagal" dan `rbxassetid://ID` tampil item sekitar 10 menit (24 Des: normal sendiri tanpa buka ulang Studio). Ngecek gambarnya sehat atau nggak: `rbxassetid://ID&version=1` (kunci cache beda), khusus tes.
+- Tabel lemah (`__mode = "k"`) dengan kunci Instance bisa kosong sewaktu-waktu walau Instance-nya masih ada. Simpan nilai asli di atribut Instance-nya.

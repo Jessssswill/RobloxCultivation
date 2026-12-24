@@ -10,6 +10,7 @@
 -- Nothing here replicates; the server never sees these offsets (hitboxes are unaffected).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
 
 local camera = workspace.CurrentCamera
 
@@ -101,7 +102,6 @@ local MOTION = {
 -- tassel chains
 ---------------------------------------------------------------------------------------------------------------------
 local chains = {} -- [MeshPart] = state
-local original = setmetatable({}, { __mode = "k" }) -- [Bone] = { cf, scale } as imported; we overwrite bone CFrames
 
 local function rotationBetween(a, b)
 	local axis = a:Cross(b)
@@ -127,13 +127,14 @@ local function buildChain(tassel, handle)
 	end
 	local scale = (tassel.Parent and tassel.Parent:GetAttribute("AppliedScale")) or 1
 	for _, b in ipairs(bones) do -- back to the imported pose (scaled to the current weapon size) before reading it
-		local o = original[b]
-		if not o then
-			o = { cf = b.CFrame, scale = scale }
-			original[b] = o
+		-- as imported; we overwrite bone CFrames. On the bone itself: a weak table forgets it while the sword is in the backpack
+		local cf, was = b:GetAttribute("Rest"), b:GetAttribute("RestScale")
+		if not cf then
+			cf, was = b.CFrame, scale
+			b:SetAttribute("Rest", cf)
+			b:SetAttribute("RestScale", scale)
 		end
-		local k = scale / o.scale
-		b.CFrame = o.cf - o.cf.Position + o.cf.Position * k
+		b.CFrame = cf - cf.Position + cf.Position * (scale / was)
 	end
 	local hcf = handle.CFrame
 	local rest, restRot, len = {}, {}, {}
@@ -595,13 +596,48 @@ local function auraLamp(char)
 	end
 end
 
+-- Skin (SpecialMesh with VertexColor > 1, see tools/asset-scripts/SkySword): made bright for the dusk of Lanyun. In a zone that is
+-- lit much stronger (Laolong) the same value burns the blade white and the engraving disappears, so it comes down with the light.
+local SKIN = { light = 0.62, least = 0.5 } -- light = Ambient x exposure up to which the full value is right (Lanyun 0.59, Shiqiao 0.62, Laolong 1.3)
+local function lightLevel()
+	local a = Lighting.Ambient
+	return (a.R * 0.3 + a.G * 0.59 + a.B * 0.11) * 2 ^ Lighting.ExposureCompensation
+end
+local function skinLight(char, level)
+	local tool = heldTool(char)
+	local sword = tool and tool:FindFirstChild("Sword")
+	local skin = sword and sword:FindFirstChild("Skin")
+	if not skin then return end
+	local full = skin:GetAttribute("Full") -- kept on the mesh itself: a weak table forgets instances and the dimming piled up
+	if not full then
+		full = skin.VertexColor
+		skin:SetAttribute("Full", full)
+	end
+	local k = skin.VertexColor.X / full.X
+	local want = math.clamp(SKIN.light / math.max(level, 0.01), SKIN.least, 1)
+	if math.abs(want - k) > 0.01 then
+		skin.VertexColor = full * (k + (want - k) * 0.5) -- the zones fade into each other, so does this
+	end
+end
+task.spawn(function() -- a SpecialMesh only starts loading when it is drawn: the first draw of the sword was an empty hand for seconds
+	local list = {}
+	for _, d in game:GetService("StarterPack"):GetDescendants() do
+		if d:IsA("SpecialMesh") then table.insert(list, d) end
+	end
+	if #list > 0 then game:GetService("ContentProvider"):PreloadAsync(list) end
+end)
+
 RunService.Heartbeat:Connect(function(dt)
 	local now = os.clock()
 	local lamps = now >= lampAt
+	local level = lamps and lightLevel()
 	if lamps then lampAt = now + 0.2 end
 	for _, plr in ipairs(Players:GetPlayers()) do
 		local char = plr.Character
-		if char and lamps then auraLamp(char) end
+		if char and lamps then
+			auraLamp(char)
+			skinLight(char, level)
+		end
 		if char and heldTool(char) then
 			updateSway(char, rigState(char), dt, now)
 		end
