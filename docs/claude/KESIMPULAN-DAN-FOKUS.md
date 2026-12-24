@@ -12,8 +12,8 @@ Dikerjain urut. Langkah berikutnya baru mulai kalau yang sekarang udah memenuhi 
 
 | # | Langkah | Selesai kalau |
 |---|---|---|
-| 1 | **Beresin repo dan Studio** (24 Des: script udah sama semua, tinggal PR-nya di-merge ke `main`) | Tabel "Beda Studio dan repo" di bawah kosong, semua branch yang kepakai udah masuk `main` |
-| 2 | Kunci gerakan: postur, basic attack, lalu gerakan skill V | will bilang OK habis main sendiri di Studio, bukan dari gambar |
+| 1 | Beresin repo dan Studio (**selesai 24 Des**, PR #8) | Tabel "Beda Studio dan repo" di bawah kosong, semua branch yang kepakai udah masuk `main` |
+| 2 | **Kunci gerakan: postur, basic attack, lalu gerakan skill V** (sekarang di sini) | will bilang OK habis main sendiri di Studio, bukan dari gambar |
 | 3 | Pedang es v10 | Kepasang di tangan, dilihat dari kamera main, will OK |
 | 4 | Satu musuh yang reaksinya enak pas dipukul | Tiap pukulan combo kelihatan dan kerasa kena, tanpa lihat angka damage |
 | 5 | Rapiin area tarung, tes ke 3-5 orang | Mereka main tanpa dijelasin, dan mau main lagi tanpa disuruh |
@@ -59,7 +59,7 @@ Cerita, cutscene (PR #4), ult Ink Brush, aura pedang, pedang lain, skill baru, b
 
 ## Beda Studio dan repo (dicek 24 Des 2026: beres)
 
-Dicek dengan bandingin sidik jari semua 241 script di Studio (Edit), termasuk yang di dalam Tool, model, dan Workspace. **Nol yang beda, dan nggak ada script terpakai yang cuma ada di Studio.** Semuanya ada di branch `claude/beresin-studio-repo`, kecuali cutscene (di bawah).
+Dicek dengan bandingin sidik jari semua 241 script di Studio (Edit), termasuk yang di dalam Tool, model, dan Workspace. **Nol yang beda, dan nggak ada script terpakai yang cuma ada di Studio.** Semuanya ada di `main` (PR #8), kecuali cutscene (di bawah).
 
 - 5 script yang dulu beda (`WeaponLife`, `SteedServer`, `SteedClient`, `BeastHairPhysics`, `HeavenCloudsPrime`): yang dipakai versi Studio, karena versi repo cuma salinan lama. `WeaponLife` Studio = postur v3 dari branch `project-thread-da4l6v` + perbaikan bug loncat 22 Des, jadi branch itu nggak perlu di-merge.
 - Script yang dulu cuma ada di Studio (Ink Brush lama, tunggangan, map, tribulasi, alat dev) masuk ke `luau/` dan dipetain. Yang di dalam Tool/model ada di `luau/dalam_model/`.
@@ -79,7 +79,7 @@ Kalau Rojo lagi nyala, edit script di file, jangan di Studio juga (24 Des kejadi
 
 | Branch | Kondisi | Rencana |
 |---|---|---|
-| `claude/beresin-studio-repo` | Isinya `ice-lotus-anim-v3` + Ink Brush (`project-thread-9sbx8p`) + semua script Studio | PR ke `main`, nunggu OK will |
+| `claude/beresin-studio-repo` | Isinya `ice-lotus-anim-v3` + Ink Brush (`project-thread-9sbx8p`) + semua script Studio | Udah di-merge ke `main` 24 Des (PR #8). Kerjaan baru: branch baru dari `main` |
 | `claude/project-thread-da4l6v` (postur) | Udah kewakilan `WeaponLife` versi Studio | Nggak usah di-merge |
 | `cutscene-finishing` (PR #4) | Dibekuin, sama persis dengan Studio (18 file dicek) | Biarin kebuka, jangan di-merge |
 

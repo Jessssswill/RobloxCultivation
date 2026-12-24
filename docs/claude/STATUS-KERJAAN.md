@@ -1,6 +1,6 @@
 # Status kerjaan (per 24 Des 2026)
 
-**Langkah aktif: 1, beresin repo dan Studio (tinggal merge PR `claude/beresin-studio-repo`). Sesudah itu langkah 2: will main dan nilai gerakan (postur, basic attack, skill V).** Urutan, daftar yang dibekuin, dan beda Studio vs repo ada di `KESIMPULAN-DAN-FOKUS.md`. Baris di tabel bawah yang termasuk daftar beku jangan dilanjutin dulu.
+**Langkah aktif: 2, kunci gerakan.** Langkah 1 selesai 24 Des (PR #8). Nunggu will main pakai Sky Sword dan nilai: postur (diam, jalan, lari), basic attack (diam dan sambil lari), gerakan + kamera skill V. Urutan, daftar yang dibekuin, dan beda Studio vs repo ada di `KESIMPULAN-DAN-FOKUS.md`. Baris di tabel bawah yang termasuk daftar beku jangan dilanjutin dulu.
 
 Kerjaan yang masih jalan waktu pindah dari Claude project (cloud) ke Claude Code laptop. Update file ini tiap ada progres.
 
