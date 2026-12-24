@@ -1,12 +1,14 @@
 # Sound effect skill V "Frozen Domain: Thousand Blades" (24 Des 2026)
 
-Status: **v6, nyari arah lewat satu momen dulu (es mekar).** v5 dibilang will "jelek banget". Halaman: `ROBLOX/SFX/SkillV/v6_mekar/DENGERIN.html` (3 arah + hantaman TikTok patokan + versi kemarin, volume disamain). Kalau satu arah kena, resep yang sama baru dipakai ke seluruh skill. Belum ada yang di-upload atau masuk Roblox.
+Status: **v7, satu momen dulu (es mekar), semua lapisannya es.** Halaman: `ROBLOX/SFX/SkillV/v7_mekar/DENGERIN.html` (1 gletser pecah, 2 kristal raksasa nyembul, 3 pilihan will + es gede). Kalau satu kena, resepnya dipakai ke seluruh skill. Belum ada yang di-upload atau masuk Roblox.
+
+**Koreksi will (v6):** video TikTok itu **standar kualitas** (berat, detail, rapi), bukan suara yang ditiru, dan jangan ditaruh di halaman pilihan. Skill es harus kedengeran es: beratnya dari bongkahan es dan danau beku beneran (Freesound CC0: 406220, 719169, 668786, 209818, 677716, 677718, 719973, 737896), bukan dari ledakan.
 
 **Beda paling besar sama TikTok patokan (diukur, `beda.py`):**
 - Awal hantaman mereka gelap (pusat 150-950 Hz), punya kita cempreng (860-3300 Hz). Paket es isinya hampir semua desis tinggi.
 - Mereka punya nada panjang yang nyambung di bawah semua efek, kita nggak ada.
 
-Resep v6: ledakan/guntur gelap jadi badan (Mixkit 1694, 2186, 1703, 2777, 1300, 565), nada dari Imperial China Cinematic (CC BY 4.0, Shane Ivers, wajib kredit) dan Epic Transformation (CC0), es cuma detail. Patokan TikTok cuma buat dengerin di laptop, jangan masuk game.
+Resep v6 (ditinggal, badannya ledakan jadi nggak kerasa es): ledakan/guntur gelap jadi badan (Mixkit 1694, 2186, 1703, 2777, 1300, 565), nada dari Imperial China Cinematic (CC BY 4.0, Shane Ivers, wajib kredit) dan Epic Transformation (CC0), es cuma detail. Patokan TikTok cuma buat dengerin di laptop, jangan masuk game.
 
 ## Catatan v5
 Status: **v5 nunggu will milih.** Halaman racik: `ROBLOX/SFX/SkillV/v5/DENGERIN.html` (klik pilihan per bagian, salin baris "Pilihan lu"). Belum ada yang di-upload atau masuk Roblox.
