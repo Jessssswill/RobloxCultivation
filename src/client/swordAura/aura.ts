@@ -109,6 +109,13 @@ function ready(tex: string): boolean {
 interface Node {
 	at: Attachment;
 	t: number;
+	/** Bentuk helaian di titik ini (orbit.ts), dihitung sekali: t-nya nggak pernah berubah. */
+	ang: number;
+	r: number;
+	z: number;
+	base: number;
+	sway: number;
+	height: number;
 	pos: Vector3;
 	vel: Vector3;
 	/** Posisi yang digambar: pos dengan tarikan searah bilah dikurangi. */
@@ -133,6 +140,13 @@ interface Past {
 }
 interface Ribbon {
 	beam: Beam;
+	tex: string;
+	/** Nilai terakhir yang ditulis: nulis properti Beam mahal, jadi yang nggak berubah dilewatin. */
+	on: boolean;
+	curve: number;
+	w0: number;
+	w1: number;
+	bright: number;
 	seg: number;
 	segs: number;
 	layer: number;
@@ -181,6 +195,8 @@ export class SwordAura {
 	private lastTip?: Vector3;
 	private lastRoot?: Vector3;
 	private started = false;
+	/** Semua helaian lagi masuk ke bilah (lari): nggak dihitung sama sekali. */
+	private folded = false;
 
 	constructor(
 		readonly tier: number,
@@ -254,9 +270,17 @@ export class SwordAura {
 		const nodes: Node[] = [];
 		const n = this.detail.nodes;
 		for (let i = 0; i < n; i++) {
+			const t = i / (n - 1);
+			const [ang, r, z, half] = sample(STREAMS[index].keys, t);
 			nodes.push({
 				at: this.point(),
-				t: i / (n - 1),
+				t,
+				ang,
+				r,
+				z,
+				base: half,
+				sway: STREAMS[index].sway * smooth(0.06, 0.45, t),
+				height: math.clamp((z - BASE_Z) / (TIP_Z - BASE_Z), 0, 1),
 				pos: Vector3.zero,
 				vel: Vector3.zero,
 				draw: Vector3.zero,
@@ -277,8 +301,15 @@ export class SwordAura {
 				// tanpa tekstur sutra (belum di-upload) helaiannya jadi pita polos tipis
 				const plain = b.Texture === "";
 				if (plain) b.Color = new ColorSequence(Color3.fromRGB(150, 210, 255));
+				b.Enabled = false;
 				ribbons.push({
 					beam: b,
+					tex: b.Texture,
+					on: false,
+					curve: -1,
+					w0: -1,
+					w1: -1,
+					bright: -1,
 					seg: i,
 					segs: n - 1,
 					layer,
@@ -418,22 +449,33 @@ export class SwordAura {
 		const eye = cam ? cam.CFrame.Position : base.add(front.mul(20));
 		const steps = dt > 1 / 45 ? 2 : 1;
 		const h = math.min(dt, 1 / 15) / steps;
-		for (const s of this.strands) {
-			const def = STREAMS[s.index];
-			const turn = this.phase * def.turn;
+		// calm <= 0,1 = openAt buat gerak 0 di semua tinggi: helaiannya nggak kelihatan, jadi cukup titik partikelnya yang ikut bilah
+		if (calm <= 0.1 && skill === undefined) {
+			for (const s of this.strands) {
+				for (const n of s.nodes) {
+					n.open = 0;
+					n.skillOpen = 1;
+					n.at.Position = base.add(up.mul((n.z - BASE_Z) * scale));
+				}
+				if (!this.folded) for (const rb of s.ribbons) this.showRibbon(rb, false);
+			}
+			this.folded = true;
+			this.started = false;
+		} else this.folded = false;
+		for (const s of this.folded ? [] : this.strands) {
+			const turn = this.phase * STREAMS[s.index].turn;
 			for (const n of s.nodes) {
-				const [ang, r, z, half] = sample(def.keys, n.t);
-				const wave = def.sway * smooth(0.06, 0.45, n.t) * math.sin(TAU * 1.15 * n.t - this.phase);
-				const a = ang + turn;
+				const { r, z, height } = n;
+				const wave = n.sway * math.sin(TAU * 1.15 * n.t - this.phase);
+				const a = n.ang + turn;
 				const out = side.mul(math.cos(a)).add(front.mul(math.sin(a)));
-				const height = math.clamp((z - BASE_Z) / (TIP_Z - BASE_Z), 0, 1);
 				n.skillOpen = skill !== undefined && beats ? openAt(height, skill, beats) : 1;
 				// gerak: nyusut dari ujung ke gagang, pas berhenti tumbuh lagi dari gagang ke ujung
 				n.open = n.skillOpen * smooth(0, 0.35, (calm - 0.1) * 1.5 - height);
 				const goal = base
 					.add(up.mul((z - BASE_Z + wave * 0.8) * scale))
 					.add(out.mul((r + wave * 0.6) * reach * (0.1 + 0.9 * n.open)));
-				n.half = half * scale * n.open ** 0.7;
+				n.half = n.base * scale * n.open ** 0.7;
 				if (!this.started || jumped || n.open < 0.01) {
 					n.pos = goal;
 					n.vel = Vector3.zero;
@@ -467,29 +509,44 @@ export class SwordAura {
 					across = ref.sub(dir.mul(ref.Dot(dir)));
 				}
 				wide = across.Unit;
-				s.nodes[i].at.WorldCFrame = CFrame.fromMatrix(s.nodes[i].draw, dir, wide);
+				s.nodes[i].at.CFrame = CFrame.fromMatrix(s.nodes[i].draw, dir, wide);
 			}
 			for (const rb of s.ribbons) {
 				const n0 = s.nodes[rb.seg];
 				const n1 = s.nodes[rb.seg + 1];
 				const span = n1.draw.sub(n0.draw).Magnitude / 3;
 				const b = rb.beam;
-				b.Enabled = this.shown > 0 && n0.open + n1.open > 0.02 && ready(b.Texture);
-				if (!b.Enabled) continue;
-				b.CurveSize0 = span;
-				b.CurveSize1 = span;
+				this.showRibbon(rb, this.shown > 0 && n0.open + n1.open > 0.02 && ready(rb.tex));
+				if (!rb.on) continue;
+				if (math.abs(span - rb.curve) > 0.004) {
+					rb.curve = span;
+					b.CurveSize0 = span;
+					b.CurveSize1 = span;
+				}
 				const spread = rb.layer === 0 ? 2 : 3;
 				const thin = rb.plain ? 0.06 : 1;
-				b.Width0 = n0.half * spread * thin;
-				b.Width1 = n1.half * spread * thin;
+				const w0 = n0.half * spread * thin;
+				const w1 = n1.half * spread * thin;
+				if (math.abs(w0 - rb.w0) > 0.002) {
+					rb.w0 = w0;
+					b.Width0 = w0;
+				}
+				if (math.abs(w1 - rb.w1) > 0.002) {
+					rb.w1 = w1;
+					b.Width1 = w1;
+				}
 				// yang lewat depan bilah lebih terang dari yang di belakang
 				const mid = n0.draw.add(n1.draw).mul(0.5).sub(base);
 				const depth = mid.sub(up.mul(mid.Dot(up))).Dot(look) / scale;
-				b.Brightness = rb.light * (0.95 - 0.4 * math.clamp(depth, -1, 1) + 0.9 * this.slash) * 1.05;
+				const bright = rb.light * (0.95 - 0.4 * math.clamp(depth, -1, 1) + 0.9 * this.slash) * 1.05;
+				if (math.abs(bright - rb.bright) > 0.015) {
+					rb.bright = bright;
+					b.Brightness = bright;
+				}
 				b.SetTextureOffset((rb.seg / rb.segs - (this.phase / TAU) * (rb.layer + 1)) % 1);
 			}
 		}
-		this.started = true;
+		this.started = !this.folded;
 
 		// ---- cahaya tipis di tepi bilah
 		this.glow0.WorldPosition = base;
@@ -516,6 +573,12 @@ export class SwordAura {
 			this.lastBurst = this.clock;
 			this.burst(tip, base, swing);
 		}
+	}
+
+	private showRibbon(rb: Ribbon, on: boolean) {
+		if (rb.on === on) return;
+		rb.on = on;
+		rb.beam.Enabled = on;
 	}
 
 	/** Pas gerak: kilat sekali dari gagang ke ujung, terus bayangan bilah yang makin ke belakang makin pudar. */

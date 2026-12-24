@@ -31,3 +31,11 @@ Popup palsu "Roblox Studio Disconnected / Recovery required, Error 0x89AF2" nyur
 - Urutan: git pull, npm install (sekali), npx rbxtsc, `..\Rojo\rojo-7.7.1-windows-x86_64\rojo.exe serve`.
 - Script dalam Tool (luau/dalam_model) nggak disinkron Rojo; pasang lewat Command Bar (tools/asset-scripts/Animations_v4/Pasang stub combo (Command Bar).lua).
 - MonsterSpawner mati lewat MonsterSpawner.meta.json. TS weaponScale udah dimatiin (dobel sama WeaponScaleServer).
+
+## Warna pedang (24 Des 2026)
+- Lampu `QiAura` (CombatCore.applyAura) di punggung pemain mewarnai senjata di tangan. `WeaponLife` matiin lampunya di layar pemain selama Tool punya atribut `Element`.
+- MeshPart nggak bisa lebih terang dari teksturnya. `SpecialMesh.VertexColor` > 1 bisa, tapi harus di Part biasa (SpecialMesh di dalam MeshPart nggak ngaruh). Neon + TextureID nggak menyala.
+- Nyoba tekstur tanpa upload: taruh PNG di folder `content/textures/...` versi Studio yang aktif, pakai `rbxasset://textures/...`. Cuma kelihatan di laptop itu, hapus lagi habis tes.
+- `game_lit.py` + `game_lit_paint.py` (`tools/asset-scripts/SkySword/`) = panggang cahaya render ke gambar warna, 20-30 detik; ngatur tampilan cukup paint, 6 detik.
+- Alat screenshot MCP ninggalin `CameraType` = Scriptable, jadi `SkillCameraGuard` ngira ada skill. Balikin ke Custom sebelum ngetes kamera.
+- `workspace.IceComboFX` di mode Edit = sisa pool mesh tebasan (35 MeshPart nggak kelihatan) dari modul `IceComboFX` yang pernah di-require di Edit. Belum dihapus, nunggu izin will.

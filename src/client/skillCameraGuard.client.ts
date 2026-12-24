@@ -5,6 +5,8 @@
 // caster must stay visible in studs (default 4), SkillCamDepth = how far behind the caster it must be clear too (default 0).
 // SkillCamSolo = true: only the caster is in the picture (close-up of the sword), all monsters and people are gone for a moment.
 // SkillCamKeep = true on a monster: part of the shot (being cut right now), only fades when the lens is about to enter it.
+// Basic attacks count too, on the normal camera: while swinging and FIGHT seconds after, only the plants the Roblox camera cannot
+// push itself out of (CanQuery or CanCollide off) turn into ghosts. Monsters and walls stay as they are.
 // Most of the map's plants have CanQuery off, so rays and normal overlap queries never see them.
 
 const Players = game.GetService("Players");
@@ -17,6 +19,12 @@ const FADE_IN = 14; // per second
 const FADE_OUT = 3.5;
 const FADE_OUT_PERSON = 7;
 const PERSON = 2.4; // people and monsters only go when they cover the caster himself, not when they stand beside the ice
+
+const FIGHT = 2.5; // seconds
+const FIGHT_RADIUS = 2.2;
+const FIGHT_NEAR = 5;
+const FIGHT_GHOST = 0.88; // a trace of the trunk stays, it is still something you walk around
+const FIGHT_EVERY = 0.1; // seconds between looks
 
 type Fadeable = BasePart | Decal;
 interface Unit {
@@ -32,6 +40,11 @@ const units = new Map<Instance, Unit>();
 const owned = new Set<BasePart>(); // a part belongs to ONE unit: leaves inside a tree model would otherwise be faded twice and never come back
 let scannedAt: Vector3 | undefined;
 let lift = 0;
+const TAIL = 5; // seconds after the skill, at most
+const TAIL_PERSON = 1.2; // wolves biting the caster keep covering him: without this limit they stayed invisible until they were dead
+let filmedAt = 0;
+let fightUntil = 0;
+let nextLook = 0;
 let tail = false; // the skill is over, but the normal camera landed behind a tree: stay on until the player can be seen again
 
 const GRASS = (Workspace.Terrain as Terrain & { GrassLength: number }).GrassLength * 3; // studs; game scripts may read it, only plugins may change it
@@ -123,13 +136,13 @@ function setFade(u: Unit, k: number): void {
 }
 
 /** does this part cover anything between the lens and the subject? */
-function blocks(p: BasePart, person: boolean, from: Vector3, dir: Vector3, reach: number, radius: number, spread: number): boolean {
+function blocks(p: BasePart, person: boolean, from: Vector3, dir: Vector3, reach: number, radius: number, spread: number, near = person ? 6 : 12): boolean {
 	const size = p.Size.div(2);
 	const bound = size.Magnitude;
 	const to = p.Position.sub(from);
 	const along = to.Dot(dir);
 	if (along < -bound || along > reach + bound) return false;
-	const near = person ? 6 : 12; // this close to the lens the whole picture must be free
+	// near: this close to the lens the whole picture must be free
 	const widest = math.max(radius, near * spread) + 1.5;
 	if (to.sub(dir.mul(along)).Magnitude > bound + widest) return false;
 	const cf = p.CFrame;
@@ -164,19 +177,26 @@ RunService.BindToRenderStep("SkillCameraGuard", Enum.RenderPriority.Camera.Value
 	const cam = Workspace.CurrentCamera;
 	const char = lp.Character;
 	const root = char?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
+	const now = os.clock();
 	let on = false;
+	let fight = false;
 	if (cam && char && root) {
 		const cf = cam.CFrame;
 		const to = root.Position.sub(cf.Position);
 		const asked = lp.GetAttribute("SkillCam") === true;
 		const filming = asked || (cam.CameraType === Enum.CameraType.Scriptable && to.Magnitude < 75 && to.Magnitude > 2 && to.Unit.Dot(cf.LookVector) > 0.6);
-		if (filming) tail = true;
-		else if (tail) tail = to.Magnitude > 2 && to.Magnitude < 75 && scannedAt !== undefined && scannedAt.sub(root.Position).Magnitude < 35;
-		on = filming || tail;
-		if (on) {
+		if (filming) {
+			tail = true;
+			filmedAt = now;
+		} else if (tail) tail = now - filmedAt < TAIL && to.Magnitude > 2 && to.Magnitude < 75 && scannedAt !== undefined && scannedAt.sub(root.Position).Magnitude < 35;
+		if (char.GetAttribute("SwordAttacking") === true) fightUntil = now + FIGHT;
+		fight = !filming && !tail && now < fightUntil;
+		on = filming || tail || fight;
+		if (on && !(fight && now < nextLook)) {
+			nextLook = now + FIGHT_EVERY;
 			let covered = false;
-			const radius = (lp.GetAttribute("SkillCamRadius") as number | undefined) ?? 4;
-			const depth = (lp.GetAttribute("SkillCamDepth") as number | undefined) ?? 0;
+			const radius = fight ? FIGHT_RADIUS : ((lp.GetAttribute("SkillCamRadius") as number | undefined) ?? 4);
+			const depth = fight ? 0 : ((lp.GetAttribute("SkillCamDepth") as number | undefined) ?? 0);
 			const scripted = cam.CameraType === Enum.CameraType.Scriptable;
 			const wantLift = scripted ? grassLift(cf.Position) : 0;
 			lift += (wantLift - lift) * (1 - math.exp(-9 * dt));
@@ -189,7 +209,8 @@ RunService.BindToRenderStep("SkillCameraGuard", Enum.RenderPriority.Camera.Value
 				cam.CFrame = CFrame.lookAt(from, aim);
 			}
 			if (!scannedAt || scannedAt.sub(root.Position).Magnitude > 35) scan(root.Position, root.Position.Y - 3, char);
-			addPeople(char, root.Position);
+			const crowd = !fight && now - filmedAt < TAIL_PERSON;
+			if (crowd) addPeople(char, root.Position);
 			const reach = math.max(1, root.Position.sub(from).Dot(dir) - 1);
 			const v = cam.ViewportSize;
 			const t = math.tan(math.rad(cam.FieldOfView) / 2);
@@ -197,10 +218,11 @@ RunService.BindToRenderStep("SkillCameraGuard", Enum.RenderPriority.Camera.Value
 			const solo = lp.GetAttribute("SkillCamSolo") === true;
 			for (const [key, u] of units) {
 				u.want = solo && u.person;
-				if (u.want) continue;
+				if (u.want || (u.person && !crowd)) continue;
 				const keep = u.person && key.GetAttribute("SkillCamKeep") === true;
 				for (const p of u.parts) {
-					if (blocks(p, u.person, from, dir, keep ? math.min(reach, 5) : u.person ? reach : reach + depth, u.person ? PERSON : radius, spread)) {
+					if (fight && p.CanQuery && p.CanCollide) continue;
+					if (blocks(p, u.person, from, dir, keep ? math.min(reach, 5) : u.person ? reach : reach + depth, u.person ? PERSON : radius, spread, fight ? FIGHT_NEAR : undefined)) {
 						u.want = true;
 						covered = true;
 						break;
@@ -216,9 +238,9 @@ RunService.BindToRenderStep("SkillCameraGuard", Enum.RenderPriority.Camera.Value
 	}
 	let busy = on;
 	for (const [key, u] of units) {
-		const goal = on && u.want ? 1 : 0;
+		const goal = on && u.want ? (fight ? FIGHT_GHOST : 1) : 0;
 		if (u.k !== goal) {
-			u.k = goal > u.k ? math.min(1, u.k + FADE_IN * dt) : math.max(0, u.k - (u.person ? FADE_OUT_PERSON : FADE_OUT) * dt);
+			u.k = goal > u.k ? math.min(goal, u.k + FADE_IN * dt) : math.max(goal, u.k - (u.person ? FADE_OUT_PERSON : FADE_OUT) * dt);
 			setFade(u, u.k);
 		}
 		if (u.k > 0) busy = true;

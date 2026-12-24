@@ -75,9 +75,10 @@ function M.Target(root, clip)
 	Monsters = Monsters or workspace:FindFirstChild("Monsters")
 	if not (Monsters and root) then return nil end
 	local best, bestD
-	for _, h in Monsters:GetDescendants() do
-		if h:IsA("Humanoid") and h.Health > 0 then
-			local r = h.RootPart or (h.Parent and h.Parent:FindFirstChild("HumanoidRootPart"))
+	for _, m in Monsters:GetChildren() do -- not every descendant: this runs four times per hit
+		local h = m:FindFirstChildOfClass("Humanoid")
+		if h and h.Health > 0 then
+			local r = h.RootPart or m:FindFirstChild("HumanoidRootPart")
 			if r then
 				local rel = root.CFrame:PointToObjectSpace(r.Position)
 				local half = math.max(r.Size.X, r.Size.Z) / 2

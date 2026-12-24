@@ -482,7 +482,7 @@ local function sweep(char, tool, pal, heavy, element, tier, window)
 	local frame = 0
 	local ghostParts = {}
 	for _, d in ipairs(tool:GetDescendants()) do
-		if d:IsA("MeshPart") and d.Transparency < 0.5 and d.Size.Magnitude > 1 then table.insert(ghostParts, d) end
+		if d:IsA("BasePart") and (d:IsA("MeshPart") or d:FindFirstChildOfClass("SpecialMesh")) and d.Transparency < 0.5 and d.Size.Magnitude > 1 then table.insert(ghostParts, d) end
 	end
 	-- element particles streaming off the tip while the blade moves (one emitter, rate scaled by the quality tier)
 	local tipAtt = Instance.new("Attachment")
@@ -545,7 +545,9 @@ local function sweep(char, tool, pal, heavy, element, tier, window)
 		if B.ghostEvery > 0 and frame % B.ghostEvery == 1 and allow(#ghostParts, tier) then
 			for _, src in ipairs(ghostParts) do
 				local g = src:Clone()
-				for _, ch in ipairs(g:GetChildren()) do ch:Destroy() end
+				for _, ch in ipairs(g:GetChildren()) do
+					if ch:IsA("SpecialMesh") then ch.TextureId = "" else ch:Destroy() end
+				end
 				bare(g)
 				g.Material = Enum.Material.ForceField
 				g.Color = pal.main

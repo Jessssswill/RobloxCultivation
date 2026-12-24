@@ -921,11 +921,17 @@ local function spiritBlade(el, center, height, th, fallDur, holdDur, onLand)
 	local rot = CFrame.fromRotationBetweenVectors(tipLocal.Unit, -Vector3.yAxis)
 	local pieces = {}
 	for _, d in tool:GetDescendants() do
-		if d:IsA("MeshPart") and d.Transparency < 0.6 and d.Size.Magnitude > 0.6 then
+		if d:IsA("BasePart") and (d:IsA("MeshPart") or d:FindFirstChildOfClass("SpecialMesh")) and d.Transparency < 0.6 and d.Size.Magnitude > 0.6 then
 			local off = h.CFrame:ToObjectSpace(d.CFrame)
 			for layer = 1, 2 do
 				local g = d:Clone()
-				for _, ch in g:GetChildren() do ch:Destroy() end
+				for _, ch in g:GetChildren() do
+					if ch:IsA("SpecialMesh") then
+						ch.TextureId, ch.VertexColor, ch.Scale = "", Vector3.one, ch.Scale * K * (layer == 1 and 1 or 0.94)
+					else
+						ch:Destroy()
+					end
+				end
 				g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch, g.CastShadow = true, false, false, false, false
 				g.Size = d.Size * K * (layer == 1 and 1 or 0.94)
 				g.Material = layer == 1 and Enum.Material.Glass or Enum.Material.Neon
