@@ -24,3 +24,7 @@ Keputusan will 24 Des 2026: musuh pertama = serigala hutan (`SpiritWolf`), **rea
 5. Musuh ikut berhenti sekejap bareng `SwordCombo.HitStop` yang udah ada di pemain.
 
 Urutan: gerakan, rasa kena, baru efek. Dites di hutan dikerubungin beberapa serigala, dan cek serigala mati di tengah reaksi.
+
+## Bug terkait, belum dibenerin
+
+- **Penanda serangan musuh bisa melayang** (ditemuin sesi lain 24 Des di DragonLair, kodenya udah dicek, belum gua lihat sendiri di Play): `Core.ground` nembak raycast dari 25 stud di atas musuh, jadi atap atau rantai gantung dikira tanah. Akibatnya beda per serangan: `Slam` (ElderWolf, bos) pukulannya meleset karena tingginya ikut dicek (batas 10 stud), sedangkan `Swipe` (serigala biasa) cuma penanda merahnya yang salah tempat. Obatnya di `CombatCore.lua`: mulai raycast dari dekat badan musuh, bukan dari atas.
