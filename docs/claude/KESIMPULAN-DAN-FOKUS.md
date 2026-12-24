@@ -12,11 +12,13 @@ Dikerjain urut. Langkah berikutnya baru mulai kalau yang sekarang udah memenuhi 
 
 | # | Langkah | Selesai kalau |
 |---|---|---|
-| 1 | **Beresin repo dan Studio** (24 Des: script udah sama semua, tinggal PR-nya di-merge ke `main`) | Tabel "Beda Studio dan repo" di bawah kosong, semua branch yang kepakai udah masuk `main` |
-| 2 | Kunci gerakan: postur, basic attack, lalu gerakan skill V | will bilang OK habis main sendiri di Studio, bukan dari gambar |
-| 3 | Pedang es v10 | Kepasang di tangan, dilihat dari kamera main, will OK |
-| 4 | Satu musuh yang reaksinya enak pas dipukul | Tiap pukulan combo kelihatan dan kerasa kena, tanpa lihat angka damage |
+| 1 | Beresin repo dan Studio (**selesai 24 Des**, PR #8) | Tabel "Beda Studio dan repo" di bawah kosong, semua branch yang kepakai udah masuk `main` |
+| 2 | Kunci gerakan: postur, basic attack, lalu gerakan skill V (**dikunci will 24 Des**) | will bilang OK habis main sendiri di Studio, bukan dari gambar |
+| 3 | Pedang es v10 (**di-OK will 24 Des**) | Kepasang di tangan, dilihat dari kamera main, will OK |
+| 4 | **Satu musuh yang reaksinya enak pas dipukul: serigala** (sekarang di sini) | Tiap pukulan combo kelihatan dan kerasa kena, tanpa lihat angka damage |
 | 5 | Rapiin area tarung, tes ke 3-5 orang | Mereka main tanpa dijelasin, dan mau main lagi tanpa disuruh |
+
+**Batas waktu: 31 Januari 2027** buat langkah 5. Tim tinggal berdua sejak 24 Des 2026 (will + temen yang pegang map). Habis lolos, lanjut ke Rilis 1: isinya di GDD bagian "Scope Rilis 1", perannya di doc 02.
 
 Kalau hasil langkah 5 belum seru, balik ke langkah 2 atau 4. Jangan nambah konten.
 
@@ -46,6 +48,16 @@ Cerita, cutscene (PR #4), ult Ink Brush, aura pedang, pedang lain, skill baru, b
 | Kamera maju, mundur, maju lagi tanpa alasan | Skill V kerasa patah pas domain udah mekar | Satu gerakan kamera per momen. Tiap zoom harus punya alasan |
 | Aset luar dipakai tanpa dicek | SFX "wind" ternyata lagu 4:51, plugin "avatar loader" dicurigai bawa backdoor | Cek creator + durasi, baca script-nya dulu, tolak `require(id)` |
 
+## Referensi donghua (dari will, 24 Des 2026)
+
+Animasi, skill, efek, dan kamera berangkat dari klip donghua, terus diubah. Bukan ngarang dari nol.
+
+1. Mulai dari klip 3-10 detik + satu kalimat dari will "yang mau ditiru apa". Belum ada klip, jangan mulai bikin gerakan baru.
+2. Pecah klipnya per frame dulu: ancang-ancang, kena, pose ditahan, posisi kamera. Hasil Blender dibandingin sebelahan sama klip.
+3. Yang diambil: timing, pose, arah kamera, bentuk umum efek, reaksi musuh, palet warna.
+4. Yang nggak diambil: karakter, kostum, nama, jurus atau senjata ikonik, adegan terkenal shot demi shot, dan potongan video/tekstur/model/suara aslinya. Minimal 3 ciri utama diganti (doc 10).
+5. Basic attack harus tetap responsif pas dipencet. Koreografi panjang cuma buat skill dan ultimate.
+
 ## Aturan kamera skill (dari will, 22 Des 2026, berlaku buat SEMUA skill)
 
 1. **Pandangan harus bersih.** Monster, pohon, daun, semak, tiang, dan rumput nggak boleh nutupin adegan. `SkillCameraGuard` (`src/client/skillCameraGuard.client.ts`) ngurus ini otomatis buat kamera `Scriptable` yang nyorot pemain: yang ngalangin dibikin transparan di layar pemain itu aja, lensa diangkat ke atas rumput, dan nyala terus sampai pandangan bersih habis skill.
@@ -59,7 +71,7 @@ Cerita, cutscene (PR #4), ult Ink Brush, aura pedang, pedang lain, skill baru, b
 
 ## Beda Studio dan repo (dicek 24 Des 2026: beres)
 
-Dicek dengan bandingin sidik jari semua 241 script di Studio (Edit), termasuk yang di dalam Tool, model, dan Workspace. **Nol yang beda, dan nggak ada script terpakai yang cuma ada di Studio.** Semuanya ada di branch `claude/beresin-studio-repo`, kecuali cutscene (di bawah).
+Dicek dengan bandingin sidik jari semua 241 script di Studio (Edit), termasuk yang di dalam Tool, model, dan Workspace. **Nol yang beda, dan nggak ada script terpakai yang cuma ada di Studio.** Semuanya ada di `main` (PR #8), kecuali cutscene (di bawah).
 
 - 5 script yang dulu beda (`WeaponLife`, `SteedServer`, `SteedClient`, `BeastHairPhysics`, `HeavenCloudsPrime`): yang dipakai versi Studio, karena versi repo cuma salinan lama. `WeaponLife` Studio = postur v3 dari branch `project-thread-da4l6v` + perbaikan bug loncat 22 Des, jadi branch itu nggak perlu di-merge.
 - Script yang dulu cuma ada di Studio (Ink Brush lama, tunggangan, map, tribulasi, alat dev) masuk ke `luau/` dan dipetain. Yang di dalam Tool/model ada di `luau/dalam_model/`.
@@ -79,7 +91,7 @@ Kalau Rojo lagi nyala, edit script di file, jangan di Studio juga (24 Des kejadi
 
 | Branch | Kondisi | Rencana |
 |---|---|---|
-| `claude/beresin-studio-repo` | Isinya `ice-lotus-anim-v3` + Ink Brush (`project-thread-9sbx8p`) + semua script Studio | PR ke `main`, nunggu OK will |
+| `claude/beresin-studio-repo` | Isinya `ice-lotus-anim-v3` + Ink Brush (`project-thread-9sbx8p`) + semua script Studio | Udah di-merge ke `main` 24 Des (PR #8). Kerjaan baru: branch baru dari `main` |
 | `claude/project-thread-da4l6v` (postur) | Udah kewakilan `WeaponLife` versi Studio | Nggak usah di-merge |
 | `cutscene-finishing` (PR #4) | Dibekuin, sama persis dengan Studio (18 file dicek) | Biarin kebuka, jangan di-merge |
 

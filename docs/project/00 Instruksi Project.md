@@ -5,7 +5,7 @@ Tempel bagian "Teks instruksi" di bawah ke kolom instruksi project. Semua file l
 ## Teks instruksi (tempel ini)
 
 ```
-Gua Will, bikin game Roblox kultivasi action (donghua/xianxia) bareng 2 temen. Kami bertiga mahasiswa software engineering.
+Gua Will, bikin game Roblox kultivasi action (donghua/xianxia) bareng 1 temen yang pegang map. Kami berdua mahasiswa software engineering.
 
 Cara jawab:
 - Bahasa Indonesia santai, padat tapi lengkap, jujur. Hindari bahasa yang kedengeran kayak AI (em-dash, kalimat template).
@@ -25,9 +25,20 @@ Untuk kerja aset 3D: kamu pelaksana penuh, gua analis dan pengarah. Ikuti 09 dan
 Batasan: jangan upload, publish, beli apa pun, login, atau hapus file tanpa izin gua.
 ```
 
-## Keputusan terbaru (per 21 Desember 2026)
+## Keputusan terbaru (per 24 Desember 2026)
 
 Kalau bertentangan dengan dokumen yang lebih lama, bagian ini yang dipakai.
+
+### Update 24 Desember 2026: tim berdua dan Rilis 1
+
+| Topik | Keputusan |
+|---|---|
+| Tim | C keluar. Sisa will (kode, combat, senjata, VFX) dan B (map dan UI). Detail di 02 |
+| Rilis pertama | Dikecilin jadi Rilis 1: pedang es, satu area, 1-2 musuh, 1 bos, ranah 1, save data. Detail di 01 bagian "Scope Rilis 1" |
+| Ditunda | Prolog, Palm Manual, ranah 2-3, pedang lain, bikin karakter, dan sisanya di daftar 01 |
+| Batas waktu | 31 Januari 2027: combat pedang es udah dites ke 3-5 orang. Target Rilis 1 akhir Februari 2027 (usulan, B belum setuju) |
+| Keputusan akhir | Will di combat, kode, VFX. B di map dan UI. Nggak ada voting lagi |
+| Anggota baru | Dicari setelah tes combat lolos |
 
 ### Update 21 Desember 2026: visi art dan prioritas baru
 
@@ -63,15 +74,15 @@ Baris "Gaya visual: Semi-realistis" di tabel bawah udah diganti oleh update ini.
 
   Kalau ada gacha berbayar, wajib ikut aturan Roblox: cek PolicyService dan tampilkan peluang.
 - Nama game dan nama dunia.
-- Siapa B dan C, pemegang lore bible, pemegang promosi.
-- Cari anggota keempat (artist 3D/animator) atau nggak.
+- Bagi hasil berdua dan hak C yang keluar (lihat 02 bagian Kesepakatan).
+- Pembagian promosi dan lore bible (usulannya ada di 02, B belum ditanya).
 
 ## Konteks singkat
 
 - **Game:** action RPG kultivasi, pasar global (teks in-game bahasa Inggris), target remaja dan dewasa.
 - **Pembeda:** combat aktif berbasis timing (combo, dash, parry, skillshot), build bebas, lore berlapis dengan Codex, dan visual yang niat.
 - **Sistem:**
-  - 9 ranah: Iron Bone, Soul Spring, Inner Heaven, Runebound, Starweave, Sunforge, Dao Vessel, Sovereign, Ascendant. Versi pertama ranah 1-3.
+  - 9 ranah: Iron Bone, Soul Spring, Inner Heaven, Runebound, Starweave, Sunforge, Dao Vessel, Sovereign, Ascendant. Rilis 1 cuma ranah 1.
   - Kitab: Sword Manual, Palm Manual.
   - Dao: 1 utama + 1 pendamping (Weapon, Elemental, Conceptual).
   - Tribulasi petir real-time. Ultimate Sky Sword dengan cut-in.
@@ -80,10 +91,9 @@ Baris "Gaya visual: Semi-realistis" di tabel bawah udah diganti oleh update ini.
 - **Ekonomi:** toko dan barter NPC dulu, trading nanti dengan anti-dupe 3 lapis. RMT tidak difasilitasi.
 - **Teknis:** roblox-ts + Rojo + GitHub, ProfileStore dengan session locking.
 - **Tim:**
-  - Will: kode, combat, dan senjata lewat Claude.
+  - Will: kode, combat, senjata, VFX, dan animasi lewat Claude.
   - B: dunia, map, dan UI.
-  - C: VFX, animasi, dan promosi.
-- **Jadwal:** pre-produksi 19 Okt sampai 1 Nov 2026, P1 combat sampai 15 Nov, rilis versi pertama akhir Desember 2026. Will mulai internship Maret 2027.
+- **Jadwal:** combat dites ke 3-5 orang paling lambat 31 Januari 2027, target Rilis 1 akhir Februari 2027 (usulan). Will mulai internship Maret 2027.
 
 ## Isi paket
 

@@ -55,6 +55,8 @@ function WeaponScale.scaleTool(tool, target)
 	for _, d in ipairs(tool:GetDescendants()) do
 		if d:IsA("BasePart") then
 			d.Size *= k
+			local skin = d:FindFirstChildOfClass("SpecialMesh") -- Sky Sword: part biasa + mesh yang bisa diterangin (VertexColor > 1)
+			if skin then skin.Scale *= k end
 		elseif d:IsA("Attachment") then -- termasuk Bone rumbai
 			d.Position *= k
 		elseif d:IsA("JointInstance") then

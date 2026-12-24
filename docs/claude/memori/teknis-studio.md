@@ -31,3 +31,18 @@ Popup palsu "Roblox Studio Disconnected / Recovery required, Error 0x89AF2" nyur
 - Urutan: git pull, npm install (sekali), npx rbxtsc, `..\Rojo\rojo-7.7.1-windows-x86_64\rojo.exe serve`.
 - Script dalam Tool (luau/dalam_model) nggak disinkron Rojo; pasang lewat Command Bar (tools/asset-scripts/Animations_v4/Pasang stub combo (Command Bar).lua).
 - MonsterSpawner mati lewat MonsterSpawner.meta.json. TS weaponScale udah dimatiin (dobel sama WeaponScaleServer).
+
+## Warna pedang (24 Des 2026)
+- Lampu `QiAura` (CombatCore.applyAura) di punggung pemain mewarnai senjata di tangan. `WeaponLife` matiin lampunya di layar pemain selama Tool punya atribut `Element`.
+- MeshPart nggak bisa lebih terang dari teksturnya. `SpecialMesh.VertexColor` > 1 bisa, tapi harus di Part biasa (SpecialMesh di dalam MeshPart nggak ngaruh). Neon + TextureID nggak menyala.
+- Nyoba tekstur tanpa upload: taruh PNG di folder `content/textures/...` versi Studio yang aktif, pakai `rbxasset://textures/...`. Cuma kelihatan di laptop itu, hapus lagi habis tes.
+- `game_lit.py` + `game_lit_paint.py` (`tools/asset-scripts/SkySword/`) = panggang cahaya render ke gambar warna, 20-30 detik; ngatur tampilan cukup paint, 6 detik.
+- Alat screenshot MCP ninggalin `CameraType` = Scriptable, jadi `SkillCameraGuard` ngira ada skill. Balikin ke Custom sebelum ngetes kamera.
+- `workspace.IceComboFX` sisa di mode Edit udah dihapus 24 Des (izin will). Muncul lagi kalau modul `IceComboFX` di-require di mode Edit.
+- Gambar yang baru di-upload jangan langsung di-PreloadAsync: kalau servernya belum siap, Studio nyimpen "gagal" dan `rbxassetid://ID` tampil item sekitar 10 menit (24 Des: normal sendiri tanpa buka ulang Studio). Ngecek gambarnya sehat atau nggak: `rbxassetid://ID&version=1` (kunci cache beda), khusus tes.
+- Tabel lemah (`__mode = "k"`) dengan kunci Instance bisa kosong sewaktu-waktu walau Instance-nya masih ada. Simpan nilai asli di atribut Instance-nya.
+
+## Tes HP dan dua pemain (24 Des 2026)
+- `StudioTestService:ExecuteMultiplayerTestAsync(2)` bisa dipanggil dari `execute_luau` (Edit), tapi buka 3 proses Studio baru. Dengan map penuh RAM 15,6 GB habis. Jangan diulang di laptop will.
+- Simulator HP: `KeyboardEnabled` tetap true, jadi kode `TouchEnabled and not KeyboardEnabled` ngira itu PC. Set `FXQuality` = 1 sendiri buat ngetes kualitas HP.
+- Baris `No asset content representation found` buat tekstur biasa itu nggak bahaya kalau gambarnya kelihatan. Yang bahaya buat paket SurfaceAppearance (lihat atas).
