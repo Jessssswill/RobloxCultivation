@@ -10,6 +10,7 @@ Semua dites sendirian di Play Studio, map penuh, laptop will.
 | Naga (`DragonGuardian`, bos) | Setengah kecepatan jalan dan balik normal, pemain kebal sampai es pecah. Kameranya bermasalah, lihat bawah |
 | `SkillCutIn = false` | Jalan, nggak ada error, semua efek bersih. Kamera biasa jadi di dalam kristal pas domain mekar. Belum ada menu yang bisa nyalain setelan ini |
 | HP: simulator Galaxy A06 + `FXQuality` = 1 | Skill jalan, 4 serigala kena semua, efeknya masih bagus. HUD-nya nggak layak, lihat bawah |
+| Basic attack 4 pukulan, `FXQuality` = 1, lawan Elder Wolf (layar PC) | Semua masuk (17, 17, 25, 39), efek es tetap kelihatan, 68 fps |
 | Sisa efek habis skill | 0 di semua tes yang diukur |
 | **Dua pemain** | **BELUM.** Server + 2 client butuh sekitar 9 GB, RAM laptop will (15,6 GB) habis, jadi dihentiin. Cara gampangnya: Team Test bareng temen will |
 | HP asli | **BELUM.** Simulator nggak ngukur kecepatan HP asli |
