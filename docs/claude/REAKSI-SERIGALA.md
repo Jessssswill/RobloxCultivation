@@ -2,7 +2,9 @@
 
 Keputusan will 24 Des 2026: musuh pertama = serigala hutan (`SpiritWolf`), **reaksinya dulu**, model belakangan. Selesai kalau tiap pukulan combo kelihatan dan kerasa kena, tanpa lihat angka damage.
 
-**Status:** belum ada yang dibangun. Nunggu klip donghua dari will (aturan "Referensi donghua" di `KESIMPULAN-DAN-FOKUS.md`).
+**Diubah will 27 Des 2026:** reaksi kena pukul biarin standar game Roblox, karena serigala cuma buat farming. Yang dikerjain: **serangan serigala dibikin lebih interaktif dan nggak ngebosenin**. Jadi nggak nunggu klip donghua lagi, dan "Rencana teknis" di bawah (empat reaksi per tebasan) nggak dipakai.
+
+**Status:** belum ada yang dibangun. Usulan serangan lagi nunggu OK will.
 
 ## Kondisi sekarang (dibaca dari kode dan place 24 Des, belum diukur di Play)
 
