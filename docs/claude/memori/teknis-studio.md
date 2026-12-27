@@ -46,3 +46,11 @@ Popup palsu "Roblox Studio Disconnected / Recovery required, Error 0x89AF2" nyur
 - `StudioTestService:ExecuteMultiplayerTestAsync(2)` bisa dipanggil dari `execute_luau` (Edit), tapi buka 3 proses Studio baru. Dengan map penuh RAM 15,6 GB habis. Jangan diulang di laptop will.
 - Simulator HP: `KeyboardEnabled` tetap true, jadi kode `TouchEnabled and not KeyboardEnabled` ngira itu PC. Set `FXQuality` = 1 sendiri buat ngetes kualitas HP.
 - Baris `No asset content representation found` buat tekstur biasa itu nggak bahaya kalau gambarnya kelihatan. Yang bahaya buat paket SurfaceAppearance (lihat atas).
+
+## Serangan serigala (27 Des 2026)
+- Beam dengan `FaceCamera = false`: lebarnya ngikutin sumbu Y attachment. Buat garis rebah di tanah, sumbu Y-nya harus mendatar.
+- Rumput terrain nutupin penanda di tanah. `Beam.ZOffset` 1.6 bikin penandanya tetap kelihatan.
+- Nambah mapping folder `TS` di project file pas Rojo lagi connect bikin folder `TS` kedua. Makanya otak serigala dipetain ke `ServerScriptService.Beast`.
+- Import antar file server di roblox-ts jadi path tetap `ServerScriptService.TS`. Kalau foldernya dipetain ke tempat lain, pakai `require(script.Parent!.WaitForChild(...))`.
+- Atribut nyampe ke pemain sekitar 0,15 detik lebih cepat dari posisi fisiknya. Pose mendarat harus nunggu badannya beneran napak.
+- Folder repo di laptop dipakai bareng beberapa sesi Claude, dan Rojo nyajiin file dari situ. Ganti branch di folder itu = ngubah isi Studio. Pakai `git worktree` buat commit di branch lain.

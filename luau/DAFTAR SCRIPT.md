@@ -31,7 +31,7 @@
 | `ServerStorage.Monsters.DragonGuardian.MonsterAI` | `luau/dalam_model/MonsterAI_DragonGuardian.server.lua` | belum |
 | `ServerStorage.Monsters.ElderWolf.MonsterAI` | `luau/dalam_model/MonsterAI_ElderWolf.server.lua` | belum |
 | `ServerStorage.Monsters.MistSerpent.MonsterAI` | `luau/dalam_model/MonsterAI_ElderWolf.server.lua` | belum |
-| `ServerStorage.Monsters.SpiritWolf.MonsterAI` | `luau/dalam_model/MonsterAI_ElderWolf.server.lua` | belum |
+| `ServerStorage.Monsters.SpiritWolf.MonsterAI` | `luau/dalam_model/MonsterAI_SpiritWolf.server.lua` | belum |
 | `ServerStorage.Monsters.StoneBoar.MonsterAI` | `luau/dalam_model/MonsterAI_ElderWolf.server.lua` | belum |
 | `ServerStorage.Monsters.StormApeKing.MonsterAI` | `luau/dalam_model/MonsterAI_ElderWolf.server.lua` | belum |
 | `ServerStorage.Monsters.ThunderApe.MonsterAI` | `luau/dalam_model/MonsterAI_ElderWolf.server.lua` | belum |

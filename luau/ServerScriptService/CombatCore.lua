@@ -211,11 +211,13 @@ local function exclude()
 	end
 	return list
 end
-function Core.ground(pos)
+-- up = how far above pos the search starts. Skills aim far ahead over hills, so they start high (25). For something standing right
+-- here (a monster, dropped loot) pass a small number, or a branch, roof or hanging chain above it counts as the ground.
+function Core.ground(pos, up)
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	rp.FilterDescendantsInstances = exclude()
-	local res = workspace:Raycast(pos + Vector3.new(0, 25, 0), Vector3.new(0, -120, 0), rp)
+	local res = workspace:Raycast(pos + Vector3.new(0, up or 25, 0), Vector3.new(0, -120, 0), rp)
 	return res and res.Position or pos
 end
 local ground = Core.ground
@@ -640,7 +642,7 @@ function Core.dropLoot(name, pos)
 	for _, it in tbl do
 		if math.random() < it[3] then
 			local col = Core.RARITY[it[2]]
-			local at = ground(pos + Vector3.new(math.random(-3, 3), 0, math.random(-3, 3)))
+			local at = ground(pos + Vector3.new(math.random(-3, 3), 0, math.random(-3, 3)), 4)
 			local orb = Core.part(Vector3.new(1.2, 1.2, 1.2), CFrame.new(at + Vector3.new(0, 1.2, 0)), col, {Shape = Enum.PartType.Ball})
 			local beam = Core.part(Vector3.new(16, 0.6, 0.6), CFrame.new(at + Vector3.new(0, 8, 0)) * FLAT, col, {Shape = Enum.PartType.Cylinder, Transparency = 0.55})
 			local bb = Instance.new("BillboardGui")

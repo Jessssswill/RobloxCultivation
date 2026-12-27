@@ -101,7 +101,7 @@ end
 -- ===== helper =====
 local function stunned() return (m:GetAttribute("StunUntil") or 0) > os.clock() end
 local function dmg() return (at("Damage") or 10) * (at("Phase") == 2 and 1.3 or 1) end
-local function groundY() return Core.ground(root.Position).Y end
+local function groundY() return Core.ground(root.Position, 3).Y end
 local function face(pos)
 	root.CFrame = CFrame.lookAt(root.Position, Vector3.new(pos.X, root.Position.Y, pos.Z))
 end
@@ -256,7 +256,7 @@ function ATK.Thunder(target)
 end
 
 local function eruption(pos, r, d, warnT)
-	local g = Core.ground(pos)
+	local g = Core.ground(pos, 4)
 	local tele = Core.disc(g + Vector3.new(0, 0.2, 0), r, RED, 0.6)
 	local fill = Core.part(Vector3.new(0.25, 1, 1), tele.CFrame, Color3.fromRGB(255, 120, 40), {Shape = Enum.PartType.Cylinder, Transparency = 0.3})
 	game:GetService("TweenService"):Create(fill, TweenInfo.new(warnT, Enum.EasingStyle.Linear), {Size = Vector3.new(0.25, r * 2, r * 2)}):Play()
@@ -330,7 +330,7 @@ hum.HealthChanged:Connect(function(h)
 			if d.Name == "Eye" then d.Color = Color3.fromRGB(255, 40, 20) end
 		end
 		pose("Roar", 8)
-		Core.ring(Core.ground(root.Position) + Vector3.new(0, 0.3, 0), 30, Color3.fromRGB(255, 120, 40), 0.8, 1)
+		Core.ring(Core.ground(root.Position, 3) + Vector3.new(0, 0.3, 0), 30, Color3.fromRGB(255, 120, 40), 0.8, 1)
 		Core.shakeNear(root.Position, 1.2, 0.8, 100)
 		for _, p in Players:GetPlayers() do
 			local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
