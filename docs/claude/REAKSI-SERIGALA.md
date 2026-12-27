@@ -48,9 +48,18 @@ Server mutusin gerak dan kena, terus nulis atribut `Act`, `ActFor`, `ActN`, `Aim
 
 `Core.ground` dulu nembak raycast dari 25 stud di atas, jadi atap atau rantai dikira tanah. Sekarang tingginya bisa diatur (`Core.ground(pos, up)`), dan serangan musuh mulai dari dekat badannya. Dipasang di ElderWolf, StoneBoar, MistSerpent, ThunderApe, StormApeKing, DragonGuardian. Dicek di Play buat tiga: Elder Wolf 0,1 stud dari tanah, Stone Boar -0,1 sampai 0,4, Dragon Guardian kebanyakan 0,2 (satu kali -1,1).
 
+## Model baru (diminta will 27 Des 2026)
+
+**Status: v1 jadi di Blender, nunggu OK will. Belum di-upload, belum masuk Studio.** File + gambar di `ROBLOX/Assets/SpiritWolf_v1/` (di luar repo), script di `tools/asset-scripts/SpiritWolf/`.
+
+- 10.051 segitiga (belum termasuk gigi dan mata), tekstur 1024 (warna, normal, cahaya). Kiri-kanan dicerminin biar hemat tekstur.
+- Referensi dari internet, cuma buat dilihat, nggak ada model orang yang dipakai: serigala lari aaokiji (surai panjang ngalir, badan halus), Stylized Wolf ESOOOO (batas warna bergerigi, bibir hitam), Eurasian Wolf Nestaeric (proporsi kepala). Semua di Sketchfab.
+- Warna: perak + biru gelap, qi cyan di beberapa helai surai, ekor, tanda di dahi, dan mata.
+- Urutan script: `sculpt.py` (pahat) -> `gamemesh.py` (ukuran game) -> `tekstur.py` (warna) -> `pamer.py` (render). Total sekitar 2 menit.
+- Yang belum: rangka (satu mesh dengan bone, sendinya nyamain rig sekarang), sudut kaki belakang di `rig.ts`, celah kecil di bulu dada.
+
 ## Yang masih kurang
 
-- Surai serigala masih balok neon polos. Model yang lebih bagus dibekuin dulu.
 - Damage pemain naik 12% per tingkat realm, jadi HP serigala perlu diatur nanti biar nggak mati sebelum sempat nyerang.
 
 ## Kondisi sebelum diganti (dibaca dari kode 24 Des)
