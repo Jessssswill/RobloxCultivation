@@ -3,6 +3,7 @@
 // karena itu informasi, bukan hiasan.
 
 import { Debris, Players, RunService, Workspace } from "@rbxts/services";
+import type { Rig } from "client/beast/rig";
 
 const RED = Color3.fromRGB(255, 50, 50);
 const HOT = Color3.fromRGB(255, 120, 80);
@@ -257,12 +258,8 @@ RunService.PreRender.Connect((dt) => {
 const EYE = Color3.fromRGB(255, 45, 35);
 const CLAW = Color3.fromRGB(205, 240, 255);
 
-function trail(parent: BasePart, a: Vector3, b: Vector3, color: Color3, life: number, alpha: NumberSequence): Trail {
-	const [p0, p1] = [new Instance("Attachment"), new Instance("Attachment")];
-	p0.Position = a;
-	p1.Position = b;
-	p0.Parent = parent;
-	p1.Parent = parent;
+/** Jejak di antara dua titik yang udah nempel di badannya. */
+function trail(holder: BasePart, p0: Attachment, p1: Attachment, color: Color3, life: number, alpha: NumberSequence): Trail {
 	const t = new Instance("Trail");
 	t.Attachment0 = p0;
 	t.Attachment1 = p1;
@@ -273,11 +270,17 @@ function trail(parent: BasePart, a: Vector3, b: Vector3, color: Color3, life: nu
 	t.LightEmission = 0.8;
 	t.MinLength = 0.05;
 	t.Enabled = false;
-	t.Parent = parent;
+	t.Parent = holder;
 	return t;
 }
+function dot(part: BasePart, at: Vector3): Attachment {
+	const a = new Instance("Attachment");
+	a.Position = at;
+	a.Parent = part;
+	return a;
+}
 
-/** Mata, jejak mata, jejak cakar, bekas seret, dan bulu tengkuk satu serigala. */
+/** Mata, jejak mata, jejak cakar, bekas seret, dan cahaya qi di bulu satu serigala. */
 export class Body {
 	private readonly eyes: BasePart[] = [];
 	private readonly calm: Color3;
@@ -285,14 +288,17 @@ export class Body {
 	private readonly clawTrails: Trail[] = [];
 	private readonly drags: Trail[] = [];
 	private readonly glints: ParticleEmitter[] = [];
-	private readonly mane?: BasePart;
-	private readonly maneSize = Vector3.zero;
+	private readonly fur?: SurfaceAppearance;
+	private readonly glow: number = 1;
 	private readonly skin: BasePart[] = [];
 	private ghost = 0;
 	private anger = 0;
 	private wasAnger = -1;
 
-	constructor(model: Model, paws: BasePart[]) {
+	constructor(
+		model: Model,
+		private readonly rig: Rig,
+	) {
 		for (const d of model.GetDescendants()) {
 			if (!d.IsA("BasePart")) continue;
 			this.skin.push(d);
@@ -300,8 +306,7 @@ export class Body {
 		}
 		this.calm = this.eyes[0]?.Color ?? new Color3(1, 1, 1);
 		for (const eye of this.eyes) {
-			const h = eye.Size.Y * 0.45;
-			this.eyeTrails.push(trail(eye, new Vector3(0, h, 0), new Vector3(0, -h, 0), EYE, 0.24, seq([0, 0.15], [1, 1])));
+			this.eyeTrails.push(trail(eye, dot(eye, new Vector3(0, 0.1, 0)), dot(eye, new Vector3(0, -0.1, 0)), EYE, 0.24, seq([0, 0.15], [1, 1])));
 			const g = new Instance("ParticleEmitter");
 			g.Texture = SPARK;
 			g.Color = new ColorSequence(Color3.fromRGB(255, 120, 95));
@@ -316,20 +321,23 @@ export class Body {
 			g.Parent = eye;
 			this.glints.push(g);
 		}
-		for (const paw of paws) {
-			const [x, z] = [paw.Size.X * 0.36, -paw.Size.Z * 0.45];
+		for (const paw of ["Paw1", "Paw2"]) {
+			// tiga cakar tengah, di ujung depan telapaknya
 			for (const s of [-1, 0, 1]) {
-				this.clawTrails.push(trail(paw, new Vector3(x * s - 0.05, 0, z), new Vector3(x * s + 0.05, 0, z), CLAW, 0.16, seq([0, 0.35], [1, 1])));
+				const [a, b] = [rig.pin(paw, new Vector3(0.17 * s - 0.04, -0.28, -0.64)), rig.pin(paw, new Vector3(0.17 * s + 0.04, -0.28, -0.64))];
+				this.clawTrails.push(trail(rig.mesh, a, b, CLAW, 0.16, seq([0, 0.35], [1, 1])));
 			}
-			const mark = trail(paw, new Vector3(-paw.Size.X * 0.45, -paw.Size.Y * 0.4, 0), new Vector3(paw.Size.X * 0.45, -paw.Size.Y * 0.4, 0), Color3.fromRGB(58, 44, 32), 1.7, seq([0, 0.35], [0.7, 0.5], [1, 1]));
+			const mark = trail(rig.mesh, rig.pin(paw, new Vector3(-0.26, -0.36, -0.1)), rig.pin(paw, new Vector3(0.26, -0.36, -0.1)), Color3.fromRGB(58, 44, 32), 1.7, seq([0, 0.35], [0.7, 0.5], [1, 1]));
 			mark.LightInfluence = 1;
 			mark.LightEmission = 0;
 			this.drags.push(mark);
 		}
-		const mane = model.FindFirstChild("Mane");
-		if (mane?.IsA("BasePart")) {
-			this.mane = mane;
-			this.maneSize = mane.Size;
+		this.fur = rig.mesh.FindFirstChildOfClass("SurfaceAppearance");
+		if (this.fur) {
+			this.glow = this.fur.EmissiveStrength;
+			// biar sekawanan nggak kembar: tiap ekor beda terang dikit
+			const shade = 0.84 + math.random() * 0.16;
+			this.fur.Color = new Color3(shade * (0.97 + math.random() * 0.03), shade * 0.99, shade);
 		}
 	}
 
@@ -354,12 +362,13 @@ export class Body {
 		for (const p of this.skin) p.LocalTransparencyModifier = this.ghost;
 	}
 
-	/** angry: 0 biasa (cyan) .. 1 siap nyerang (merah, bulu tengkuk berdiri) */
+	/** angry: 0 biasa (cyan) .. 1 siap nyerang (mata merah, tengkuk berdiri, tanda qi-nya menyala) */
 	update(dt: number, angry: number): void {
 		this.anger += (angry - this.anger) * (1 - math.exp(-(angry > this.anger ? 16 : 5) * dt));
 		if (math.abs(this.anger - this.wasAnger) < 0.01) return;
 		this.wasAnger = this.anger;
 		for (const e of this.eyes) e.Color = this.calm.Lerp(EYE, this.anger);
-		if (this.mane) this.mane.Size = this.maneSize.mul(new Vector3(1 + this.anger * 0.06, 1 + this.anger * 0.55, 1 + this.anger * 0.12));
+		this.rig.hackle = this.anger;
+		if (this.fur) this.fur.EmissiveStrength = this.glow * (1 + this.anger * 1.2);
 	}
 }

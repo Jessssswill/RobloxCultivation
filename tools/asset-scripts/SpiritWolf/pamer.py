@@ -55,7 +55,8 @@ CAM = {"tiga": ((-7.2, -9.6, 4.6), (0, -.35, 2.65), 48, (1400, 1000)), "samping"
        "muka": ((-3.6, -7.6, 4.5), (0, -3.2, 3.75), 66, (1200, 950)), "belakang": ((7.5, 9.5, 5.6), (0, .3, 2.6), 48, (1400, 1000)),
        "banding": ((-9, -21, 6.8), (1.3, 0, 2.2), 46, (1700, 760)), "kawanan": ((-1.2, -21, 9.2), (0, 0, 2.2), 40, (1600, 900))}
 sc.render.engine = "CYCLES"
-try:
+try:   # QI_CPU=1 kalau GPU lagi dipakai kerjaan lain
+    if os.environ.get("QI_CPU"): raise RuntimeError("diminta")
     pr = bpy.context.preferences.addons["cycles"].preferences; pr.compute_device_type = "OPTIX"; pr.get_devices()
     for d in pr.devices: d.use = d.type == "OPTIX"
     sc.cycles.device = "GPU"

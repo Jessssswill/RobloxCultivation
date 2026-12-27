@@ -1,6 +1,6 @@
 // Gerak dan efek binatang buas di layar pemain ini. Server (src/server/beast) cuma nulis attribute di modelnya:
 //   Act = lagi ngapain, ActFor = lamanya, ActN = nomor urut, Aim = titik mendarat terkaman, Prey = UserId pemain yang diincer
-// Semua model di workspace.Monsters yang punya sendi "Body" otomatis dapat gerakan ini.
+// Semua model di workspace.Monsters yang punya mesh bertulang "Wolf" otomatis dapat gerakan ini.
 
 import { Players, ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
 import { Body, chunks, dust, floorAt, Warning } from "client/beast/fx";
@@ -106,7 +106,7 @@ function add(model: Model): boolean {
 	const b: Beast = {
 		model,
 		rig,
-		body: new Body(model, [rig.pawOf(0), rig.pawOf(1)]),
+		body: new Body(model, rig),
 		warnFrom: 0,
 		warnFor: 1,
 		lastAct: "Idle",

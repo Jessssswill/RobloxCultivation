@@ -1,8 +1,10 @@
 // Kerangka gerak binatang kaki empat. Client-only: server cuma ngasih tahu lagi ngapain (attribute Act), posenya dihitung di sini
-// tiap frame lewat Motor6D.Transform. Kakinya dua ruas dan telapaknya dikunci ke tanah (IK), jadi pas badan jongkok, miring, atau
+// tiap frame lewat Bone.Transform. Kakinya tiga ruas dan telapaknya dikunci ke tanah (IK), jadi pas badan jongkok, miring, atau
 // keseret, lututnya nekuk sendiri dan kakinya nggak nembus tanah.
-// Sendi yang dipakai (dirakit tools/studio/rig-serigala.lua): Body, Neck, Jaw, EarL, EarR, Tail, Hip1-4, Knee1-4, Paw1-4.
-// Kaki 1-2 depan (kiri, kanan), 3-4 belakang.
+// Modelnya satu mesh bertulang bernama "Wolf" (dibikin tools/asset-scripts/SpiritWolf, dipasang tools/studio/pasang-serigala.lua):
+// Root > Body > Chest (Neck > Jaw, EarL, EarR, Ruff; Mane; kaki 1-2) + Hips (Tail1-3; kaki 3-4). Kaki = Hip, Knee, Hock, Paw.
+// Kaki 1-2 depan (kiri, kanan), 3-4 belakang. Semua hitungan di ruang root: x kanan, y atas, z belakang.
+// Rumus pose-nya sama dengan tools/asset-scripts/SpiritWolf/pose.py, jadi pose baru bisa dicek di Blender dulu.
 
 import { Workspace } from "@rbxts/services";
 
@@ -26,12 +28,17 @@ export interface Pose {
 	fl: number;
 	bf: number;
 	bl: number;
+	/** Punggung: positif = melengkung ke atas (ngumpul), negatif = meregang. */
+	arc: number;
 }
-const KEYS: (keyof Pose)[] = ["y", "z", "pitch", "roll", "np", "ny", "nr", "jaw", "tp", "ty", "ear", "ff", "fl", "bf", "bl"];
-const rest = (): Pose => ({ y: 0, z: 0, pitch: 0, roll: 0, np: 0, ny: 0, nr: 0, jaw: 0, tp: 0, ty: 0, ear: 0, ff: 0, fl: 0, bf: 0, bl: 0 });
+const KEYS: (keyof Pose)[] = ["y", "z", "pitch", "roll", "np", "ny", "nr", "jaw", "tp", "ty", "ear", "ff", "fl", "bf", "bl", "arc"];
+const rest = (): Pose => ({ y: 0, z: 0, pitch: 0, roll: 0, np: 0, ny: 0, nr: 0, jaw: 0, tp: 0, ty: 0, ear: 0, ff: 0, fl: 0, bf: 0, bl: 0, arc: 0 });
 
 const rad = math.rad;
 const clamp = math.clamp;
+/** Arah vektor di bidang samping. Putaran +a di sumbu X nambahin sudut ini sebesar a. */
+const ang = (v: Vector3) => math.atan2(v.Z, v.Y);
+const wrap = (a: number) => ((a + math.pi) % (2 * math.pi)) - math.pi;
 /** 0..1 mulus di antara a dan b */
 export const ease = (a: number, b: number, x: number) => {
 	const k = clamp((x - a) / (b - a), 0, 1);
@@ -49,25 +56,25 @@ const ACTS: Record<string, Act> = {
 	Alert: (_, k) => ({ y: 0.08, pitch: 4, np: 16, jaw: k > 0.5 ? 12 : 0, tp: -30, rate: 16 }),
 	Howl: (t, k) =>
 		k < 0.78
-			? { y: -0.05, pitch: 11, np: 52, jaw: 26 + math.sin(t * 26) * 4, ear: 1, tp: 14, rate: 11 }
+			? { y: -0.05, pitch: 11, np: 52, jaw: 26 + math.sin(t * 26) * 4, ear: 1, tp: 14, arc: -5, rate: 11 }
 			: { y: -0.3, np: -4, ear: 0.6, jaw: 10, rate: 14 },
 	// jongkok: dada turun, berat pindah ke belakang, pantat goyang nyari pijakan
 	Crouch: (t, k) =>
-		({ y: mix(-0.5, -1, k), z: mix(0.1, 0.55, k), pitch: -9, roll: math.sin(t * 21) * 3.2 * k, np: 15, jaw: 13, ear: 1, tp: -16, ty: math.sin(t * 19) * 13, ff: 0.45, rate: 15 }),
+		({ y: mix(-0.5, -1, k), z: mix(0.1, 0.55, k), pitch: -9, roll: math.sin(t * 21) * 3.2 * k, np: 15, jaw: 13, ear: 1, tp: -16, ty: math.sin(t * 19) * 13, ff: 0.45, arc: 5 * k, rate: 15 }),
 	// sepersekian detik sebelum lompat: makin rendah, diam total, rahang nutup
-	Lock: (t) => ({ y: -1.2, z: 0.95, pitch: -5, roll: math.sin(t * 60) * 0.8, np: 12, jaw: 2, ear: 1, tp: -26, ff: 0.5, bf: 0.2, rate: 24 }),
+	Lock: (t) => ({ y: -1.05, z: 0.85, pitch: -5, roll: math.sin(t * 60) * 0.8, np: 12, jaw: 2, ear: 1, tp: -26, ff: 0.5, bf: 0.2, arc: 8, rate: 24 }),
 	Leap: (_, k) =>
 		k < 0.3
-			? { y: 0.1, z: -0.3, pitch: 26, np: 0, jaw: 20, ear: 1, tp: 16, ff: 0.7, fl: 1.1, bf: -1.35, bl: 0.1, rate: 30 }
+			? { y: 0.1, z: -0.3, pitch: 26, np: 0, jaw: 20, ear: 1, tp: 16, ff: 0.7, fl: 1.1, bf: -1.35, bl: 0.1, arc: -9, rate: 30 }
 			: k < 0.68
-				? { y: 0.1, z: -0.45, pitch: 4, np: 12, jaw: 38, ear: 1, tp: 8, ff: 1.5, fl: 1.05, bf: -1.45, bl: 0.9, rate: 18 }
-				: { z: -0.35, pitch: -19, np: 22, jaw: 42, ear: 1, tp: -14, ff: 1.35, fl: 0.45, bf: 0.35, bl: 1.05, rate: 16 },
+				? { y: 0.1, z: -0.45, pitch: 4, np: 12, jaw: 38, ear: 1, tp: 8, ff: 1.5, fl: 1.05, bf: -1.45, bl: 0.9, arc: -6, rate: 18 }
+				: { z: -0.35, pitch: -19, np: 22, jaw: 42, ear: 1, tp: -14, ff: 1.35, fl: 0.45, bf: 0.35, bl: 1.05, arc: 8, rate: 16 },
 	Land: (_, k) => ({ y: mix(-0.95, 0, ease(0.25, 1, k)), pitch: mix(-9, 0, ease(0.2, 0.9, k)), np: 12, jaw: mix(0, 8, k), ear: 0.9, ff: 0.3, tp: -10, rate: k < 0.2 ? 30 : 10 }),
 	// nyungsep: dagu kena tanah, pantat kelempar ke atas, keseret, terus geleng-geleng dan bangun
 	Skid: (t, k) => {
 		if (t < 0.36) {
 			const up = math.sin(clamp(t / 0.36, 0, 1) * math.pi);
-			return { y: -0.85, z: -0.2, pitch: -25 - up * 7, roll: 9, np: -20, nr: 16, jaw: 0, ear: 1, tp: -40 * up, ff: 1.15, fl: 0.1, bf: 0.1, bl: 0.75 * up, rate: 34 };
+			return { y: -0.85, z: -0.2, pitch: -25 - up * 7, roll: 9, np: -20, nr: 16, jaw: 0, ear: 1, tp: -40 * up, ff: 1.15, fl: 0.1, bf: 0.1, bl: 0.6 * up, arc: -4, rate: 34 };
 		}
 		if (k < 0.62) return { y: -1.2, pitch: -7, roll: 7, np: -24, nr: 20, jaw: 6, ear: 1, tp: 26, ff: 1.05, bf: 0.35, rate: 11 };
 		if (k < 0.9) return { y: -0.6, pitch: 3, np: 2, ny: math.sin(t * 34) * 26, nr: math.sin(t * 34 + 1) * 14, jaw: 8, ear: 0.6, tp: 8, ff: 0.3, rate: 26 };
@@ -76,7 +83,7 @@ const ACTS: Record<string, Act> = {
 	// ditangkis: kepala mental ke atas, kaki depan kelepas dari tanah
 	Rebound: (t, k) =>
 		k < 0.55
-			? { y: 0.05, z: 0.4, pitch: 27, roll: -8, np: 26, nr: -14, jaw: 26, ear: 1, tp: 22, ff: 0.5, fl: 1.25, bf: 0.35, rate: 28 }
+			? { y: 0.05, z: 0.4, pitch: 27, roll: -8, np: 26, nr: -14, jaw: 26, ear: 1, tp: 22, ff: 0.5, fl: 1.25, bf: 0.35, arc: -6, rate: 28 }
 			: { y: -0.6, pitch: -4, np: -8, ny: math.sin(t * 30) * 12, ear: 0.8, jaw: 6, rate: 13 },
 	// ancang-ancang gigit: kepala ketarik ke belakang, mulut kebuka lebar
 	Wind: (t, k) => ({ y: mix(-0.2, -0.45, k), z: mix(0.2, 0.75, k), pitch: 8, roll: math.sin(t * 40) * 0.8 * k, np: mix(10, 24, k), jaw: mix(10, 40, k), ear: 1, tp: -18, ff: 0.35, rate: 13 }),
@@ -90,34 +97,52 @@ const ACTS: Record<string, Act> = {
 	Dead: () => ({ np: -16, nr: 10, jaw: 18, ear: 0.7, tp: 20, rate: 12 }),
 };
 
+interface Joint {
+	bone: Bone;
+	/** Titik sendi dan arah tulangnya pas berdiri biasa, di ruang root. */
+	at: Vector3;
+	turn: CFrame;
+	parent?: string;
+}
 interface Leg {
-	hip: Motor6D;
-	knee: Motor6D;
-	paw: Motor6D;
-	/** Titik pangkal kaki di badan, dan telapak pas berdiri biasa di ruang root. */
-	from: Vector3;
+	names: [string, string, string, string];
+	base: string;
+	hip: Vector3;
+	/** Tumit ke telapak, dan pangkal ke tumit, pas berdiri biasa. */
+	last: Vector3;
+	rest: Vector3;
 	stand: Vector3;
 	upper: number;
 	lower: number;
-	/** Arah lutut: 1 depan, -1 belakang. */
+	upperAng: number;
+	lowerAng: number;
+	/** Lututnya nekuk ke mana. */
 	bend: number;
 	front: boolean;
 	phase: number;
 }
 
-const JOINTS = ["Body", "Neck", "Jaw", "EarL", "EarR", "Tail"] as const;
+const NEED = ["Body", "Chest", "Hips", "Neck", "Jaw", "EarL", "EarR", "Mane", "Ruff", "Tail1", "Tail2", "Tail3"];
+for (let i = 1; i <= 4; i++) for (const n of ["Hip", "Knee", "Hock", "Paw"]) NEED.push(n + i);
+/** Tebal badan pas rebah: jarak tengah badan dari tanah. */
+const LYING = 0.85;
 
 export class Rig {
 	readonly root: BasePart;
-	readonly body: BasePart;
-	readonly head: BasePart;
+	readonly mesh: MeshPart;
 	readonly hum: Humanoid;
 	/** Tinggi titik tengah root dari tanah. */
 	readonly height: number;
 	/** Lantai di bawahnya (dari raycast), buat debu dan garis. */
 	floor?: RaycastResult;
-	private readonly joints = new Map<string, Motor6D>();
+	/** 0 tenang .. 1 marah: surai tengkuknya berdiri. */
+	hackle = 0;
+	private readonly joints = new Map<string, Joint>();
+	/** Sendi kepala yang nggak kelihatan: matanya nempel di situ. */
+	private readonly neck: Motor6D;
 	private readonly legs: Leg[] = [];
+	/** Perpindahan tiap tulang dari pose berdiri, di ruang root. Dipakai ulang tiap frame. */
+	private readonly moved = new Map<string, CFrame>();
 	private readonly now = rest();
 	private act = "Idle";
 	private actAt = os.clock();
@@ -132,44 +157,59 @@ export class Rig {
 	private readonly ray = new RaycastParams();
 	private deadAt?: number;
 	private readonly fall = math.random() < 0.5 ? 1 : -1;
+	/** Ekor: tiap ruas telat dari ruas sebelumnya, jadi ngayunnya kayak cambuk. */
+	private readonly tail = [Vector2.zero, Vector2.zero, Vector2.zero];
 
 	/** undefined = modelnya belum lengkap (streaming) atau bukan model yang dirakit buat ini */
 	static from(model: Model): Rig | undefined {
 		const hum = model.FindFirstChildOfClass("Humanoid");
 		const root = model.FindFirstChild("HumanoidRootPart");
-		const body = model.FindFirstChild("Body");
-		const head = model.FindFirstChild("Head");
-		if (!hum || !root?.IsA("BasePart") || !body?.IsA("BasePart") || !head?.IsA("BasePart")) return undefined;
-		const found = new Map<string, Motor6D>();
-		for (const d of model.GetDescendants()) if (d.IsA("Motor6D") && d.Part0 && d.Part1) found.set(d.Name, d);
-		for (const n of JOINTS) if (!found.has(n)) return undefined;
-		for (let i = 1; i <= 4; i++) for (const n of ["Hip", "Knee", "Paw"]) if (!found.has(n + i)) return undefined;
-		return new Rig(model, hum, root, body, head, found);
+		const mesh = model.FindFirstChild("Wolf");
+		if (!hum || !root?.IsA("BasePart") || !mesh?.IsA("MeshPart")) return undefined;
+		const neck = root.FindFirstChild("Neck");
+		const hold = mesh.FindFirstChild("Hold");
+		if (!neck?.IsA("Motor6D") || !neck.Part1 || !hold?.IsA("Weld")) return undefined;
+		const joints = new Map<string, Joint>();
+		// posisi istirahat dirunut dari CFrame, bukan WorldCFrame: WorldCFrame ikut Transform tulang induknya
+		const walk = (from: Instance, at: CFrame, parent?: string) => {
+			for (const b of from.GetChildren()) {
+				if (!b.IsA("Bone")) continue;
+				const cf = at.mul(b.CFrame);
+				joints.set(b.Name, { bone: b, at: cf.Position, turn: cf.Rotation, parent });
+				walk(b, cf, b.Name);
+			}
+		};
+		walk(mesh, hold.C0.mul(hold.C1.Inverse()));
+		for (const n of NEED) if (!joints.has(n)) return undefined;
+		return new Rig(hum, root, mesh, neck, joints);
 	}
 
-	private constructor(model: Model, hum: Humanoid, root: BasePart, body: BasePart, head: BasePart, found: Map<string, Motor6D>) {
+	private constructor(hum: Humanoid, root: BasePart, mesh: MeshPart, neck: Motor6D, joints: Map<string, Joint>) {
 		this.hum = hum;
 		this.root = root;
-		this.body = body;
-		this.head = head;
+		this.mesh = mesh;
+		this.neck = neck;
+		this.joints = joints;
 		this.height = hum.HipHeight + root.Size.Y / 2;
-		for (const n of JOINTS) this.joints.set(n, found.get(n)!);
+		const at = (n: string) => joints.get(n)!.at;
+		const flat = (v: Vector3) => math.sqrt(v.Y * v.Y + v.Z * v.Z);
 		for (let i = 1; i <= 4; i++) {
-			const [hip, knee, paw] = [found.get("Hip" + i)!, found.get("Knee" + i)!, found.get("Paw" + i)!];
-			const from = hip.C0.Position;
-			const front = i <= 2;
-			// tinggi mata kaki dari tanah pas berdiri
-			const ankle = paw.Part1!.Size.Y / 2 + paw.C1.Y;
+			const names: Leg["names"] = ["Hip" + i, "Knee" + i, "Hock" + i, "Paw" + i];
+			const [hip, knee, hock, paw] = names.map((n) => at(n));
+			const [upper, lower, reach] = [knee.sub(hip), hock.sub(knee), hock.sub(hip)];
 			this.legs.push({
+				names,
+				base: i <= 2 ? "Chest" : "Hips",
 				hip,
-				knee,
-				paw,
-				from,
-				stand: new Vector3(from.X * 1.08, -this.height + ankle, from.Z),
-				upper: hip.C1.Y - knee.C0.Y,
-				lower: knee.C1.Y - paw.C0.Y,
-				bend: front ? -1 : 1,
-				front,
+				last: paw.sub(hock),
+				rest: reach,
+				stand: new Vector3(paw.X * 1.08, paw.Y, paw.Z),
+				upper: flat(upper),
+				lower: flat(lower),
+				upperAng: ang(upper),
+				lowerAng: ang(lower),
+				bend: wrap(ang(upper) - ang(reach)) > 0 ? 1 : -1,
+				front: i <= 2,
 				phase: i === 1 ? 0 : i === 2 ? 0.5 : i === 3 ? 0.5 : 0,
 			});
 		}
@@ -183,13 +223,22 @@ export class Rig {
 	}
 
 	alive(): boolean {
-		return this.root.IsDescendantOf(Workspace) && this.body.Parent !== undefined && this.joints.get("Body")!.Parent !== undefined;
+		return this.root.IsDescendantOf(Workspace) && this.mesh.Parent !== undefined && this.neck.Parent !== undefined;
 	}
 
 	play(act: string, time: number): void {
 		this.act = ACTS[act] ? act : "Idle";
 		this.actAt = os.clock();
 		this.actFor = time;
+	}
+
+	/** Titik efek yang nempel di tulang. offset = geseran dari sendinya, di ruang root pas berdiri biasa. */
+	pin(bone: string, offset: Vector3): Attachment {
+		const j = this.joints.get(bone)!;
+		const a = new Instance("Attachment");
+		a.CFrame = new CFrame(j.turn.Inverse().mul(offset));
+		a.Parent = j.bone;
+		return a;
 	}
 
 	/** Lagi di keadaan ini, dan udah berapa detik. */
@@ -210,11 +259,15 @@ export class Rig {
 		this.kickAt = os.clock();
 	}
 
-	footOf(i: number): Vector3 {
-		return this.legs[i].paw.Part1!.Position;
-	}
-	pawOf(i: number): BasePart {
-		return this.legs[i].paw.Part1!;
+	/** Gerakin satu tulang: turn = putaran (atau geseran) di sumbu root, porosnya di sendi itu. Induknya harus duluan. */
+	private bend(name: string, turn: CFrame): CFrame {
+		const j = this.joints.get(name)!;
+		j.bone.Transform = j.turn.Inverse().mul(turn).mul(j.turn);
+		const about = new CFrame(j.at).mul(turn).mul(new CFrame(j.at.mul(-1)));
+		const up = j.parent !== undefined ? this.moved.get(j.parent) : undefined;
+		const world = up ? up.mul(about) : about;
+		this.moved.set(name, world);
+		return world;
 	}
 
 	update(dt: number): void {
@@ -279,31 +332,48 @@ export class Rig {
 			// rebah ke samping, dihitung dari arah dunia biar tetap rebah walau kotaknya ikut keguling
 			limp = ease(0, 0.34, clock - this.deadAt!);
 			const [, yaw] = root.ToOrientation();
-			const down = this.floor ? this.floor.Position.Y + this.body.Size.X / 2 + 0.05 : root.Position.Y;
+			const down = this.floor ? this.floor.Position.Y + LYING : root.Position.Y;
 			const lying = new CFrame(root.X, mix(root.Y, down, limp), root.Z).mul(CFrame.Angles(0, yaw, 0)).mul(CFrame.Angles(0, 0, rad(86 * limp * this.fall)));
 			bodyCF = root.ToObjectSpace(lying);
 		}
-		const set = (name: string, cf: CFrame) => (this.joints.get(name)!.Transform = cf);
-		set("Body", bodyCF);
-		set(
+		// Body berputar di tengah root, bukan di sendinya
+		const hub = this.joints.get("Body")!.at;
+		this.bend("Body", new CFrame(hub.mul(-1)).mul(bodyCF).mul(new CFrame(hub)));
+		// lari: punggungnya ngumpul dan meregang tiap langkah
+		const arc = p.arc + math.sin(this.stride * math.pi * 2 + 0.6) * 9 * run * gait;
+		const breath = dead ? 0 : math.sin(clock * 2.1 + this.fall) * 0.8 * (1 - gait);
+		this.bend("Chest", CFrame.Angles(rad(-arc + breath), 0, 0));
+		this.bend("Hips", CFrame.Angles(rad(arc * 1.2), 0, 0));
+		const head = this.bend(
 			"Neck",
-			CFrame.Angles(0, rad(this.look * 0.85 + p.ny - jx * 26), 0).mul(CFrame.Angles(rad(p.np + jz * 20 + bounce * 3 * gait), 0, rad(p.nr + jx * 12))),
+			CFrame.Angles(0, rad(this.look * 0.85 + p.ny - jx * 26), 0).mul(CFrame.Angles(rad(p.np + arc * 0.6 - breath + jz * 20 + bounce * 3 * gait), 0, rad(p.nr + jx * 12))),
 		);
-		set("Jaw", CFrame.Angles(rad(-math.max(p.jaw + jolt * 16, -2)), 0, 0));
-		set("Tail", CFrame.Angles(rad(p.tp + bounce * 6 * gait), rad(p.ty + jx * 30 - v.X * 1.2), 0));
+		this.neck.Transform = this.neck.C0.Inverse().mul(head).mul(this.neck.C0);
+		this.bend("Jaw", CFrame.Angles(rad(-math.max(p.jaw + jolt * 16, -2)), 0, 0));
 		const twitch = this.act === "Idle" && clock % 3.7 < 0.12 ? 18 : 0;
-		set("EarL", CFrame.Angles(rad(p.ear * 62 + twitch), 0, rad(p.ear * 14)));
-		set("EarR", CFrame.Angles(rad(p.ear * 62), 0, rad(-p.ear * 14)));
+		this.bend("EarL", CFrame.Angles(rad(p.ear * 58 + twitch), 0, rad(p.ear * 12)));
+		this.bend("EarR", CFrame.Angles(rad(p.ear * 58), 0, rad(-p.ear * 12)));
+		// surai: berdiri pas marah, goyang ikut langkah dan pukulan
+		const sway = bounce * 3 * gait + jolt * 10 + math.sin(clock * 1.7 + this.fall) * 1.2;
+		this.bend("Mane", CFrame.Angles(rad(-15 * this.hackle - sway), 0, rad(jx * 14)));
+		this.bend("Ruff", CFrame.Angles(rad(-12 * this.hackle - sway * 0.7), 0, rad(jx * 10)));
+		// ekor
+		let lead = new Vector2(p.tp + bounce * 6 * gait, p.ty + jx * 30 - v.X * 1.2);
+		for (let i = 0; i < 3; i++) {
+			this.tail[i] = this.tail[i].Lerp(lead, 1 - math.exp(-(20 - i * 5) * dt));
+			lead = this.tail[i];
+			this.bend("Tail" + (i + 1), CFrame.Angles(0, rad(lead.Y * [0.4, 0.45, 0.5][i]), 0).mul(CFrame.Angles(rad(lead.X * [0.6, 0.35, 0.25][i]), 0, 0)));
+		}
 
 		// kaki
-		const inBody = bodyCF.Inverse();
+		const sag = clamp(-p.y / 1.1, 0, 1);
 		for (const leg of this.legs) {
-			const reach = leg.front ? p.ff : p.bf;
-			let lift = leg.front ? p.fl : p.bl;
+			const front = leg.front;
+			let lift = front ? p.fl : p.bl;
 			let along = 0;
 			if (gait > 0) {
 				// jalan: selang-seling silang. lari: depan bareng, belakang bareng, beda setengah putaran
-				const gallop = leg.front ? (leg.stand.X < 0 ? 0 : 0.12) : leg.stand.X < 0 ? 0.5 : 0.62;
+				const gallop = front ? (leg.stand.X < 0 ? 0 : 0.12) : leg.stand.X < 0 ? 0.5 : 0.62;
 				const u = (this.stride + mix(leg.phase, gallop, run)) % 1;
 				if (u < duty) along = half * (1 - (2 * u) / duty);
 				else {
@@ -313,26 +383,33 @@ export class Rig {
 				}
 				along *= gait;
 			}
-			const foot = this.slope.mul(leg.stand.add(heading.mul(along)).add(new Vector3(0, lift, -reach)));
-			const to = inBody.mul(foot).sub(leg.from);
-			const reachMax = leg.upper + leg.lower - 0.02;
-			const d = clamp(to.Magnitude, 0.45, reachMax);
-			const aim = math.atan2(-to.Z, -to.Y);
-			const side = clamp(math.atan2(to.X, math.sqrt(to.Y * to.Y + to.Z * to.Z)), -0.5, 0.5);
-			const atHip = math.acos(clamp((leg.upper ** 2 + d * d - leg.lower ** 2) / (2 * leg.upper * d), -1, 1));
-			const atKnee = math.acos(clamp((leg.upper ** 2 + leg.lower ** 2 - d * d) / (2 * leg.upper * leg.lower), -1, 1));
-			let hip = aim + leg.bend * atHip;
-			let knee = -leg.bend * (math.pi - atKnee);
-			let level = -(hip + knee) - rad(p.pitch) * (airborne ? 0 : 1);
-			if (airborne || lift > 0.05) level = mix(level, leg.front ? 0.5 : -0.7, clamp(lift, 0, 1));
+			const reach = front ? p.ff : p.bf;
+			const base = this.moved.get(leg.base)!;
+			const foot = base.PointToObjectSpace(this.slope.mul(leg.stand.add(heading.mul(along)).add(new Vector3(0, lift, -reach))));
+			// ruas bawah: condong ke arah kaki yang ketinggalan, nekuk ke belakang pas diangkat, rebah pas jongkok
+			const fwd = reach - heading.Z * along;
+			let last = clamp(fwd * (front ? 0.42 : 0.3), -0.6, 0.6) - clamp(lift, 0, 1.2) * (front ? 0.95 : 0.35) + (front ? 0 : 0.5 * sag);
+			const to = foot.sub(CFrame.Angles(last, 0, 0).mul(leg.last)).sub(leg.hip);
+			const [a, b] = [leg.upper, leg.lower];
+			const d = clamp(math.sqrt(to.Y * to.Y + to.Z * to.Z), math.abs(a - b) + 0.06, a + b - 0.01);
+			const aim = ang(to);
+			let upper = wrap(aim + leg.bend * math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)) - leg.upperAng);
+			let lower = wrap(aim - leg.bend * math.acos(clamp((b * b + d * d - a * a) / (2 * b * d), -1, 1)) - leg.lowerAng);
+			let side = clamp((to.X - leg.rest.X) / math.max(math.abs(to.Y), 0.5), -0.5, 0.5);
+			// telapak rata sama tanah; pas diangkat ngelewer
+			let level = mix(ang(base.VectorToObjectSpace(this.slope.UpVector)), last - (front ? 0.5 : 0.7) * lift, clamp(lift * 1.4, 0, 1));
 			if (limp > 0) {
-				hip = mix(hip, (leg.front ? 0.5 : -0.45) + leg.stand.X * 0.12, limp);
-				knee = mix(knee, leg.bend * -0.55, limp);
-				level = mix(level, -0.4, limp);
+				upper = mix(upper, (front ? 0.25 : -0.2) + leg.hip.X * 0.15, limp);
+				lower = mix(lower, front ? -0.15 : 0.1, limp);
+				last = mix(last, -0.3, limp);
+				level = mix(level, -0.7, limp);
+				side *= 1 - limp;
 			}
-			leg.hip.Transform = CFrame.Angles(0, 0, side * (1 - limp)).mul(CFrame.Angles(hip, 0, 0));
-			leg.knee.Transform = CFrame.Angles(knee, 0, 0);
-			leg.paw.Transform = CFrame.Angles(level, 0, 0);
+			const [hip, knee, hock, paw] = leg.names;
+			this.bend(hip, CFrame.Angles(0, 0, side).mul(CFrame.Angles(upper, 0, 0)));
+			this.bend(knee, CFrame.Angles(lower - upper, 0, 0));
+			this.bend(hock, CFrame.Angles(last - lower, 0, 0));
+			this.bend(paw, CFrame.Angles(level - last, 0, 0));
 		}
 	}
 }

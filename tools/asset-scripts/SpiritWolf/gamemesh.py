@@ -19,8 +19,7 @@ def raw(name, v, f, cols=()):
     o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); return o
 hi, lo = [], []
 for n, tri in (("body", TRI), ("jaw", 420)):
-    g = np.repeat(Z[n + "_g"][:, None], 3, 1)
-    h = raw("hi_" + n, Z[n + "_v"], Z[n + "_f"], (("Col", Z[n + "_c"]), ("Glow", g))); hi.append(h)
+    h = raw("hi_" + n, Z[n + "_v"], Z[n + "_f"]); hi.append(h)
     l = raw(n, Z[n + "_v"], Z[n + "_f"]); bpy.context.view_layer.objects.active = l
     bm = bmesh.new(); bm.from_mesh(l.data)                                     # separuh aja, nanti dicerminin
     bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-4, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
@@ -79,10 +78,13 @@ def unwrap():
     bpy.ops.object.mode_set(mode="OBJECT")
     u = np.zeros(len(med.loops) * 2, np.float32); med.uv_layers[0].data.foreach_get("uv", u); t = u.reshape(-1, 3, 2); d = t[:, 1:] - t[:, :1]
     r = np.sqrt(np.abs(d[:, 0, 0] * d[:, 1, 1] - d[:, 0, 1] * d[:, 1, 0]) / 2 / (area + 1e-9)); o = np.argsort(r); c = np.cumsum(area[o])
-    return r / r[o][np.searchsorted(c, c[-1] / 2)]
+    k = r[o][np.searchsorted(c, c[-1] / 2)]; return r / k, k, u.reshape(-1, 3, 2)
+last = 9
 for it in range(7):
-    r = unwrap(); bad = (r < 0.55) | (r > 2.2); print("putaran", it, "potongan", len(np.unique(ch)), "gepeng", round(float(area[bad].sum() / area.sum()) * 100, 1), "% luas")
-    if area[bad].sum() < 0.004 * area.sum() or it == 6: break
+    r, dens, uvt = unwrap(); bad = (r < 0.55) | (r > 2.2); print("putaran", it, "potongan", len(np.unique(ch)), "gepeng", round(float(area[bad].sum() / area.sum()) * 100, 1), "% luas")
+    now = area[bad].sum() / area.sum()
+    if now < 0.004 or it == 6 or now > last * 0.9: break
+    last = now
     left = set(np.flatnonzero(bad))                                             # yang gepeng jadi potongan sendiri
     while left:
         sd = max(left, key=lambda i: area[i]); left.discard(sd); nc = ch.max() + 1; ch[sd] = nc; avg = nrm[sd] * area[sd]; q = [sd]
@@ -90,6 +92,13 @@ for it in range(7):
             i = q.pop(0)
             for h in adj[i]:
                 if h in left and nrm[h] @ avg / (np.linalg.norm(avg) + 1e-9) > 0.6: left.discard(h); ch[h] = nc; avg = avg + nrm[h] * area[h]; q.append(h)
+# potongan yang nggak ketemu bukaannya: diproyeksi lurus dari arah rata-ratanya (semua mukanya searah, jadi nggak banyak gepeng)
+for c in np.unique(ch[bad]):
+    k = np.flatnonzero(ch == c)
+    if area[k][bad[k]].sum() < 0.3 * area[k].sum(): continue
+    n = (nrm[k] * area[k, None]).sum(0); n /= np.linalg.norm(n) + 1e-9; a = np.cross([0, 0, 1] if abs(n[2]) < 0.9 else [0, 1, 0], n); a /= np.linalg.norm(a); b = np.cross(n, a)
+    p3 = np.array([[med.vertices[j].co[:] for j in med.polygons[i].vertices] for i in k]); uvt[k] = np.stack([p3 @ a, p3 @ b], -1) * dens
+med.uv_layers[0].data.foreach_set("uv", uvt.astype(np.float32).ravel())
 # muka dapat tekstur 1,7 kali lebih rapat
 me = W.data; uv = np.zeros(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 2)
 co = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
@@ -104,12 +113,19 @@ for i in range(len(uv)):
     if j != i: par[find(i)] = find(j)
 for t in range(len(f)): par[find(3 * t + 1)] = find(3 * t); par[find(3 * t + 2)] = find(3 * t)
 isl = np.array([find(i) for i in range(len(uv))])
+from mathutils.kdtree import KDTree
+hv, ha = Z["body_v"][::3], Z["body_ao"][::3]; kd = KDTree(len(hv))
+for i, p in enumerate(hv.tolist()): kd.insert(p, i)
+kd.balance(); vis = np.array([ha[kd.find(p)[1]] for p in co.tolist()])
+for r in np.unique(isl):
+    k = isl == r
+    if vis[lv[k]].mean() < 0.22 and co[lv[k]].mean(0)[1] > -3.2: uv[k] = (uv[k] - uv[k].mean(0)) * 0.55 + uv[k].mean(0)
 for r in np.unique(isl):
     k = isl == r; c = co[lv[k]].mean(0)
     if c[1] < -3.1 and c[2] > 3.1: uv[k] = (uv[k] - uv[k].mean(0)) * 1.7 + uv[k].mean(0)
 me.uv_layers[0].data.foreach_set("uv", uv.ravel())
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.select_all(action="SELECT")
-bpy.ops.uv.pack_islands(margin=0.0025, margin_method="FRACTION", shape_method="CONCAVE", rotate=True); bpy.ops.object.mode_set(mode="OBJECT")
+bpy.ops.uv.pack_islands(margin=0.0016, margin_method="FRACTION", shape_method="CONCAVE", rotate=True); bpy.ops.object.mode_set(mode="OBJECT")
 me.uv_layers[0].data.foreach_get("uv", uv_ := np.zeros(len(uv) * 2, np.float32)); t = uv_.reshape(-1, 3, 2); d = t[:, 1:] - t[:, :1]
 ua = np.abs(d[:, 0, 0] * d[:, 1, 1] - d[:, 0, 1] * d[:, 1, 0]); T3 = co[f]; wa = np.linalg.norm(np.cross(T3[:, 1] - T3[:, 0], T3[:, 2] - T3[:, 0]), axis=1)
 q = np.sqrt(ua / (wa + 1e-9)) * RES; big = wa > np.percentile(wa, 30)
@@ -118,26 +134,21 @@ print("uv", len(np.unique(isl)), "pulau", round(time.time() - t0, 1))
 
 mir = W.modifiers.new("mir", "MIRROR"); mir.use_axis = (True, False, False); mir.use_clip = True; mir.merge_threshold = 0.002; mir.offset_u = 1.0   # digeser keluar biar nggak ikut kepanggang
 sc.render.engine = "CYCLES"
-try:
+try:   # QI_CPU=1 kalau GPU lagi dipakai kerjaan lain
+    if os.environ.get("QI_CPU"): raise RuntimeError("diminta")
     pr = bpy.context.preferences.addons["cycles"].preferences; pr.compute_device_type = "OPTIX"; pr.get_devices()
     for d in pr.devices: d.use = d.type == "OPTIX"
     sc.cycles.device = "GPU"
 except Exception as e: print("cpu", e)
-def emit(attr):
-    m = bpy.data.materials.new(attr); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
-    a = nt.nodes.new("ShaderNodeVertexColor"); a.layer_name = attr; e = nt.nodes.new("ShaderNodeEmission"); o = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(a.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], o.inputs[0]); return m
 tgt = bpy.data.materials.new("Wolf"); tgt.use_nodes = True; W.data.materials.clear(); W.data.materials.append(tgt)
 node = tgt.node_tree.nodes.new("ShaderNodeTexImage"); tgt.node_tree.nodes.active = node
-mats = {"Color": emit("Col"), "Glow": emit("Glow")}; img = {}
+img = {}
 bk = sc.render.bake; bk.use_selected_to_active = True; bk.cage_extrusion = 0.05; bk.max_ray_distance = 0.12; bk.margin = 8
 bpy.ops.object.select_all(action="DESELECT")
-for h in hi: h.select_set(True); h.data.materials.append(mats["Color"])
+for h in hi: h.select_set(True)
 W.select_set(True); bpy.context.view_layer.objects.active = W
 for k, ty, spp in (("Normal", "NORMAL", 4),):
     im = bpy.data.images.new("SpiritWolf_" + k, RES, RES, alpha=False, float_buffer=False); im.colorspace_settings.name = "Non-Color" if k == "Normal" else "sRGB"
-    if k != "Normal":
-        for h in hi: h.data.materials[0] = mats[k]
     node.image = im; sc.cycles.samples = spp; bpy.ops.object.bake(type=ty)
     im.filepath_raw = os.path.join(out, im.name + ".png"); im.file_format = "PNG"; im.save(); img[k] = im
     print("bake", k, round(time.time() - t0, 1))
@@ -165,4 +176,5 @@ nt.links.new(b.outputs[0], mo.inputs[0])
 mir.offset_u = 0.0; bpy.ops.object.modifier_apply(modifier="mir")
 bpy.ops.outliner.orphans_purge(do_recursive=True)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(out, "SpiritWolf.blend"), compress=True)
+v = np.array([q.co[:] for q in W.data.vertices]); f = np.array([p.vertices[:] for p in W.data.polygons]); assert (v[f[:, 0]] * np.cross(v[f[:, 1]], v[f[:, 2]])).sum() > 0, "mesh kebalik luar-dalam"
 print("selesai", len(W.data.polygons), "segitiga", round(time.time() - t0, 1))
