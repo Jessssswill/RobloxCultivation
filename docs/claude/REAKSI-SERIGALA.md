@@ -50,13 +50,15 @@ Server mutusin gerak dan kena, terus nulis atribut `Act`, `ActFor`, `ActN`, `Aim
 
 ## Model baru (diminta will 27 Des 2026)
 
-**Status: v1 jadi di Blender, nunggu OK will. Belum di-upload, belum masuk Studio.** File + gambar di `ROBLOX/Assets/SpiritWolf_v1/` (di luar repo), script di `tools/asset-scripts/SpiritWolf/`.
+**Status: v2 jadi dan bertulang, will udah ngizinin upload + pasang (27 Des). Belum ke-upload:** nunggu folder `ROBLOX/Assets/SpiritWolf_v2/` diizinin will di setelan Studio. Kode geraknya udah di-commit di branch ini tapi **belum dites di Studio dan jangan disalin ke folder utama sebelum mesh-nya kepasang** (serigala lama nggak bakal gerak kalau pakai kode baru).
 
-- 10.051 segitiga (belum termasuk gigi dan mata), tekstur 1024 (warna, normal, cahaya). Kiri-kanan dicerminin biar hemat tekstur.
-- Referensi dari internet, cuma buat dilihat, nggak ada model orang yang dipakai: serigala lari aaokiji (surai panjang ngalir, badan halus), Stylized Wolf ESOOOO (batas warna bergerigi, bibir hitam), Eurasian Wolf Nestaeric (proporsi kepala). Semua di Sketchfab.
-- Warna: perak + biru gelap, qi cyan di beberapa helai surai, ekor, tanda di dahi, dan mata.
-- Urutan script: `sculpt.py` (pahat) -> `gamemesh.py` (ukuran game) -> `tekstur.py` (warna) -> `pamer.py` (render). Total sekitar 2 menit.
-- Yang belum: rangka (satu mesh dengan bone, sendinya nyamain rig sekarang), sudut kaki belakang di `rig.ts`, celah kecil di bulu dada.
+- 12.784 segitiga, 29 tulang, tekstur 1024 (warna, normal, cahaya). Kiri-kanan dicerminin biar hemat tekstur.
+- Beda dari v1: tanda api di dahi, tiga goresan qi di paha, rumbai telinga, kerutan geram, kaos kaki gelap, cakar melengkung, lapisan bulu halus, lubang di bulu dada ketutup.
+- **Mesh v1 kebalik luar-dalam** (di Blender nggak keliatan, di Roblox bakal bolong). `gamemesh.py` sekarang berhenti kalau kejadian lagi.
+- Gerakan baru dari tulangnya: punggung melengkung, kaki tiga ruas, ekor tiga ruas yang telat kayak cambuk, surai berdiri dan tanda qi lebih terang pas mau nyerang.
+- Referensi dari internet, cuma buat dilihat, nggak ada model orang yang dipakai: serigala lari aaokiji, Stylized Wolf ESOOOO, Eurasian Wolf Nestaeric (Sketchfab).
+- Urutan script di `tools/asset-scripts/SpiritWolf/`: `sculpt.py` -> `gamemesh.py` -> `tekstur.py` -> `rangka.py` (tulang + FBX) -> `pose.py` (cek semua pose). `QI_CPU=1` kalau GPU lagi dipakai kerjaan lain.
+- Urutan pasang: upload FBX + 3 PNG -> insert model, kasih nama `SpiritWolfImport` -> isi nomor tekstur di `tools/studio/pasang-serigala.lua`, jalanin di Edit -> salin `src/client/beast*` ke folder utama, `npx rbxtsc` -> tes di Play.
 
 ## Yang masih kurang
 
