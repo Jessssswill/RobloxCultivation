@@ -1,0 +1,42 @@
+"""blender -b --factory-startup -P shoot.py -- <folder keluar> <lebar> <sampel> <view,view> [blend]
+Simpan warna linear + posisi dunia (.npy), kabut dan langit digambar belakangan di post.py (cepet diulang)."""
+import sys, os, time, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np, bpy
+bpy.ops.wm.read_factory_settings(use_empty=True)
+from city import *
+A = sys.argv[sys.argv.index("--") + 1:]; out, W, SP, views = A[0], int(A[1]), int(A[2]), A[3].split(","); os.makedirs(out, exist_ok=True)
+t0 = time.time(); build(); sc = bpy.context.scene
+tot = sum(tris(MESH[n]) * c for n, c in COUNT.items()); print(f"BANGUN {time.time()-t0:.0f}s | modul unik {len(COUNT)} | dipasang {sum(COUNT.values())} | segitiga unik {sum(tris(MESH[n]) for n in COUNT):,} | total {tot:,}")
+json.dump({n: dict(n=c, tris=tris(MESH[n]), mats=[m.name for m in MESH[n].materials]) for n, c in COUNT.items()}, open(f"{out}/modul.json", "w"), indent=0, ensure_ascii=False)
+VIEW = {  # kamera, target, fov vertikal (Roblox = 70)
+ "mulai": ((0, -405, 9.5), (0, -300, 23), 62), "udara": ((-150, -560, 250), (14, 0, 62), 46), "pasar": ((-14, -302, 12), (4, -200, 20), 66), "plaza": ((-13, 13, P1 + 17), (3, 150, P1 + 36), 66),
+ "tangga": ((-17, -116, 15), (3, -20, 34), 66), "atap": ((-46, 150, 74), (-20, 176, 79), 45), "cincin": ((-96, 118, P2 + 52), (16, 300, 128), 64), "toko": ((10, -268, 9), (-32, -245, 16), 58), "belakang": ((-14, 412, 13), (0, 262, 78), 70), "naga": ((-7, -88, 13), (0, -58, 9), 60), "atas": ((0, 5, 900), (.1, 5, 0), 46), "samping": ((-60, 20, P1 + 8), (126, 60, P1 + 16), 60), "jembatan": ((0, -232, 24), (0, -60, 34), 64), "malam": ((-14, -302, 12), (4, -200, 20), 66)}
+w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
+tc = w.node_tree.nodes.new("ShaderNodeTexCoord"); sp = w.node_tree.nodes.new("ShaderNodeSeparateXYZ"); r = w.node_tree.nodes.new("ShaderNodeValToRGB"); w.node_tree.links.new(tc.outputs["Generated"], sp.inputs[0]); w.node_tree.links.new(sp.outputs[2], r.inputs[0]); w.node_tree.links.new(r.outputs[0], bg.inputs[0])
+r.color_ramp.elements[0].color = (.95, .80, .62, 1); r.color_ramp.elements[0].position = 0; r.color_ramp.elements[1].color = (.22, .42, .68, 1); r.color_ramp.elements[1].position = .55; bg.inputs[1].default_value = 1.15
+su = bpy.data.lights.new("Matahari", "SUN"); su.energy = 5.2; su.color = (1, .83, .62); su.angle = .02; so = bpy.data.objects.new("Matahari", su); sc.collection.objects.link(so); so.rotation_euler = Vector((.50, .52, -.69)).to_track_quat("-Z", "Y").to_euler()
+cam = bpy.data.objects.new("Kamera", bpy.data.cameras.new("Kamera")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_end = 5000; cam.data.sensor_fit = "VERTICAL"
+if len(A) > 4: bpy.ops.wm.save_as_mainfile(filepath=A[4], compress=True); print("BLEND", A[4])
+sc.render.engine = "CYCLES"; cy = sc.cycles; pr = bpy.context.preferences.addons["cycles"].preferences
+for d in ("OPTIX", "CUDA"):
+    try: pr.compute_device_type = d; pr.get_devices(); [setattr(x, "use", x.type == d) for x in pr.devices]; cy.device = "GPU"; break
+    except Exception as e: print(d, e)
+cy.samples = SP; cy.use_adaptive_sampling = True; cy.use_denoising = True; cy.max_bounces = 5; cy.diffuse_bounces = 2; cy.glossy_bounces = 2; cy.transparent_max_bounces = 10; cy.sample_clamp_indirect = 4; sc.render.use_persistent_data = True
+sc.render.resolution_x = W; sc.render.resolution_y = W * 9 // 16; sc.render.film_transparent = True; sc.view_settings.view_transform = "Raw"
+sc.render.image_settings.file_format = "OPEN_EXR"; sc.render.image_settings.color_mode = "RGBA"; sc.render.image_settings.color_depth = "32"
+pm = bpy.data.materials.new("POS"); pm.use_nodes = True; nt = pm.node_tree; nt.nodes.clear(); g = nt.nodes.new("ShaderNodeNewGeometry"); e = nt.nodes.new("ShaderNodeEmission"); o = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(g.outputs["Position"], e.inputs[0]); nt.links.new(e.outputs[0], o.inputs[0])
+def menyala(nm, terang, kamera):      # nerangin sekitar pakai "terang", tapi kamera cuma lihat "kamera" biar warnanya nggak gosong jadi putih
+    nt = bpy.data.materials[nm].node_tree; p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); lp = nt.nodes.new("ShaderNodeLightPath"); m = nt.nodes.new("ShaderNodeMapRange"); m.inputs[3].default_value = terang; m.inputs[4].default_value = kamera
+    nt.links.new(lp.outputs["Is Camera Ray"], m.inputs[0]); nt.links.new(m.outputs[0], p.inputs["Emission Strength"])
+def load(p): im = bpy.data.images.load(p); a = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(a); a = a.reshape(im.size[1], im.size[0], 4)[::-1].copy(); bpy.data.images.remove(im); os.remove(p); return a
+views.sort(key="malam".__eq__)      # malam ngubah lampu, jadi selalu paling akhir
+for v in views:
+    t = time.time(); c, tg, fov = VIEW[v]; cam.location = c; cam.rotation_euler = (Vector(tg) - Vector(c)).to_track_quat("-Z", "Y").to_euler(); cam.data.angle_y = math.radians(fov)
+    if v == "atas": cam.rotation_euler = (0, 0, math.pi / 2)      # denah: titik mulai di kiri, Cincin Langit di kanan
+    for o in sc.objects:
+        if o.name.startswith(("Karst", "Batang_pinus", "Daun_pinus")): o.hide_render = v == "atas"
+    cam.data.type = "ORTHO" if v == "atas" else "PERSP"; cam.data.ortho_scale = 530
+    if v == "malam": su.energy = .5; su.color = (.45, .6, 1); bg.inputs[1].default_value = .10; menyala("glow", 26, 2.6); menyala("paper", 5, 1.5)
+    sc.render.filepath = f"{out}/{v}_c.exr"; bpy.ops.render.render(write_still=True); C = load(sc.render.filepath)
+    bpy.context.view_layer.material_override = pm; cy.samples = 1; cy.use_denoising = False; sc.render.resolution_percentage = 200; sc.render.filepath = f"{out}/{v}_p.exr"; bpy.ops.render.render(write_still=True); P = load(sc.render.filepath); bpy.context.view_layer.material_override = None; sc.render.resolution_percentage = 100; cy.samples = SP; cy.use_denoising = True
+    np.savez_compressed(f"{out}/{v}.npz", c=C.astype(np.float16), p=P.astype(np.float32)[..., :4], cam=np.array(cam.matrix_world), fov=fov); print(f"VIEW {v} {time.time()-t:.0f}s", flush=True)

@@ -29,6 +29,7 @@ Cerita, cutscene (PR #4), ult Ink Brush, aura pedang, pedang lain, skill baru, b
 - **Pengecualian dari will, 23 Des:** desain pedang lain dibuka lagi, satu per satu. Lotus Jade Jian dulu, usulan berikutnya Dragon Jade Blade lalu Spirit Sword. Iron Dao dibiarin.
 - Ide baru masuk ke "Ide yang disimpan" di `STATUS-KERJAAN.md`, nggak langsung dikerjain.
 - Map dipegang map designer dan dia mutusin sendiri. Pembekuan ini cuma buat sesi will.
+- **Pengecualian dari will, 27 Des:** selama temennya liburan, will yang ngerjain map, jalan bareng langkah 4. Mulai dari desain ulang kota awal di Blender (`DESAIN-KOTA-AWAL.md`). **Desa Shiqiao jangan disentuh**, temennya mau ngerjain sendiri. Batas 31 Januari buat langkah 5 belum digeser.
 
 ## Kesalahan yang udah kejadian dan aturannya
 
