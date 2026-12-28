@@ -44,8 +44,10 @@ function P.kumpul(sumber: Instance)
 		ks += x.p.Size.Magnitude / Vector3.new(m[4], m[5], m[6]).Magnitude
 	end
 	local k = ks / #isi
+	-- insert_asset muterin model ngikutin arah kamera editor, jadi arah part-nya dipakai sebagai titik mulai
+	local dasar = isi[1].p.CFrame.Rotation
 	for q = 0, 3 do
-		local Y = CFrame.Angles(0, q * math.pi / 2, 0)
+		local Y = dasar * CFrame.Angles(0, q * math.pi / 2, 0)
 		local t = Vector3.zero
 		for _, x in isi do
 			local m = temukan(x.nama)
@@ -118,7 +120,8 @@ function P.tekstur(T)
 		if t.logam then sa.MetalnessMap = id("logam") end
 		if t.nyala then
 			sa.EmissiveMaskContent = Content.fromUri(id("nyala"))
-			sa.EmissiveStrength = 1.5
+			sa.EmissiveStrength = 1.8
+			sa.EmissiveTint = Color3.fromRGB(255, 176, 92)
 		end
 		if nama == "daun_ginkgo" then
 			sa.AlphaMode = Enum.AlphaMode.Transparency
@@ -188,6 +191,7 @@ local function lampu(cf: CFrame, jauh: number, kuat: number, induk: Instance)
 	l.Color = Color3.fromRGB(255, 170, 88)
 	l.Range = jauh
 	l.Brightness = kuat
+	l:SetAttribute("Dasar", kuat)
 	l.Shadows = false
 	l.Parent = a
 	a.Parent = induk
@@ -200,6 +204,9 @@ local L = { -- lokal grup: {x, y, z, jangkauan, terang}
 	Gerbang = { { 0, 10, -14, 34, 1.6 }, { 0, 10, 14, 34, 1.4 } },
 }
 local TANPA_BAYANGAN = { Peti = true, Keranjang = true, Guci = true, Untaian_Samping = true, Untaian_Lintang = true, Air_Kanal = true, Lantai_Pasar = true }
+
+-- Grup yang memang punya kaca/lampion. Sisanya dicabut tekstur nyalanya, soalnya dari jauh petak tetangga di atlas bocor jadi titik-titik nyala.
+local NYALA = { Toko_A = true, Toko_B = true, Toko_C = true, Toko_D = true, Gerbang = true, Paviliun = true, Rumah_12 = true, Rumah_15 = true, LampuBatu = true, Untaian_Lintang = true, Untaian_Samping = true }
 
 function P.pasang(geser: Vector3?)
 	local g0 = geser or Vector3.zero
@@ -229,12 +236,16 @@ function P.pasang(geser: Vector3?)
 			c.CastShadow = not TANPA_BAYANGAN[g]
 			local set = m.Name:match("__(.+)$")
 			if set == "air" then
-				c.Color = Color3.fromRGB(56, 121, 121)
-				c.Material = Enum.Material.Glass
-				c.Reflectance = 0.15
-				c.Transparency = 0.1
+				c.Color = Color3.fromRGB(28, 140, 128) -- Glass mantulin langit sampai toskanya ilang
+				c.Material = Enum.Material.SmoothPlastic
+				c.Reflectance = 0.08
+				c.Transparency = 0.12
 			elseif bahan and bahan:FindFirstChild(set) then
-				bahan[set]:Clone().Parent = c
+				local sa = bahan[set]:Clone()
+				if set == "atlas" and not NYALA[g] then
+					sa.EmissiveMaskContent = Content.none
+				end
+				sa.Parent = c
 			end
 			if set == "daun_ginkgo" then
 				c.DoubleSided = true
@@ -302,7 +313,7 @@ function P.tanah()
 	part("Tanah", Vector3.new(6.4, 6, 417), CFrame.new(0, -4, -541.5), hijau, Enum.Material.Grass)
 	part("Tanah", Vector3.new(6.4, 6, 224), CFrame.new(0, -4, 38), hijau, Enum.Material.Grass)
 	part("Pelataran", Vector3.new(1.35, 71, 71), CFrame.new(0, -0.325, -396) * CFrame.Angles(0, 0, math.pi / 2), batu, Enum.Material.Slate, Enum.PartType.Cylinder)
-	part("JalanMasuk", Vector3.new(24, 1.32, 36), CFrame.new(0, -0.34, -348), batu, Enum.Material.Slate)
+	part("JalanMasuk", Vector3.new(24, 1.32, 33), CFrame.new(0, -0.34, -349.5), batu, Enum.Material.Slate) -- berhenti pas di ujung lantai pasar
 	f.Parent = workspace
 	local sp = workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation")
 	sp.Anchored = true
@@ -334,8 +345,12 @@ function P.cahaya(mode: string)
 	L_.GeographicLatitude = 30
 	L_.GlobalShadows = true
 	L_.FogEnd = 100000
-	local langit = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
-	for k, v in { SkyboxBk = 78807449502015, SkyboxDn = 116586807824430, SkyboxFt = 89457898331294, SkyboxLf = 78112055660329, SkyboxRt = 138410337810487, SkyboxUp = 125913426212508 } do
+	local langit = Lighting:FindFirstChildOfClass("Sky")
+	if langit then
+		langit:Destroy()
+	end
+	langit = Instance.new("Sky") -- mode "desain" pakai langit siang bawaan, langit Lanyun kegelapan buat siang
+	for k, v in if mode == "desain" then {} else { SkyboxBk = 78807449502015, SkyboxDn = 116586807824430, SkyboxFt = 89457898331294, SkyboxLf = 78112055660329, SkyboxRt = 138410337810487, SkyboxUp = 125913426212508 } do
 		(langit :: any)[k] = "rbxassetid://" .. v
 	end
 	langit.SunAngularSize = 8
@@ -349,10 +364,10 @@ function P.cahaya(mode: string)
 		efek("BloomEffect", "Bloom", { Intensity = 0.45, Threshold = 1.5, Size = 26 })
 		efek("SunRaysEffect", "SunRays", { Intensity = 0.05, Spread = 0.1 })
 	elseif mode == "desain" then
-		dasar = { Brightness = 3, Ambient = C(96, 100, 112), OutdoorAmbient = C(138, 146, 160), ExposureCompensation = 0.1, ShadowSoftness = 0.2, EnvironmentDiffuseScale = 0.7, EnvironmentSpecularScale = 0.7, ColorShift_Top = C(255, 222, 178), ColorShift_Bottom = C(0, 0, 0) }
+		dasar = { Brightness = 2.4, Ambient = C(98, 96, 96), OutdoorAmbient = C(132, 130, 130), ExposureCompensation = -0.05, ShadowSoftness = 0.2, EnvironmentDiffuseScale = 0.4, EnvironmentSpecularScale = 0.6, ColorShift_Top = C(255, 232, 200), ColorShift_Bottom = C(0, 0, 0) }
 		efek("Atmosphere", "Atmosphere", { Density = 0.28, Offset = 0.2, Haze = 1.2, Glare = 0.1, Color = C(224, 214, 198), Decay = C(150, 160, 176) })
-		efek("ColorCorrectionEffect", "SectColor", { TintColor = C(255, 250, 242), Saturation = 0.02, Contrast = 0.08, Brightness = 0 })
-		efek("BloomEffect", "Bloom", { Intensity = 0.35, Threshold = 1.7, Size = 24 })
+		efek("ColorCorrectionEffect", "SectColor", { TintColor = C(255, 250, 243), Saturation = 0.05, Contrast = 0.08, Brightness = 0 })
+		efek("BloomEffect", "Bloom", { Intensity = 0.6, Threshold = 1.4, Size = 22 })
 		efek("SunRaysEffect", "SunRays", { Intensity = 0.04, Spread = 0.3 })
 		local mau, bagus = Vector3.new(0.5, 0.69, -0.52).Unit, { -2, 12, 0 }
 		for lat = -80, 80, 5 do
@@ -376,10 +391,11 @@ function P.cahaya(mode: string)
 	for k, v in dasar do
 		L_[k] = v
 	end
-	local gelap = mode ~= "desain" and mode ~= "Lanyun"
+	-- lampu gerbang dipisah: siang hampir mati biar gioknya tetap hijau, malam jadi pusat perhatian
+	local kuat = if mode == "desain" then { 0.12, 0.02 } elseif mode == "Lanyun" then { 0.15, 0.25 } else { 0.25, 0.7 }
 	for _, d in workspace:GetDescendants() do
 		if d:IsA("PointLight") and d.Parent.Name == "TitikLampu" then
-			d.Enabled = gelap or mode == "Lanyun"
+			d.Brightness = (d:GetAttribute("Dasar") or 1.5) * kuat[if d.Parent.Parent.Name == "Gerbang" then 2 else 1]
 		end
 	end
 	return mode

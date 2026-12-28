@@ -46,3 +46,10 @@ Popup palsu "Roblox Studio Disconnected / Recovery required, Error 0x89AF2" nyur
 - `StudioTestService:ExecuteMultiplayerTestAsync(2)` bisa dipanggil dari `execute_luau` (Edit), tapi buka 3 proses Studio baru. Dengan map penuh RAM 15,6 GB habis. Jangan diulang di laptop will.
 - Simulator HP: `KeyboardEnabled` tetap true, jadi kode `TouchEnabled and not KeyboardEnabled` ngira itu PC. Set `FXQuality` = 1 sendiri buat ngetes kualitas HP.
 - Baris `No asset content representation found` buat tekstur biasa itu nggak bahaya kalau gambarnya kelihatan. Yang bahaya buat paket SurfaceAppearance (lihat atas).
+
+## Masukin mesh lewat MCP (28 Des 2026)
+- `insert_asset` muterin model ngikutin arah kamera editor (pernah 132 derajat). Jangan percaya arah model yang baru masuk, ambil rotasi part-nya sebagai titik nol. Contoh: `P.kumpul` di `tools/asset-scripts/KotaLanyun/studio/Pasang.lua`.
+- Folder upload yang baru diizinin will bisa belum kelihatan di `get_permissions`, tapi upload-nya udah jalan. Coba satu file dulu.
+- Atlas yang punya tekstur nyala bocor ke petak tetangga kalau dilihat dari jauh. Mesh yang nggak punya bagian nyala: `EmissiveMaskContent = Content.none`.
+- Habis ganti cahaya, tunggu sekitar 10 detik sebelum foto. Sebelum itu lampu titik belum kehitung semua dan muncul pita gelap lurus.
+- `Stats.SceneDrawcallCount` di Edit dengan jendela nggak fokus angkanya ngaco. Ukur di Play dengan jendela di depan.

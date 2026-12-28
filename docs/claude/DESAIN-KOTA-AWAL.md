@@ -172,7 +172,31 @@ Izinnya cuma buat 43 mesh dan 19 tekstur ini, dan cuma buat place tes. Bukan bua
 - File: `KotaLanyun_v1/KotaLanyun_tes.rbxl` (lokal, belum pernah di-publish). Isinya tanah, titik mulai, cahaya, dan alat pasang di `ServerStorage.LanyunAlat`.
 - `ekspor.py` ngubah `game.blend` jadi 3 GLB (`Lanyun_Toko`, `Lanyun_Bangunan`, `Lanyun_Properti`) plus `pasang_data.lua`. `studio/Pasang.lua` yang masang: nebak arah dan skala impor sendiri, terus dicek lawan ukuran di Blender.
 - Udah dicoba pakai kotak pengganti: 170 mesh, 338.349 segitiga, letaknya pas. Jalan kaki lolos dari titik mulai, lewat gerbang, ke ujung pasar, nyebrang jembatan kecil, dan keluar dari kanal. Lantai dicek di 11.524 titik, nggak ada yang bolong.
-- **Belum ke-upload.** Studio nolak karena folder `KotaLanyun_v1/game` belum diizinin will di setelan izin upload.
+- **Udah di-upload dan kepasang di place tes (28 Des sore).** 3 model + 19 gambar, semuanya lolos moderasi, nomornya di `tools/asset-scripts/KotaLanyun/aset_id.json`. 170 mesh kepasang, meleset paling jauh 0,001 stud dari desain. Studio muter model yang baru masuk ngikutin arah kamera editor; `Pasang.lua` udah ngatasin itu.
+- Tampilan disetel sampai deket sama render Blender: `gambar/studio_vs_blender.jpg`, suasana sore dan malam: `gambar/studio_suasana.jpg`. Ganti suasana: `require(game.ServerStorage.LanyunAlat.Pasang).cahaya("desain" / "Lanyun" / "malam")`.
+
+| Diukur di Play, laptop will, jendela 1542x718 | Draw call (+ bayangan) | Segitiga (+ bayangan) | GPU |
+|---|---|---|---|
+| Titik mulai | 50 (+32) | 339 ribu (+51 ribu) | 2,2 ms |
+| Dalam pasar | 37 | 262 ribu | 2,0 ms |
+| Dari ujung pasar ke gerbang | 51 (+16) | 343 ribu (+25 ribu) | 2,2 ms |
+| Dari atas | 51 (+16) | 350 ribu (+25 ribu) | 1,9 ms |
+
+144 FPS (mentok di batas layar), tekstur 78 MB. Itu baru gerbang + pasar tanpa NPC, monster, dan bagian kota lain. HP belum dites. Kesepuluh toko udah dites nahan karakter, jalan dari titik mulai ke ujung pasar lancar.
+
+Catatan detailing dari foto di Roblox:
+
+| Yang kelihatan | Status |
+|---|---|
+| Titik-titik nyala di cincin gerbang (petak tetangga di atlas bocor dari jauh) | Beres di `Pasang.lua`: 12 mesh yang nggak punya kaca atau lampion dicabut tekstur nyalanya |
+| Air kanal mantulin langit sampai toskanya ilang | Beres: bahan diganti dari Glass |
+| Batu putih kepanasan, bayangan kebiruan, lampion pucat | Beres di setelan cahaya |
+| Titik hitam di pinggir umbul-umbul putih | Belum. Jarak antar petak di atlas kurang, perlu atlas baru |
+| Batu tepi kanal, jembatan kecil, dan kaki lampu polos dari dekat | Belum. Perlu serat batu dan tepi aus di atlas |
+| Dinding dalam cincin giok buram dari dekat, polanya kecermin | Belum. Perlu tekstur giok berulang sendiri |
+| Ujung kanal di bawah gerbang kebuka | Belum. Ditutup pas pelataran depan dibikin |
+
+Yang "belum" bisa digarap di Blender dulu, tapi buat masuk Roblox butuh **izin upload baru**.
 
 Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
 
