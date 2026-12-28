@@ -1,7 +1,7 @@
 # Kota Lanyun (kota awal): desain rev 0, catatan detailing, dan bug map
 
 Dibuat 27 Des 2026. Pembaca: will, dan temen yang pegang map begitu balik liburan.
-Status: **rev 0 di-OK will 28 Des 2026, pesannya: "intinya detailingnya aja diperhatiin".** Versi ringan buat game udah jadi buat gerbang + pasar (bagian 6), masih di Blender. Belum ada yang di-upload atau diubah di Studio.
+Status: **rev 0 di-OK will 28 Des 2026, pesannya: "intinya detailingnya aja diperhatiin".** Versi ringan buat game udah jadi buat gerbang + pasar (bagian 6), dan revisi 2 udah di-upload + kepasang di place tes. Map asli belum diubah.
 
 Yang dimaksud "kota awal" di sini = hub Lanyun (`Workspace.AzureSectHub`), karena `SpawnLocation` ada di situ (1989, 1, -392). Kota Hongcheng nggak disentuh.
 
@@ -191,14 +191,25 @@ Catatan detailing dari foto di Roblox:
 | Titik-titik nyala di cincin gerbang (petak tetangga di atlas bocor dari jauh) | Beres di `Pasang.lua`: 12 mesh yang nggak punya kaca atau lampion dicabut tekstur nyalanya |
 | Air kanal mantulin langit sampai toskanya ilang | Beres: bahan diganti dari Glass |
 | Batu putih kepanasan, bayangan kebiruan, lampion pucat | Beres di setelan cahaya |
-| Titik hitam di pinggir umbul-umbul putih | Beres di Blender (revisi 2 di bawah), belum di-upload |
-| Batu tepi kanal, jembatan kecil, dan kaki lampu polos dari dekat | Beres di Blender (revisi 2), belum di-upload |
-| Dinding dalam cincin giok buram dari dekat, polanya kecermin | Beres di Blender (revisi 2), belum di-upload |
+| Titik hitam di pinggir umbul-umbul putih | Beres di revisi 2, kepasang di place tes |
+| Batu tepi kanal, jembatan kecil, dan kaki lampu polos dari dekat | Beres di revisi 2, kepasang di place tes |
+| Dinding dalam cincin giok buram dari dekat, polanya kecermin | Beres di revisi 2, kepasang di place tes |
 | Ujung kanal di bawah gerbang kebuka | Belum. Ditutup pas pelataran depan dibikin |
 
-**Revisi 2 (28 Des malam, baru di Blender, folder `game_v2/`)**
+**Revisi 2 (28 Des malam, folder `game_v2/`, kepasang di place tes)**
 
-Buat masuk Roblox butuh **izin upload baru**. Folder `game/` nggak diubah, itu yang sekarang kepasang di place tes.
+Izin will: "boleh, upload aja terus pasang di place tes". 3 model + 11 gambar di-upload, semuanya lolos moderasi, nomornya di `aset_id.json` (14 tekstur lain dipakai ulang). 194 mesh kepasang, meleset paling jauh 0,002 stud dari Blender. Folder `game/` = versi lama. Izin ini cuma buat place tes; map asli dan area lain tetap butuh izin baru.
+
+| Diukur di Play, laptop will, jendela 1258x718 | Draw call (+ bayangan) | Segitiga (+ bayangan) | GPU |
+|---|---|---|---|
+| Titik mulai | 57 (+32) | 344 ribu (+51 ribu) | 2,7 ms |
+| Dalam pasar | 43 | 265 ribu | 2,4 ms |
+| Dari ujung pasar ke gerbang | 58 (+16) | 348 ribu (+25 ribu) | 3,0 ms |
+| Dari atas | 58 (+16) | 355 ribu (+25 ribu) | 2,6 ms |
+
+140-144 FPS, tekstur 89 MB (dulu 78). Waktu diukur ada dua Studio kebuka, jadi angka GPU nggak bisa dibandingin mentah sama tabel di atas. Tes jalan lolos: gerbang, ujung pasar, nyebrang jembatan kecil, keluar kanal, sepuluh toko nahan karakter, 11.395 titik lantai nggak ada yang bolong. Foto: `gambar/studio_revisi2.jpg`.
+
+Upload dari place lokal: place yang belum di-publish nggak punya izin upload sendiri, jadi upload-nya lewat jendela Studio map asli (isinya nggak diubah), dan tiap folder baru harus ditambahin will di Local file access.
 
 | Yang dibenerin | Caranya |
 |---|---|
@@ -225,7 +236,7 @@ Tanda * = salah dari desain awal, jadi versi yang kepasang di place tes juga ken
 
 Angkanya: 343.145 segitiga (v1 338.349), 50 mesh unik (v1 43), mesh terbesar di bawah 20.000. Tekstur nambah 6 (`batu` + `giok`), atlas turun dari 30 ke 26 px/stud. Gambar sebelum/sesudah: `Map/KotaLanyun_v1/gambar/revisi2_batu.jpg`, `revisi2_gerbang.jpg`, `revisi2_titik_hitam.jpg`, `revisi2_pasar.jpg`.
 
-Yang sengaja belum disentuh: batang pohon ginkgo masih prisma cokelat polos dari dekat, ujung kanal di bawah gerbang masih kebuka (ditutup pas pelataran depan), dan revisi ini belum pernah dicoba di Roblox maupun HP.
+Yang sengaja belum disentuh: batang pohon ginkgo masih prisma cokelat polos dari dekat, ujung kanal di bawah gerbang masih kebuka (ditutup pas pelataran depan), pucuk bawah panji panjang gerbang ada bercak gelap 0,2 stud (kain ringannya lebih runcing dari model detail, udah ada dari v1, butuh atlas baru), dan HP belum dites.
 
 Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
 

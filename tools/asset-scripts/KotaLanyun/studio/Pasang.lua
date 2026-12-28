@@ -219,6 +219,10 @@ function P.pasang(geser: Vector3?)
 	kota.Name = "KotaLanyun"
 	local per = {}
 	for _, m in mesh:GetChildren() do
+		if not D.mesh[m.Name] then -- sisa revisi lama yang udah nggak dipakai
+			m:Destroy()
+			continue
+		end
 		local g = m.Name:match("^(.-)__")
 		per[g] = per[g] or {}
 		table.insert(per[g], m)
@@ -261,7 +265,7 @@ function P.pasang(geser: Vector3?)
 			for i = 0, 23 do
 				local a = (i + 0.5) * math.pi / 12
 				if math.sin(a) > -0.9 then
-					kotak(cf * CFrame.Angles(0, 0, a) * CFrame.new(18, 0, 0), Vector3.new(3.2, 5.2, 17.5), model)
+					kotak(cf * CFrame.Angles(0, 0, a) * CFrame.new(18, 0, 0), Vector3.new(3.2, 5.2, 18.9), model)
 				end
 			end
 		elseif g == "JembatanLengkung" then

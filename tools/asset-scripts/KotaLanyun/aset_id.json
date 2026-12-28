@@ -1,16 +1,23 @@
 {
   "tanggal_upload": "2026-12-28",
+  "revisi": 2,
   "model": {
-    "Lanyun_Toko": 108713868050834,
-    "Lanyun_Bangunan": 116608360305829,
-    "Lanyun_Properti": 100487087178849
+    "Lanyun_Toko": 119039836109132,
+    "Lanyun_Bangunan": 111847628676954,
+    "Lanyun_Properti": 73359009832924
   },
   "tekstur": {
-    "atlas": {"warna": 75092731935565, "normal": 103538518102119, "kasar": 119987691425379, "logam": 85908980187876, "nyala": 82196090359358},
+    "atlas": {"warna": 117874635054330, "normal": 100138165083682, "kasar": 111462091633840, "logam": 114243728758076, "nyala": 73942481394342},
+    "batu": {"warna": 70564533512255, "normal": 105133202169150, "kasar": 81001516581506},
+    "giok": {"warna": 104361923688183, "normal": 122317084068922, "kasar": 129430169183758},
     "genteng_biru": {"warna": 71054171434261, "normal": 113480626673531, "kasar": 121899661376551},
     "genteng_abu": {"warna": 117522537760659, "normal": 120677895440936, "kasar": 99637846586962},
     "lantai": {"warna": 71044849177933, "normal": 81791927767728, "kasar": 138883487161588},
     "lantai_tua": {"warna": 130610882541244, "normal": 96412332297795, "kasar": 109864746488378},
     "daun_ginkgo": {"warna": 96661301567726, "normal": 85000643815847}
+  },
+  "revisi_1_nggak_dipakai_lagi": {
+    "model": {"Lanyun_Toko": 108713868050834, "Lanyun_Bangunan": 116608360305829, "Lanyun_Properti": 100487087178849},
+    "atlas": {"warna": 75092731935565, "normal": 103538518102119, "kasar": 119987691425379, "logam": 85908980187876, "nyala": 82196090359358}
   }
 }
