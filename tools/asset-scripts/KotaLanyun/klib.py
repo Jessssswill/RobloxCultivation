@@ -19,7 +19,7 @@ def _mix(nt, fac, a, b, mode="MIX"):
 
 
 def mat(name, c1, c2=None, rough=.7, metal=0., ns=.25, stretch=(1, 1, 1), bump=0., bs=1.5, ao=.55, emit=0., coat=0.,
-        sss=0., brick=None, course=None, moss=None, streak=None, alpha=None, trans=0.):
+        sss=0., brick=None, course=None, moss=None, streak=None, alpha=None, trans=0., bintik=0.):
     if name in bpy.data.materials: return bpy.data.materials[name]
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; L = nt.links.new
@@ -64,6 +64,10 @@ def mat(name, c1, c2=None, rough=.7, metal=0., ns=.25, stretch=(1, 1, 1), bump=0
         ad = nt.nodes.new("ShaderNodeMath"); ad.operation = "MULTIPLY_ADD"; ad.inputs[1].default_value = .9; L(nz.outputs[0], ad.inputs[0]); L(sn.outputs[2], ad.inputs[2])
         rm = nt.nodes.new("ShaderNodeMapRange"); rm.inputs[1].default_value = .78; rm.inputs[2].default_value = 1.02; L(ad.outputs[0], rm.inputs[0])
         col = _mix(nt, rm.outputs[0], col, moss)
+    if bintik:  # bintik halus, biar batu polos nggak kebaca kayak plastik dari dekat
+        nb_ = nt.nodes.new("ShaderNodeTexNoise"); nb_.inputs["Scale"].default_value = 3.2; nb_.inputs["Detail"].default_value = 4; L(geo.outputs["Position"], nb_.inputs["Vector"])
+        rb = nt.nodes.new("ShaderNodeMapRange"); rb.inputs[1].default_value = .3; rb.inputs[2].default_value = .7; rb.inputs[3].default_value = 1 - bintik; rb.inputs[4].default_value = 1 + bintik * .6; L(nb_.outputs[0], rb.inputs[0])
+        g = nt.nodes.new("ShaderNodeCombineColor"); [L(rb.outputs[0], g.inputs[i]) for i in range(3)]; col = _mix(nt, 1., col, g.outputs[0], "MULTIPLY")
     if ao:
         a = nt.nodes.new("ShaderNodeAmbientOcclusion"); a.samples = 4; a.inputs["Distance"].default_value = 2.5
         ra = nt.nodes.new("ShaderNodeMapRange"); ra.inputs[1].default_value = .25; ra.inputs[2].default_value = .95; ra.inputs[3].default_value = 1 - ao; L(a.outputs["AO"], ra.inputs[0])
@@ -88,9 +92,9 @@ def mat(name, c1, c2=None, rough=.7, metal=0., ns=.25, stretch=(1, 1, 1), bump=0
 
 def materials():
     # palet: 60% batu gading + plester, 25% genteng giok-biru, 10% pernis merah tua, 5% emas
-    mat("stone", (.60, .56, .48), (.44, .42, .38), .82, bump=.25, bs=1.1, streak=(.34, .33, .30))
-    mat("stone_d", (.34, .35, .35), (.24, .25, .27), .85, bump=.35, bs=.9, streak=(.17, .19, .18), brick=(4.2, 2.1, "z", .06, .45))
-    mat("carve", (.68, .65, .57), (.55, .52, .46), .7, bump=.12, ao=.8)
+    mat("stone", (.60, .56, .48), (.44, .42, .38), .82, bump=.25, bs=1.1, streak=(.34, .33, .30), bintik=.13)
+    mat("stone_d", (.34, .35, .35), (.24, .25, .27), .85, bump=.35, bs=.9, streak=(.17, .19, .18), brick=(4.2, 2.1, "z", .06, .45), bintik=.13)
+    mat("carve", (.68, .65, .57), (.55, .52, .46), .7, bump=.12, ao=.8, bintik=.13)
     mat("pave", (.50, .47, .41), (.38, .36, .33), .78, ns=.08, bump=.3, brick=(5.2, 2.6, "xy", .05, .42))
     mat("pave_d", (.27, .29, .30), (.21, .23, .25), .7, ns=.1, bump=.3, brick=(3.2, 3.2, "xy", .05, .45))
     mat("tile", (.055, .165, .19), (.035, .105, .135), .34, ns=.18, bump=.55, course=1.05, coat=.35, ao=.6)
@@ -102,7 +106,7 @@ def materials():
     mat("ivory", (.72, .66, .54), (.62, .55, .44), .7, ns=.5)
     mat("wood", (.23, .115, .055), (.15, .07, .035), .6, ns=1.1, stretch=(1, 1, .12), bump=.2, bs=2)
     mat("wood_l", (.42, .245, .12), (.31, .17, .08), .62, ns=1.1, stretch=(.12, 1, 1), bump=.2, bs=2)
-    mat("plaster", (.70, .64, .53), (.58, .52, .43), .88, ns=.16, bump=.12, streak=(.50, .45, .37))
+    mat("plaster", (.70, .64, .53), (.58, .52, .43), .88, ns=.16, bump=.12, streak=(.50, .45, .37), bintik=.05)
     mat("paper", (1., .62, .27), (.95, .50, .18), .9, ns=.35, ao=.45, emit=1.5)
     mat("glow", (1., .55, .20), (1., .45, .14), .8, ns=.8, ao=0, emit=5.)
     mat("jade", (.40, .62, .50), (.66, .76, .66), .22, ns=.055, bump=.04, coat=.5, sss=.25, ao=.8, streak=(.27, .50, .41))

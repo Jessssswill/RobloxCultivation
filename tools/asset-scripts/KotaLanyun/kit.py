@@ -155,10 +155,11 @@ def m_wall(mb, w=16, h=16, seed=0):
     mb.box(0, .6, h - 1.25, w, 1.9, .55, "carve", .1); mb.box(0, .5, h - .7, w, 2.4, .7, "carve", .12)
 
 
-def bi(mb, R, r, t, seg=96, gap=None, dots=True, rim=None):
-    """cincin giok 'bi' berdiri (bidang XZ), pusat di (0,0,0). gap=(a0,a1) derajat = bagian yang patah."""
+def bi(mb, R, r, t, seg=96, gap=None, dots=True, rim=None, muka=.36, baris=4):
+    """cincin giok 'bi' berdiri (bidang XZ), pusat di (0,0,0). gap=(a0,a1) derajat = bagian yang patah.
+    muka = letak bidang berbutir (x tebal). Kalau cincinnya nempel di tembok, bidang ini wajib di depan muka tembok."""
     rim = rim or (R - r) * .11; a0, a1 = (gap[1], gap[0] + 360) if gap else (0, 360); n = int(seg * (a1 - a0) / 360); full = gap is None
-    prof = [(r, -t * .42), (r, -t * .5), (r + rim, -t * .5), (r + rim * 1.35, -t * .36), (R - rim * 1.35, -t * .36), (R - rim, -t * .5), (R, -t * .5), (R + rim * .12, -t * .42)]
+    prof = [(r, -t * .42), (r, -t * .5), (r + rim, -t * .5), (r + rim * 1.35, -t * muka), (R - rim * 1.35, -t * muka), (R - rim, -t * .5), (R, -t * .5), (R + rim * .12, -t * .42)]
     prof = prof + [(a, -b) for a, b in reversed(prof)]; k = len(prof); v = []; f = []
     for i in range(n + (0 if full else 1)):
         a = math.radians(a0 + (a1 - a0) * i / n); jag = 0
@@ -172,20 +173,30 @@ def bi(mb, R, r, t, seg=96, gap=None, dots=True, rim=None):
     if not full: f += [tuple(reversed(range(k))), tuple(range(n * k, n * k + k))]
     mb.add(v, f, "jade")
     if dots:   # pola butir (guwen) khas cincin bi
-        band = (R - rim * 1.5) - (r + rim * 1.5); rows = max(4, int(band / (rim * 1.25))); dr = band / rows; s = dr * .30
+        band = (R - rim * 1.5) - (r + rim * 1.5); rows = max(baris, int(band / (rim * 1.25))); dr = band / rows; s = dr * .30
         for q in range(rows):
             rr = r + rim * 1.5 + dr * (q + .5); m = max(12, int(TAU * rr / dr * .92))
             for i in range(m):
                 d = 360 * (i + .5 * (q % 2)) / m
                 if gap and gap[0] - 1.5 < d < gap[1] + 1.5: continue
                 a = math.radians(d)
-                for sg in (-1, 1): mb.lathe([(s, 0), (s * .86, s * .42), (s * .5, s * .7), (0.01, s * .8)], 8, "jade", Matrix.Translation((math.cos(a) * rr, sg * t * .36, math.sin(a) * rr)) @ RX(90 if sg < 0 else -90), cap=False)
+                for sg in (-1, 1): mb.lathe([(s, 0), (s * .86, s * .42), (s * .5, s * .7), (0.01, s * .8)], 8, "jade", Matrix.Translation((math.cos(a) * rr, sg * t * muka, math.sin(a) * rr)) @ RX(90 if sg < 0 else -90), cap=False)
     for rr in (R - rim * 1.62, r + rim * 1.62):     # lis emas di dua sisi
         m = int(n)
         for sg in (-1, 1):
-            q = [(math.cos(math.radians(a0 + (a1 - a0) * i / m)) * a, sg * t * e, math.sin(math.radians(a0 + (a1 - a0) * i / m)) * a) for i in range(m + 1) for a, e in ((rr - rim * .16, .35), (rr - rim * .13, .40), (rr + rim * .13, .40), (rr + rim * .16, .35))]
+            q = [(math.cos(math.radians(a0 + (a1 - a0) * i / m)) * a, sg * t * e, math.sin(math.radians(a0 + (a1 - a0) * i / m)) * a) for i in range(m + 1) for a, e in ((rr - rim * .16, muka - .01), (rr - rim * .13, muka + min(.04, (.5 - muka) * .3)), (rr + rim * .13, muka + min(.04, (.5 - muka) * .3)), (rr + rim * .16, muka - .01))]
             F = [(i * 4 + k, i * 4 + k + 1, i * 4 + k + 5, i * 4 + k + 4) for i in range(m) for k in range(3)]; mb.add(q, F if sg > 0 else [x[::-1] for x in F], "gold")
     return dict(angle=40)
+
+
+def bordir(mb, kain, cx, cz, r, w, mt, n=36):
+    """cincin bordiran: pita rata yang nempel ngikutin lipatan kain. Jangan pakai tube: sisi pipanya jadi piksel gelap putus-putus di normal map."""
+    p = [(cx + math.cos(TAU * k / n) * q, cz + math.sin(TAU * k / n) * q) for k in range(n) for q in (r - w, r + w)]
+    mb.add([(x, kain(x, z) - .06, z) for x, z in p], [(k * 2 + 1, (k * 2 + 3) % (2 * n), (k * 2 + 2) % (2 * n), k * 2) for k in range(n)], mt)
+def lipat(f, n, x0, x1):
+    """kedalaman kain di (x, i) yang kisinya cuma punya titik di x0/x1 dan i bulat."""
+    def y(x, i): j = min(n - 1, max(0, int(i))); a, b = i - j, (x - x0) / (x1 - x0); g = lambda q: f(x0, q) * (1 - b) + f(x1, q) * b; return g(j) * (1 - a) + g(j + 1) * a
+    return y
 
 
 def m_longbanner(mb, w=5.2, h=19):
@@ -194,7 +205,8 @@ def m_longbanner(mb, w=5.2, h=19):
     for k in range(5):
         x0, x1 = -w / 2 + w * k / 5, -w / 2 + w * (k + 1) / 5; v = [(x, -.5 - .16 * math.sin(i * .7 + x), -h * i / n - (1.6 * (1 - abs(x) / (w / 2)) if i == n else 0)) for i in range(n + 1) for x in (x0, x1)]
         F = [(i * 2, i * 2 + 2, i * 2 + 3, i * 2 + 1) for i in range(n)]; mb.add(v, F + [f[::-1] for f in F], "gold" if k in (0, 4) else "cl_blue")
-    for q, r in enumerate((1.25, .95, .7)): mb.tube([(math.cos(TAU * i / 20) * r, -.82, -4.2 - q * 3.6 + math.sin(TAU * i / 20) * r) for i in range(21)], .13, 5, "gold")
+    kain = lambda x, z: (lambda k: lipat(lambda a, i: -.5 - .16 * math.sin(i * .7 + a), n, -w / 2 + w * k / 5, -w / 2 + w * (k + 1) / 5)(x, -z * n / h))(min(4, max(0, int((x + w / 2) * 5 / w))))
+    for q, r in enumerate((1.25, .95, .7)): bordir(mb, kain, 0, -4.2 - q * 3.6, r, .13, "gold")
 
 
 # ------------------------------------------------ lampu, props
@@ -218,7 +230,8 @@ def m_banner(mb, h=13, col="cl_blue"):
     mb.box(0, 0, 0, 1.3, 1.3, .8, "carve", .1); mb.lathe([(.2, .8), (.15, h)], 7, "wood"); mb.box(.95, 0, h - .6, 2.5, .18, .2, "wood"); mb.lathe([(.12, h), (.3, h + .3), (.04, h + .9)], 7, "gold")
     n = 8; v = [(x + 1.05 + .12 * math.sin(i * .9), .18 * math.sin(i * .8 + x), h - .7 - i * (h * .6) / n) for i in range(n + 1) for x in (-.85, .85)]
     F = [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(n)]; mb.add(v, F + [f[::-1] for f in F], col)
-    for i in range(1, 5): mb.tube([(1.05 + math.cos(TAU * k / 10) * .42, -.22, h - 1.2 - i * h * .115 + math.sin(TAU * k / 10) * .42) for k in range(11)], .07, 4, "cl_iv")
+    y = lipat(lambda a, i: .18 * math.sin(i * .8 + a), n, -.85, .85)
+    for i in range(1, 5): bordir(mb, lambda x, z: y(x - 1.05, (h - .7 - z) * n / (h * .6)), 1.05, h - 1.2 - i * h * .115, .42, .075, "cl_iv" if col != "cl_iv" else "cl_blue")      # kain putih: cincinnya biru, kalau putih juga kebacanya penyok
 
 
 def m_jar(mb): mb.lathe([(.7, 0), (1.15, .7), (1.2, 1.4), (.8, 2.1), (.62, 2.25), (.78, 2.5)], 12, "teal"); mb.lathe([(.74, 2.5), (.6, 2.75), (.1, 2.9)], 12, "cl_red")

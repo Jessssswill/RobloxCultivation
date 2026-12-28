@@ -53,3 +53,5 @@ Popup palsu "Roblox Studio Disconnected / Recovery required, Error 0x89AF2" nyur
 - Atlas yang punya tekstur nyala bocor ke petak tetangga kalau dilihat dari jauh. Mesh yang nggak punya bagian nyala: `EmissiveMaskContent = Content.none`.
 - Habis ganti cahaya, tunggu sekitar 10 detik sebelum foto. Sebelum itu lampu titik belum kehitung semua dan muncul pita gelap lurus.
 - `Stats.SceneDrawcallCount` di Edit dengan jendela nggak fokus angkanya ngaco. Ukur di Play dengan jendela di depan.
+- Titik hitam satu-dua piksel yang berbaris lurus = celah antar segitiga (kain dua sisi yang belakangnya digeser per muka) atau piksel pinggir petak atlas yang bake-nya nyerempet tepi. Bukan kompresi. Contoh perbaikannya `VN` dan `isi_tepi()` di `tools/asset-scripts/KotaLanyun/game.py`.
+- Hiasan yang nempel di tembok wajib dicek dari depan: muka cincin gerbang pernah masuk 1,2 stud ke dalam tembok dan nggak ada yang sadar.

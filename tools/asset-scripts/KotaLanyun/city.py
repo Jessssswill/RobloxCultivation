@@ -38,7 +38,7 @@ def moon_wall(mb, W=66, H=33, t=15, r=16.8, cz=13.2):
         j = (i + 1) % n; f += [(i, j, n + j, n + i), (2 * n + j, 2 * n + i, 3 * n + i, 3 * n + j), (j, i, 2 * n + i, 2 * n + j)]
     mb.add(v, [q[::-1] for q in f], "plaster"); mb.box(-hw, 0, -6, 2.2, t + 1.6, H + 6, "stone", .2); mb.box(hw, 0, -6, 2.2, t + 1.6, H + 6, "stone", .2)
     for sg in (-1, 1):
-        mb.box(-hw / 2 - 6, sg * (t / 2 + .2), -1, hw - 13, 1.1, 5.2, "stone_d", .15); mb.box(hw / 2 + 6, sg * (t / 2 + .2), -1, hw - 13, 1.1, 5.2, "stone_d", .15)
+        [mb.box(sx * (hw + 16.9) / 2, sg * (t / 2 + .2), -1, hw - 17.9, 1.1, 5.2, "stone_d", .15) for sx in (-1, 1)]      # mulai di luar cincin (17,4), kalau nggak pojoknya nongol ke lubang gerbang
         mb.box(0, sg * (t / 2 + .3), H - 1.6, W + 1, 1.4, 1.6, "teal", .15); mb.box(0, sg * (t / 2 + .55), H - 2.0, W + 1, 1.4, .4, "gold")
         y = sg * (t / 2 + .12)
         for sx in (-1, 1):      # panel berbingkai + relief awan di sudut lubang
@@ -124,7 +124,7 @@ def street(z="Pasar"):
 
 
 def gate(z="Gerbang"):
-    M = T(0, -340, 0); put(cached("GerbangBulan", moon_wall), M, z); put(cached("Cincin1", bi, 19.6, 16.4, 17.5, 80, None, True, .5), M @ T(0, 0, 13.2), z)
+    M = T(0, -340, 0); put(cached("GerbangBulan", moon_wall), M, z); put(cached("Cincin1", bi, 19.6, 16.4, 18.9, 80, None, True, .5, .47, 3), M @ T(0, 0, 13.2), z)
     b = T(0, -340, 34.2); h = frame(b, 26, 6.5, .8, 11, 5, 1, z, "CCDCC", "X", "CCDCC", dg=.6)
     for i in range(6):
         for s in (-1, 1): w = 66 / 6; put(cached(f"Rel_{w:.1f}", m_rail, w), b @ T(-33 + w * (i + .5), s * 8.2, 0), z)

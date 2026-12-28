@@ -1,7 +1,8 @@
 """blender -b --factory-startup -P game.py -- <folder keluar> [ukuran atlas] [rakit] : versi GAME dari gerbang + pasar.
 Bentuk rumit (kisi, siku atap, balok batu, butir cincin) dipanggang ke satu atlas bareng; siluetnya tetap geometri.
 Keluar: tekstur PNG, game.blend (mesh jadi), pasang.json (letak tiap mesh). Nggak ada yang di-upload.
-"rakit" = pakai atlas yang udah ada (30 detik), cuma boleh kalau modul yang dipanggang nggak berubah."""
+"rakit" = pakai atlas yang udah ada (30 detik), cuma boleh kalau modul yang dipanggang nggak berubah.
+"tekstur" = bikin ulang tekstur batu + giok walaupun filenya udah ada."""
 import sys, os, re, json, time; t0 = time.time(); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 import numpy as np, bpy
 from mathutils.bvhtree import BVHTree
@@ -111,7 +112,7 @@ def l_lampion(m, r=1.05): m.lathe([(r * .5, -r * 1.25), (r * .52, -r * 1.04), (r
 
 
 def l_umbul(m, h, col):
-    m.box(0, 0, 0, 1.3, 1.3, .8, "carve"); m.lathe([(.2, .8), (.15, h)], 5, "wood"); m.box(.95, 0, h - .6, 2.5, .18, .2, "wood"); m.lathe([(.12, h), (.3, h + .3), (.04, h + .9)], 5, "gold")
+    balok(m, 0, 0, 0, 1.3, 1.3, .8, .06, "umpak"); m.lathe([(.2, .8), (.15, h)], 5, "wood"); m.box(.95, 0, h - .6, 2.5, .18, .2, "wood"); m.lathe([(.12, h), (.3, h + .3), (.04, h + .9)], 5, "gold")
     m.two([(x + 1.05 + .12 * math.sin(i * .9), .18 * math.sin(i * .8 + x), h - .7 - i * (h * .6) / 8) for i in range(0, 9, 2) for x in (-.85, .85)], [(i * 2 + 2, i * 2 + 3, i * 2 + 1, i * 2) for i in range(4)])
 
 
@@ -137,15 +138,86 @@ def l_gerbang(m, W=66, H=33, t=15, r=16.8, cz=13.2):      # seperempat gerbang (
         a = -math.pi / 2 + math.pi * i / n; c, s = math.cos(a), math.sin(a); P.append((c * r, Y, cz + s * r)); k = min(hw / c if c > 1e-6 else 9e9, ((H - cz) if s > 0 else cz + 6) / abs(s) if abs(s) > 1e-6 else 9e9); Q.append((c * k, Y, cz + s * k))
     m.add(P + Q, [(i, n + 1 + i, n + 2 + i, i + 1) for i in range(n)], B); y = -t / 2 - .8
     m.q(hw - 1.1, hw + 1.1, y, -6, H); m.add([(hw - 1.1, y, -6), (hw - 1.1, 0, -6), (hw - 1.1, 0, H), (hw - 1.1, y, H)], [(3, 2, 1, 0)], "stone"); m.add([(hw + 1.1, y, -6), (hw + 1.1, 0, -6), (hw + 1.1, 0, H), (hw + 1.1, y, H)], [(0, 1, 2, 3)], "stone")
-    x0, x1 = hw / 2 + 6 - (hw - 13) / 2, hw - 1.1; m.q(x0, x1, -t / 2 - .75, -1, 4.2); m.h(x0, x1, -t / 2 - .75, -t / 2, 4.2, True, "stone_d"); m.add([(x0, -t / 2 - .75, -1), (x0, -t / 2, -1), (x0, -t / 2, 4.2), (x0, -t / 2 - .75, 4.2)], [(3, 2, 1, 0)], "stone_d")
+    x0, x1 = 17.4, hw - 1.1; m.q(x0, x1, -t / 2 - .75, -1, 4.2); m.h(x0, x1, -t / 2 - .75, -t / 2, 4.2, True, "stone_d"); m.add([(x0, -t / 2 - .75, -1), (x0, -t / 2, -1), (x0, -t / 2, 4.2), (x0, -t / 2 - .75, 4.2)], [(3, 2, 1, 0)], "stone_d")
     m.q(0, hw + .5, -t / 2 - 1.0, H - 1.6, H, "teal"); m.q(0, hw + .5, -t / 2 - 1.25, H - 2, H - 1.6, "gold"); m.h(0, hw + .5, -t / 2 - 1.25, -t / 2, H - 2, False, "gold"); m.h(0, hw + .5, -t / 2 - 1.25, -t / 2 - 1., H - 1.6, True, "gold")
     for a in ((21.2, 30.6, 5.4, 5.9), (21.2, 30.6, 29.1, 29.6), (21.2, 21.7, 5.9, 29.1), (30.1, 30.6, 5.9, 29.1)): m.box((a[0] + a[1]) / 2, -t / 2 - .2, a[2], a[1] - a[0], .54, a[3] - a[2], "carve")      # bingkai panel
     e = hw + 1.25; d = -(t + 3) / 2; m.q(0, e, d, H, H + 1.2, "carve"); m.h(0, e, d, 0, H, False, "carve"); m.h(0, e, d, 0, H + 1.2, True, "carve"); m.add([(e, d, H), (e, 0, H), (e, 0, H + 1.2), (e, d, H + 1.2)], [(0, 1, 2, 3)], "carve")
 
 
-def l_cincin(m, R=19.6, r=16.4, t=17.5, rim=.5):      # seperdelapan cincin, setengah tebal
-    prof = [(r, 0), (r, -t * .5), (r + rim, -t * .5), (r + rim * 1.35, -t * .36), (R - rim * 1.35, -t * .36), (R - rim, -t * .5), (R, -t * .5), (R, 0)]; n = 8; k = len(prof)
-    m.add([(math.cos(math.radians(45 * i / n)) * a, y, math.sin(math.radians(45 * i / n)) * a) for i in range(n + 1) for a, y in prof], [(i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j) for i in range(n) for j in range(k - 1)], B)
+def l_cincin(m, R=19.6, r=16.4, t=tekstur.GT, rim=.5):      # seperdelapan cincin, setengah tebal
+    prof = [(r, 0), (r, -t * .5), (r + rim, -t * .5), (r + rim * 1.35, -t * .47), (R - rim * 1.35, -t * .47), (R - rim, -t * .5), (R, -t * .5), (R, 0)]; n = 8; k = len(prof)
+    m.add([(math.cos(math.radians(45 * i / n)) * a, y, math.sin(math.radians(45 * i / n)) * a) for i in range(n + 1) for a, y in prof], [(i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j) for i in range(n) for j in range(1, k - 2)], B)
+    m.add([(math.cos(math.radians(45 * i / n)) * a, y, math.sin(math.radians(45 * i / n)) * a) for i in range(n + 1) for a, y in prof], [(i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j) for i in range(n) for j in (0, k - 2)], "giok")      # dinding dalam + luar: tekstur giok sendiri, UV-nya dihitung di rakit()
+
+
+# ---- batu ukir: muka ditempel ke potongan di tekstur "batu" (tekstur.py). UV ditulis dalam stud
+PB, BRS, SEL = tekstur.PB, tekstur.BARIS, tekstur.SEL; acb = random.Random(21)
+def tempel(m, vs, uv): m.add(vs, [tuple(range(len(vs)))], "batu", uvs=[(u / PB, v / PB) for u, v in uv])
+def polos(m, vs, a, b): o, q = acb.uniform(0, 18), BRS["polos"][0] + .1; r = [(p[a], p[b]) for p in vs]; x0, y0 = min(p[0] for p in r), min(p[1] for p in r); k = min(1., 3.3 / max(1e-6, max(p[1] for p in r) - y0)); tempel(m, vs, [(o + (x - x0) * k, q + (y - y0) * k) for x, y in r])
+def aus(m, vs, L): u = acb.uniform(0, 18); v = BRS["aus"][0] + .12; tempel(m, vs, [(u, v - .06), (u + L, v - .06), (u + L, v + .06), (u, v + .06)])      # serong tipis = garis tepi yang aus
+
+
+def balok(m, x, y, z, sx, sy, sz, c=.07, sisi="lis", atas="petak", bawah=False, k=1., f=None):
+    """balok batu, semua tepinya serong. sisi = potongan buat 4 muka tegak (atau dua: muka Y, muka X). f(x) = ngangkat z ngikutin lengkung."""
+    a, b = sx / 2, sy / 2; f = f or (lambda x: 0)
+    def ring(zz, e, k): A, B_ = a * k - e, b * k - e; return [(x + p, y + q, zz + f(x + p)) for p, q in ((-A + c, -B_), (A - c, -B_), (A, -B_ + c), (A, B_ - c), (A - c, B_), (-A + c, B_), (-A, B_ - c), (-A, -B_ + c))]
+    R = [ring(z, 0, 1), ring(z + sz - c, 0, k), ring(z + sz, c, k)]; sisi = sisi if isinstance(sisi, tuple) else (sisi, sisi)
+    for i in range(8):
+        j = (i + 1) % 8; w = (sx, sy)[i % 4 // 2]; q = [R[0][i], R[0][j], R[1][j], R[1][i]]; s = sisi[i % 4 // 2]
+        if i % 2: aus(m, [q[1], q[2], q[3], q[0]], sz)
+        elif s in SEL: x0, x1, t = SEL[s]; v0 = BRS["sel"][0]; tempel(m, q, [(x0, v0), (x1, v0), (x1, v0 + t), (x0, v0 + t)])
+        elif s == "tapak": v0 = BRS[s][0]; tempel(m, q, [(0, v0), (9, v0), (9, v0 + .6), (0, v0 + .6)])
+        else:
+            v0, v1 = BRS[s]; g = w * (v1 - v0) / sz if s == "lis" else min(w, tekstur.AWAN * 1.02) if s == "awan" else w; u = tekstur.AWAN * acb.randrange(7) - g / 2 if s == "awan" else acb.uniform(0, 18); tempel(m, q, [(u, v0), (u + g, v0), (u + g, v1), (u, v1)])
+        aus(m, [R[1][i], R[1][j], R[2][j], R[2][i]], w if i % 2 == 0 else c)
+    T_ = R[2]; mn, mx = [min(p[i] for p in T_) for i in (0, 1)], [max(p[i] for p in T_) for i in (0, 1)]; r = [((p[0] - mn[0]) / (mx[0] - mn[0]), (p[1] - mn[1]) / (mx[1] - mn[1])) for p in T_]
+    if atas.startswith("tapak"): u0, v0 = 9 * int(atas[5:]), BRS["tapak"][0] + .6; uv = [(u0 + 9 * q, v0 + 2 * p) for p, q in r]
+    elif atas == "lis": v0, v1 = BRS["lis"]; g = max(sx, sy) * .6 / min(sx, sy); u = acb.uniform(0, 18); uv = [(u + g * (p if sx > sy else q), v0 + .6 * (q if sx > sy else p)) for p, q in r]
+    else: x0, x1, t = SEL["petak"]; uv = [(x0 + (x1 - x0) * p, BRS["sel"][0] + t * q) for p, q in r]
+    tempel(m, T_, uv); (polos(m, R[0][::-1], 0, 1) if bawah else 0)
+
+
+def putar(m, prof, n, uv, x=0, y=0, tutup=False):      # benda bubut; uv(i, k) buat titik ke-i keliling, ke-k profil
+    P = [[(x + r * math.cos(TAU * i / n + math.pi / n), y + r * math.sin(TAU * i / n + math.pi / n), z) for i in range(n + 1)] for r, z in prof]
+    for k in range(len(prof) - 1):
+        for i in range(n): tempel(m, [P[k][i], P[k][i + 1], P[k + 1][i + 1], P[k + 1][i]], [uv(i, k), uv(i + 1, k), uv(i + 1, k + 1), uv(i, k + 1)])
+
+
+def l_tepi(m, s, y0=-333, y1=-74):      # tepi kanal: muka jalan, serong, muka atas, serong, muka air
+    b0 = BRS["bibir"][0]; P = [(4.1, .20, 0), (4.1, .66, .46), (4.01, .75, .58), (3.09, .75, 1.52), (3., .66, 1.64), (3., -.75, 3.03)]; L = y1 - y0; o = 0 if s > 0 else 7.
+    for (xa, za, va), (xb, zb, vb) in zip(P, P[1:]): q = [(s * xa, y0, za), (s * xa, y1, za), (s * xb, y1, zb), (s * xb, y0, zb)]; r = [(o, b0 + va), (o + L, b0 + va), (o + L, b0 + vb), (o, b0 + vb)]; tempel(m, *((q, r) if s > 0 else (q[::-1], r[::-1])))
+    q = [(s * 3., y0, -.75), (s * 3., y1, -.75), (s * 3., y1, -2.), (s * 3., y0, -2.)]; polos(m, q if s > 0 else q[::-1], 1, 2); C = [(x, z) for x, z, _ in P] + [(3., -2.), (4.1, -2.)]
+    for y, k in ((y0, -s), (y1, s)): q = [(s * x, y, z) for x, z in C]; polos(m, q if k > 0 else q[::-1], 0, 2)
+
+
+def l_jembatan(m):
+    for i in range(6): balok(m, -5.4 + 1.8 * (i + .5), 0, math.sin(math.pi * (i + .5) / 6) + .2, 2., 9, .6, .07, ("awan", "tapak"), f"tapak{i % 2}", bawah=True)
+def l_pagar(m, w=10.8, h=1.5):      # pagar jembatan kecil: naik ngikutin lengkung, tiang kepala teratai di dua ujung
+    X, Y_ = 4.85, 1.62; f = lambda x: .06 + .71 * min(1, max(0, (X - abs(x)) / (X - Y_))); x0, x1, t = SEL["kuncup"]; v0 = BRS["sel"][0]
+    for s in (-1, 1):
+        z = f(X); balok(m, s * X, 0, z, .95, .95, h + .3, .08, "pos"); prof = [(.26, h + .28), (.37, h + .40), (.27, h + .52), (.47, h + .72), (.54, h + .95), (.44, h + 1.25), (.22, h + 1.52), (.01, h + 1.66)]; vv = [.02, .06, .10, .34, .62, .98, 1.32, 1.48]
+        putar(m, [(r, z + q) for r, q in prof], 12, lambda i, k: (x0 + (x1 - x0) * i / 12, v0 + vv[k]), s * X); balok(m, s * Y_, 0, f(Y_), .52, .66, h + .14, .06, "pos")
+    for a, b in ((-X + .47, -Y_ - .25), (-Y_ + .25, Y_ - .25), (Y_ + .25, X - .47)):
+        x, L = (a + b) / 2, b - a; balok(m, x, 0, -.35, L, .62, .75, .06, "lis", "lis", True, f=f); balok(m, x, 0, h - .45, L, .56, .45, .09, "lis", "lis", True, f=f); u = tekstur.AWAN * acb.randrange(7) - tekstur.AWAN / 2; v, v1 = BRS["awan"]
+        for s in (1, -1): p = a if s > 0 else b; q = b if s > 0 else a; tempel(m, [(p, -.15 * s, .4 + f(p)), (q, -.15 * s, .4 + f(q)), (q, -.15 * s, h - .45 + f(q)), (p, -.15 * s, h - .45 + f(p))], [(u, v), (u + tekstur.AWAN, v), (u + tekstur.AWAN, v1), (u, v1)])
+
+
+def l_lampu(m):
+    fn, ar, kw = FN["LampuBatu"]; fn(m, *ar, **kw); m.row = 1.5; k = [i for i, q in enumerate(m.m) if m.mats[q] not in ("carve", "stone")]; m.f, m.m = [m.f[i] for i in k], [m.m[i] for i in k]; x0, x1, t = SEL["tiang"]; v0 = BRS["sel"][0]      # atap + kotak cahaya dari desain, batunya diganti
+    balok(m, 0, 0, 0, 2.6, 2.6, .6, .08, "awan"); balok(m, 0, 0, .6, 1.9, 1.9, .5, .07, "lis", k=.75); balok(m, 0, 0, 5.8, 2.2, 2.2, .35, .07, "lis", bawah=True); pr = [(.55, 1.1), (.55, 1.2), (.42, 1.6), (.42, 5.4), (.62, 5.8)]
+    putar(m, pr, 8, lambda i, k: (x0 + (pr[k][1] - 1.1) / 4.7 * (x1 - x0), v0 + t * i / 8))
+
+
+def l_fondasi(m, W, D):
+    a, b = W + 1.5, D + 1.5; P = [(-a, -b), (a, -b), (a, b), (-a, b)]; v0 = BRS["fondasi"][0]; u = 0.; c = .1; polo = BRS["polos"][0] + .1
+    for i in range(4):
+        p, q = P[i], P[(i + 1) % 4]; L = math.dist(p, q); g = lambda z, e: [(r[0] - math.copysign(e, r[0]), r[1] - math.copysign(e, r[1]), z) for r in (p, q)]; A, C, E, F_ = g(0, 0), g(1 - c, 0), g(1, c), g(1, .5)
+        tempel(m, [A[0], A[1], C[1], C[0]], [(u, v0), (u + L, v0), (u + L, v0 + 1), (u, v0 + 1)]); aus(m, [C[0], C[1], E[1], E[0]], L); tempel(m, [E[0], E[1], F_[1], F_[0]], [(u, polo), (u + L, polo), (u + L - .4, polo + .4), (u + .4, polo + .4)]); u += L
+    m.box(0, 0, 1.0, 2 * W + 2, 2 * D + 2, .5, "pave")
+
+
+def l_pot(m):
+    pr = [(3.3, 0), (3.3, 1.4), (3.2, 1.5), (2.7, 1.5), (2.6, 1.42), (2.6, .8)]; v = [0, 1.40, 1.47, 5.4, 5.7, 6.3]; putar(m, pr, 16, lambda i, k: (18 * i / 16, BRS["pot"][0] + v[k])); m.lathe([(2.6, 1.0), (.01, 1.2)], 12, "wood", cap=False)
 
 
 def ukuran(n): return [float(x) for x in re.findall(r"\d+\.?\d*", n)]
@@ -163,8 +235,13 @@ def aturan(n):      # nama -> (keluarga, pembuat, dalamnya sinar bakar, bobot ra
     if n.startswith("Umbul_"): return (n, lambda m: l_umbul(m, 14, n[6:]), 1.2, .9)
     if n == "PanjiPanjang": return (n, l_panji, 1.2, .9)
     if n.startswith("Tenda_"): c, w = n[6:].rsplit("_", 1); return ("Tenda_" + c, lambda m: l_tenda(m, int(w) * .62, c), .5, .5)
-    if n == "GerbangBulan": return (n, l_gerbang, .9, .4)
-    if n == "Cincin1": return (n, l_cincin, .5, .8)
+    if n.startswith("Tepi_"): return (n, lambda m: l_tepi(m, -1 if "-" in n else 1), 0, 0)
+    if n == "JembatanKecil": return (n, l_jembatan, 0, 0)
+    if n == "Pagar_10.8": return (n, l_pagar, 0, 0)
+    if n == "LampuBatu": return (n, l_lampu, 0, 0)
+    if n.startswith("Fondasi_"): return (n, lambda m: l_fondasi(m, *u), 0, 0)
+    if n == "GerbangBulan": return (n, l_gerbang, .9, .62)
+    if n == "Cincin1": return (n, l_cincin, .5, 1.5)
     return None
 
 
@@ -206,14 +283,22 @@ def low(n):
     if n not in LOW:
         a = aturan(n); m = LM()
         if a: a[1](m)
-        else: fn, ar, kw = FN[n]; fn(m, *ar, **kw); m.row = kw.get("row", 1.5); m.dbl = [i for i, k in enumerate(m.m) if n.startswith("Lapak") and m.mats[k].startswith("cl_")]
+        else:
+            fn, ar, kw = FN[n]; fn(m, *ar, **kw); m.row = kw.get("row", 1.5)
+            if n.startswith("Lapak"):      # kain di desain udah punya muka depan + belakang: sisain satu, sisi belakangnya dibikin rakit()
+                ada, sisa = set(), []
+                for i, (f, k) in enumerate(zip(m.f, m.m)):
+                    q = frozenset(f)
+                    if not m.mats[k].startswith("cl_"): sisa.append(i)
+                    elif q not in ada: ada.add(q); sisa.append(i)
+                m.f, m.m = [m.f[i] for i in sisa], [m.m[i] for i in sisa]; m.dbl = [i for i, k in enumerate(m.m) if m.mats[k].startswith("cl_")]
         LOW[n] = m
     return LOW[n]
 for n in pakai: low(n)
 
 # ------------------------------------------------ 3. atlas: susun modul berjejer, bongkar UV, panggang
 SW = ["red", "teal", "ivory", "gold", "wood", "wood_l", "carve", "stone", "stone_d", "plaster", "ridge", "jade", "cl_red", "cl_blue", "cl_iv", "cl_gr", "goods", "glow", "paper", "leaf_b"]
-LITE[0] = False; q = MB(); kit.bi(q, 19.6, 16.4, 17.5, 320, None, True, .5); q.obj("Cincin1_halus"); LITE[0] = True      # segi 80 punya desain bikin garis-garis di terowongan pas dipanggang
+LITE[0] = False; q = MB(); kit.bi(q, 19.6, 16.4, tekstur.GT, 320, None, True, .5, .47, 3); q.obj("Cincin1_halus"); LITE[0] = True      # segi 80 punya desain bikin garis-garis di terowongan pas dipanggang
 V, F, W8, TAG = [], [], [], []; asal = {}; tinggi = []; X = 0.; col = bpy.context.scene.collection
 gelap = mat("gelap", (.022, .020, .018), None, .9, ao=0)
 def obj(nm, me, M=None): o = bpy.data.objects.new(nm, me); col.objects.link(o); o.matrix_world = M or Matrix(); return o
@@ -245,7 +330,7 @@ else:
     bpy.context.view_layer.objects.active = lo; [o.select_set(False) for o in col.objects]; lo.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=0); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode="OBJECT")
     uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 2); w = np.concatenate([np.full(len(f), k) for f, k in zip(F, W8)])[:, None]; uv *= w; me.uv_layers[0].data.foreach_set("uv", uv.ravel())
-    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="ADD", margin=3 / RES); bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="ADD", margin=8 / RES); bpy.ops.object.mode_set(mode="OBJECT")
     uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 2)
     np.save(OUT + "/uv.npy", uv)
 def luasuv(p): q = uv[list(p.loop_indices)]; return abs(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - q[:, 1] * np.roll(q[:, 0], -1))) / 2
@@ -281,8 +366,8 @@ def panggang():
         sub = bpy.data.meshes.new("x"); idx = np.where(kelas == c)[0] if c is not None else range(len(F)); sub.from_pydata(V, [], [F[i] for i in idx]); sub.uv_layers.new(name="UVMap").data.foreach_set("uv", np.concatenate([uv[list(me.polygons[i].loop_indices)] for i in idx]).ravel()); sub.materials.append(bm); sub.polygons.foreach_set("use_smooth", [True] * len(sub.polygons)); sub.set_sharp_from_angle(angle=math.radians(40)); lo.data = sub
     def kanvas(k): im.image = bpy.data.images.new("atlas_" + k, BS, BS, float_buffer=True, alpha=True); im.image.generated_color = (0, 0, 0, 0); im.image.colorspace_settings.name = "Non-Color"
     def ambil(): a = np.empty(BS * BS * 4, np.float32); im.image.pixels.foreach_get(a); bpy.data.images.remove(im.image); return a.reshape(BS, BS, 4)
-    def dari_detail(k, margin=6):
-        kanvas(k); cy.samples = 16 if k == "warna" else 4
+    def dari_detail(k, margin=0):      # margin wajib 0: dulu margin gelombang pertama tumpah ke petak gelombang kedua. Tepinya diisi isi_tepi()
+        kanvas(k); cy.samples = 4 if k == "posisi" else 16
         for c in (0, 1):      # modul dalam (rak toko) butuh sinar panjang, jadi dipanggang terpisah
             bagian(c); [o.select_set(True) for o in tinggi]; lo.select_set(True); bpy.context.view_layer.objects.active = lo
             bpy.ops.object.bake(type="NORMAL" if k == "normal" else "EMIT", use_selected_to_active=True, cage_extrusion=(.3, 1.3)[c], max_ray_distance=(1.0, 2.6)[c], margin=margin, margin_type="EXTEND", use_clear=c == 0, normal_space="TANGENT")
@@ -294,18 +379,20 @@ def panggang():
         for ax in (0, 1, 0, 1): q = np.cumsum(np.pad(a, [(r + 1, r) if i == ax else (0, 0) for i in (0, 1)], mode="edge"), axis=ax, dtype=np.float64); a = ((q[2 * r + 1:] - q[:-2 * r - 1]) if ax == 0 else (q[:, 2 * r + 1:] - q[:, :-2 * r - 1])).astype(np.float32) / (2 * r + 1)
         return a
     # kedalaman: seberapa jauh permukaan detail dari muka ringannya. Jadi tepi kisi di normal map + bayangan di sela-selanya
-    mode("posisi"); Ph = dari_detail("posisi", 0); mode("warna"); Pl = dari_ringan("posisi_r", "Position"); Nl = dari_ringan("normal_r", "Normal"); Hg = ((Ph - Pl)[..., :3] * Nl[..., :3]).sum(-1); isi = (Pl[..., 3] > .5) & (Ph[..., 3] > .5) & (np.abs((Ph - Pl)[..., :3]).max(-1) < 3); Hg[~isi] = 0; dn = math.sqrt(luasuv(s) / .64) * BS / 4; del Ph, Pl, Nl
+    mode("posisi"); Ph = dari_detail("posisi"); mode("warna"); Pl = dari_ringan("posisi_r", "Position"); Nl = dari_ringan("normal_r", "Normal"); Hg = ((Ph - Pl)[..., :3] * Nl[..., :3]).sum(-1); isi = (Pl[..., 3] > .5) & (Ph[..., 3] > .5) & (np.abs((Ph - Pl)[..., :3]).max(-1) < 3); Hg[~isi] = 0; dn = math.sqrt(luasuv(s) / .64) * BS / 4; del Ph, Pl, Nl
     wk = isi.astype(np.float32); r0 = max(1, round(dn * .04)); hs = kabur(Hg, r0) / np.maximum(kabur(wk, r0), 1e-3); r1 = round(dn * .22); hb = kabur(Hg, r1) / np.maximum(kabur(wk, r1), 1e-3); CELUK = np.clip((hb - hs) * 1.8, 0, .4) * isi
     GX, GY = np.zeros_like(hs), np.zeros_like(hs); GX[:, 1:-1] = (hs[:, 2:] - hs[:, :-2]) * .5 * dn * (isi[:, 2:] & isi[:, :-2]); GY[1:-1] = (hs[2:] - hs[:-2]) * .5 * dn * (isi[2:] & isi[:-2]); GX, GY = np.clip(GX, -1.1, 1.1) * isi, np.clip(GY, -1.1, 1.1) * isi; log("kedalaman", f"isi {isi.mean() * 100:.0f}%", f"{dn / 2:.0f} px/stud")
     def tambal(a, m):      # isi daerah kosong atlas pakai warna sekitarnya, biar tepi nggak menghitam pas tekstur diperkecil dari jauh
         if a.shape[0] <= 4: return np.where(m[..., None] > 0, a, a[m > 0].mean(0) if (m > 0).any() else 0)
         f = lambda x: x.reshape(x.shape[0] // 2, 2, x.shape[1] // 2, 2, -1).sum((1, 3)); w = f(m).squeeze(-1); b = tambal(f(a * m[..., None]) / np.maximum(w, 1e-6)[..., None], (w > 0).astype(np.float32)); return np.where(m[..., None] > 0, a, b.repeat(2, 0).repeat(2, 1))
+    LAB = label_petak(); np.save(OUT + "/petak.npy", LAB); DARI = None
     for k in ("warna", "normal", "kasar", "logam", "nyala"):
         mode(k); a = dari_detail(k); al = a[..., 3] > .5 if k != "normal" else al; a = a[..., :3]
         if k == "normal":
-            a = a * 2 - 1; a[a[..., 2] < 0] *= -1; z = np.maximum(a[..., 2:], .25); a = np.concatenate([a[..., :1] / z - GX[..., None], a[..., 1:2] / z - GY[..., None], np.ones_like(z)], -1); a /= np.linalg.norm(a, axis=-1, keepdims=True); a[~al] = (0, 0, 1)
+            a = a * 2 - 1; a[a[..., 2] < 0] *= -1; z = np.maximum(a[..., 2:], .25); a = np.concatenate([a[..., :1] / z - GX[..., None], a[..., 1:2] / z - GY[..., None], np.ones_like(z)], -1); a[..., :2] *= np.minimum(1, 1.2 / np.maximum(np.linalg.norm(a[..., :2], axis=-1, keepdims=True), 1e-6)); a /= np.linalg.norm(a, axis=-1, keepdims=True); a[~al] = (0, 0, 1)      # miringnya mentok 50 derajat: lebih dari itu jadi piksel hitam putus-putus di tepi pipa
         if k == "warna": a = a * (1 - CELUK)[..., None]
-        a = kecil(a * al[..., None]) / np.maximum(kecil(al.astype(np.float32)), 1e-6)[..., None]; ok = kecil(al.astype(np.float32)) > 0; a[~ok] = 0
+        a = kecil(a * al[..., None]) / np.maximum(kecil(al.astype(np.float32)), 1e-6)[..., None]; ok = (kecil(al.astype(np.float32)) > 0) & (LAB >= 0); a[~ok] = 0
+        DARI = isi_tepi(ok, LAB) if DARI is None else DARI; a = a.reshape(-1, 3)[np.maximum(DARI, 0)] * (DARI >= 0)[..., None]; ok = DARI >= 0
         PX[k] = (a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-6) * .5 + .5) if k == "normal" else tambal(a, ok.astype(np.float32)); PX[k][~ok] = (.5, .5, 1) if k == "normal" else PX[k][~ok]; log("panggang", k, f"terisi {ok.mean() * 100:.0f}%")
 
     # ------------------------------------------------ 4. simpan tekstur
@@ -320,10 +407,55 @@ def panggang():
     for nm, (c, n, r) in {"genteng_biru": tekstur.genteng((.055, .165, .19), (.035, .105, .135)), "genteng_abu": tekstur.genteng((.10, .125, .145), (.065, .085, .10), seed=7), "lantai": tekstur.lantai((.50, .47, .41), (.38, .36, .33), 4, 8, .5), "lantai_tua": tekstur.lantai((.27, .29, .30), (.21, .23, .25), 6, 6, .5, seed=4, ukir=False)}.items():
         g = nm.startswith("genteng"); q = h2 if g else (lambda a: a); simpan(nm + "_warna", srgb(q(c))); simpan(nm + "_normal", q(n)); simpan(nm + "_kasar", q(r))
     c, al, n = tekstur.daun_ginkgo(); simpan("daun_ginkgo_warna", srgb(h2(c)), h2(al)); simpan("daun_ginkgo_normal", h2(n)); log("tekstur kesimpan")
+def label_petak():
+    """nomor petak tiap piksel atlas (-1 = kosong). Muka yang titik + UV-nya nyambung dihitung satu petak."""
+    ind = list(range(len(F))); ada = {}
+    def cari(i):
+        while ind[i] != i: ind[i] = ind[ind[i]]; i = ind[i]
+        return i
+    fu = [uv[list(p.loop_indices)] for p in me.polygons]
+    for i, f in enumerate(F):
+        for v, q in zip(f, fu[i]): k = (v, round(q[0] * 8192), round(q[1] * 8192)); ind[cari(i)] = cari(ada.setdefault(k, i))
+    L = np.full((RES, RES), -1, np.int32)
+    for i, q in enumerate(fu):
+        P = q * RES - .5; x0, y0 = np.maximum(np.floor(P.min(0)).astype(int), 0); x1, y1 = np.minimum(np.ceil(P.max(0)).astype(int) + 1, RES); y, x = np.mgrid[y0:y1, x0:x1]; dl = np.zeros(x.shape, bool); dk = np.full(x.shape, 9e9)
+        for a, b in zip(P, np.roll(P, -1, 0)):
+            e = b - a; n2 = max(1e-9, float(e @ e)); t = np.clip(((x - a[0]) * e[0] + (y - a[1]) * e[1]) / n2, 0, 1); dk = np.minimum(dk, (x - a[0] - t * e[0]) ** 2 + (y - a[1] - t * e[1]) ** 2)
+            if a[1] != b[1]: dl ^= ((a[1] > y) != (b[1] > y)) & (x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0])
+        L[y0:y1, x0:x1][dl | (dk < .72)] = cari(i)      # termasuk piksel yang cuma kesenggol tepinya: itu juga dibaca pas digambar
+    return L
+
+
+def isi_tepi(ok, L):
+    """piksel yang sinar bake-nya meleset diisi dari petaknya SENDIRI, terus tiap petak dikasih pinggiran 4 px warnanya sendiri. Balikannya: ambil dari piksel mana."""
+    L = L.copy(); bolong = (L >= 0) & ~ok; pinggir = np.zeros_like(ok)      # piksel paling pinggir nggak dipercaya: sinarnya nyerempet tepi modul, hasilnya putus-putus gelap terang
+    for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0)): pinggir |= np.roll(L, (a, b), (0, 1)) != L
+    dalam = ok & ~pinggir; ada = np.zeros(L.max() + 2, bool); ada[L[dalam]] = True; ok = np.where(ada[L], dalam, ok); D = np.where(ok, np.arange(RES * RES).reshape(RES, RES), -1)      # petak setipis 2 piksel nggak punya bagian dalam, jadi tetap apa adanya
+    print(f"    piksel petak yang bake-nya meleset: {bolong.sum():,} ({bolong.sum() / (L >= 0).sum() * 100:.2f}%), diisi dari petaknya sendiri"); bolong = (L >= 0) & ~ok; arah = ((0, 1), (0, -1), (1, 0), (-1, 0)); ys, xs = np.nonzero(bolong)
+    while len(ys):
+        n = np.full(len(ys), -1)
+        for a, b in arah: y, x = np.clip(ys + a, 0, RES - 1), np.clip(xs + b, 0, RES - 1); n = np.where((n < 0) & (L[y, x] == L[ys, xs]), D[y, x], n)
+        if (n < 0).all(): print("    petak kosong total:", len({int(q) for q in L[ys, xs]}), "petak,", len(ys), "piksel"); break
+        D[ys, xs] = n; ys, xs = ys[n < 0], xs[n < 0]
+    for _ in range(5):
+        n = np.full_like(D, -1)
+        for a, b in arah: q = np.roll(D, (-a, -b), (0, 1)); n = np.where((n < 0) & (L < 0), q, n)
+        D = np.where((D < 0) & (n >= 0), n, D)
+    return D
+
+
+def tekstur_ulang():      # batu + giok dihitung 2x lipat terus diperkecil
+    srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-6, None) ** (1 / 2.4) - .055)
+    for nm in ("batu", "giok"):
+        if os.path.exists(f"{OUT}/{nm}_kasar.png") and "tekstur" not in A: continue
+        for k, a in zip(("warna", "normal", "kasar"), getattr(tekstur, nm)()):
+            a = a.reshape(1024, 2, 1024, 2, *a.shape[2:]).mean((1, 3)); a = srgb(a) if k == "warna" else a; a = a if a.ndim == 3 else np.repeat(a[..., None], 3, -1); i = bpy.data.images.new(nm, 1024, 1024, alpha=False); i.colorspace_settings.name = "Non-Color"; q = np.ones((1024, 1024, 4), np.float32); q[..., :3] = np.clip(a, 0, 1); i.pixels.foreach_set(q.ravel()); i.filepath_raw = f"{OUT}/{nm}_{k}.png"; i.file_format = "PNG"; i.save(); bpy.data.images.remove(i)
+        log("tekstur", nm)
 if not RAKIT: panggang()
+tekstur_ulang()
 
 # ------------------------------------------------ 5. rakit
-SET = {"tile": "genteng_biru", "tile_s": "genteng_abu", "pave": "lantai", "pave_d": "lantai_tua", "water": "air"}
+SET = {"tile": "genteng_biru", "tile_s": "genteng_abu", "pave": "lantai", "pave_d": "lantai_tua", "water": "air", "batu": "batu", "giok": "giok"}
 for o in list(col.objects): bpy.data.objects.remove(o)
 def bahan(nm):
     m = bpy.data.materials.new("G_" + nm); m.use_nodes = True; nt = m.node_tree; p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); N = nt.nodes.new
@@ -394,7 +526,10 @@ def rakit(g, rec):
         if n == "GerbangBulan": L = [M @ T(0, 0, 0, 0, (a, b, 1)) for a in (1, -1) for b in (1, -1)]
         if n.startswith("Tembok_2"): L = [M @ T(0, 0, 0, 0, (-1, 1, 1))]
         for Q in L:
-            fl = Q.determinant() < 0; vs = [Q @ Vector(v) for v in m.v]; ib = 0; dbl = set(getattr(m, "dbl", ()))
+            fl = Q.determinant() < 0; vs = [Q @ Vector(v) for v in m.v]; ib = 0; dbl = set(getattr(m, "dbl", ())); VN = {}
+            for fi in dbl:      # arah rata-rata di tiap titik kain: sisi belakang digeser bareng, jadi lipatannya nggak retak
+                f = m.f[fi]
+                for k in range(1, len(f) - 1): nn = (vs[f[k]] - vs[f[0]]).cross(vs[f[k + 1]] - vs[f[0]]); [VN.__setitem__(i, VN.get(i, Vector()) + nn) for i in (f[0], f[k], f[k + 1])]
             for fi, (f, mi) in enumerate(zip(m.f, m.m)):
               ut = UVF[c][ib] if m.mats[mi] == B else None; ib += ut is not None
               for iz in ([(0, k, k + 1) for k in range(1, len(f) - 1)] if fi in dbl else [range(len(f))]):      # kain dua sisi dipotong segitiga dulu, kalau nggak depan dan belakangnya saling nembus
@@ -403,10 +538,13 @@ def rakit(g, rec):
                 elif mt in SET:
                     st = SET[mt]; nr = (p[1] - p[0]).cross(p[2] - p[0]); ax = max(range(3), key=lambda i: abs(nr[i]))
                     if mt.startswith("tile"): u = [(m.uv[i][0] / (8 * m.row), m.uv[i][1] / 8.4) for i in (f[q] for q in iz)] if f[0] in m.uv else [(a.x / 12, a.z / 8.4) for a in p]
+                    elif mt == "batu": u = [m.uv[f[q]] for q in iz]
+                    elif mt == "giok":      # keliling cincin = 6 ulangan, tebalnya pas satu gambar. Dihitung dari letak asli, jadi nggak kecermin
+                        an = [math.atan2(a.z, a.x) for a in p]; an = [a + TAU * round((an[0] - a) / TAU) for a in an]; u = [(a / TAU * 6, q.y / tekstur.GT + .5) for a, q in zip(an, p)]
                     else: per = 20.8 if mt == "pave" else 19.2; u = [((a.y, a.z), (a.x, a.z), (a.x, a.y))[ax] for a in p]; u = [(a / per, b / per) for a, b in u]
                 else: st = None
                 if fl: p = p[::-1]; u = u[::-1] if st else None
-                db = fi in dbl; dr = None if db else (c, mt); nn = (p[1] - p[0]).cross(p[2] - p[0]).normalized() * .015 if db else None; p2 = [a - nn for a in p[::-1]] if db else 0      # sisi belakang kain digeser tipis: kalau nempel persis, dibuang pas titiknya digabung
+                db = fi in dbl; dr = None if db else (c, mt); ix = [f[i] for i in iz][::-1 if fl else 1]; p2 = [a - VN[i].normalized() * (-.015 if fl else .015) for a, i in zip(p[::-1], ix[::-1])] if db else 0      # sisi belakang kain digeser tipis: kalau nempel persis, dibuang pas titiknya digabung
                 if st: tulis(st, p, [tuple(range(len(p)))], u, dr); (tulis(st, p2, [tuple(range(len(p)))], u[::-1], None) if db else 0)
                 else: sw.append((p, mt, dr)); (sw.append((p2, mt, None)) if db else 0)
     # muka polos: ambil potongan swatch sesuai ukuran, digelapin kalau kejepit
@@ -433,7 +571,7 @@ for g, rec in G.items(): rakit(g, rec)
 
 def pohon(nm="Pot_Ginkgo", s=.74):
     """batang dari desain + kartu daun kipas. Normal kartu dibikin bulat biar rimbunnya halus."""
-    m = MB(); m.row = 1.5; tips = tree(m, 1, 30, 11, .03); LOW["_batang"] = m; pot = MB(); pot.lathe([(3.3, 0), (3.3, 1.5), (2.6, 1.5), (2.6, .8)], 12, "carve", cap=False); pot.lathe([(2.6, 1.0), (.01, 1.2)], 12, "wood", cap=False); LOW["_pot"] = pot
+    m = MB(); m.row = 1.5; tips = tree(m, 1, 30, 11, .03); LOW["_batang"] = m; pot = LM(); l_pot(pot); LOW["_pot"] = pot
     for q in (m, pot): q.mats = [{"bark": "wood"}.get(x, x) for x in q.mats]
     rakit(nm, [("_pot", Matrix()), ("_batang", T(0, 0, .9, 0, s))]); rnd = random.Random(8); vs, fs, us, no = [], [], [], []; mid = sum((Vector(t) for t in tips), Vector()) / len(tips)
     for i, t in enumerate(tips):

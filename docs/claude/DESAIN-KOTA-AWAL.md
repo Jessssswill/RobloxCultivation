@@ -191,12 +191,41 @@ Catatan detailing dari foto di Roblox:
 | Titik-titik nyala di cincin gerbang (petak tetangga di atlas bocor dari jauh) | Beres di `Pasang.lua`: 12 mesh yang nggak punya kaca atau lampion dicabut tekstur nyalanya |
 | Air kanal mantulin langit sampai toskanya ilang | Beres: bahan diganti dari Glass |
 | Batu putih kepanasan, bayangan kebiruan, lampion pucat | Beres di setelan cahaya |
-| Titik hitam di pinggir umbul-umbul putih | Belum. Jarak antar petak di atlas kurang, perlu atlas baru |
-| Batu tepi kanal, jembatan kecil, dan kaki lampu polos dari dekat | Belum. Perlu serat batu dan tepi aus di atlas |
-| Dinding dalam cincin giok buram dari dekat, polanya kecermin | Belum. Perlu tekstur giok berulang sendiri |
+| Titik hitam di pinggir umbul-umbul putih | Beres di Blender (revisi 2 di bawah), belum di-upload |
+| Batu tepi kanal, jembatan kecil, dan kaki lampu polos dari dekat | Beres di Blender (revisi 2), belum di-upload |
+| Dinding dalam cincin giok buram dari dekat, polanya kecermin | Beres di Blender (revisi 2), belum di-upload |
 | Ujung kanal di bawah gerbang kebuka | Belum. Ditutup pas pelataran depan dibikin |
 
-Yang "belum" bisa digarap di Blender dulu, tapi buat masuk Roblox butuh **izin upload baru**.
+**Revisi 2 (28 Des malam, baru di Blender, folder `game_v2/`)**
+
+Buat masuk Roblox butuh **izin upload baru**. Folder `game/` nggak diubah, itu yang sekarang kepasang di place tes.
+
+| Yang dibenerin | Caranya |
+|---|---|
+| Batu polos | Satu lembar tekstur `batu` 1024 (18 x 18 stud, 57 px/stud) isi potongan siap tempel: tepi kanal, tapak jembatan, lis, panel awan, pita pot, muka tiang, kuncup teratai. Semua balok dikasih serong tipis yang warnanya aus. Garis air dan lumut cuma di sisi yang kena air |
+| Yang ikut pakai | Tepi kanal, jembatan kecil + pagar, lampu batu, pot ginkgo, umpak umbul-umbul, fondasi toko. Kalau cuma tiga yang diganti, sebelahnya jadi kelihatan paling polos |
+| Giok buram + kecermin | Tekstur `giok` sendiri (54-60 px/stud, dulu 24). UV dihitung keliling cincin, jadi nggak ada lagi garis cermin. Ada pita ukiran awan di dua ujung lubang |
+| Titik hitam di kain | Celah setipis rambut antar segitiga: sisi belakang kain digeser per segitiga, jadi lipatannya kebuka. Sekarang digeser bareng per titik (`VN` di `rakit()`) |
+| Titik hitam di lis putih balok | Piksel paling pinggir petak atlas kena sinar bake yang nyerempet tepi, hasilnya putus-putus. Sekarang piksel pinggir diambil dari sebelah dalamnya (`isi_tepi()`) |
+| Warna petak tetangga tumpah | Atlas dipanggang dua gelombang, dan pinggiran gelombang pertama nimpa petak gelombang kedua. Sekarang tiap petak diisi dan dikasih pinggiran 5 px dari warnanya sendiri |
+| Cincin di kain putih kebaca kayak penyok | Warnanya biru, dulu putih di atas putih. Sekarang bordiran rata yang ngikutin lipatan kain; dulu pipa bulat, sisi pipanya jadi piksel gelap putus-putus |
+
+Bug bentuk yang ketemu pas motret dari dekat, ikut dibenerin:
+
+| Bug | Sekarang |
+|---|---|
+| Pagar jembatan kecil cuma punya tiang di satu ujung | Tiang di dua ujung, plus dua tiang tengah |
+| Tiang pagarnya gantung 0,4 stud di luar batu jembatan | Berdiri di atas batu |
+| Pagar lurus padahal jembatannya melengkung | Pagarnya naik ngikutin lengkung |
+| Pojok batu kaki gerbang nongol ke dalam lubang gerbang * | Mulai di luar cincin |
+| Muka cincin giok (butir + lis emas) masuk 1,2 stud ke dalam tembok gerbang, jadi nggak pernah kelihatan * | Cincin ditebelin 17,5 jadi 18,9 stud, bidang berbutirnya 1,4 stud di depan tembok |
+| Balok emas atas gerbang persis sejajar muka cincin, rawan kedip * | Cincin lewat di depan balok |
+
+Tanda * = salah dari desain awal, jadi versi yang kepasang di place tes juga kena.
+
+Angkanya: 343.145 segitiga (v1 338.349), 50 mesh unik (v1 43), mesh terbesar di bawah 20.000. Tekstur nambah 6 (`batu` + `giok`), atlas turun dari 30 ke 26 px/stud. Gambar sebelum/sesudah: `Map/KotaLanyun_v1/gambar/revisi2_batu.jpg`, `revisi2_gerbang.jpg`, `revisi2_titik_hitam.jpg`, `revisi2_pasar.jpg`.
+
+Yang sengaja belum disentuh: batang pohon ginkgo masih prisma cokelat polos dari dekat, ujung kanal di bawah gerbang masih kebuka (ditutup pas pelataran depan), dan revisi ini belum pernah dicoba di Roblox maupun HP.
 
 Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
 
