@@ -36,7 +36,7 @@ def moon_wall(mb, W=66, H=33, t=15, r=16.8, cz=13.2):
     v = [(x, sg * t / 2, z) for sg in (-1, 1) for L in (ring, box) for x, z in L]; f = []
     for i in range(n):
         j = (i + 1) % n; f += [(i, j, n + j, n + i), (2 * n + j, 2 * n + i, 3 * n + i, 3 * n + j), (j, i, 2 * n + i, 2 * n + j)]
-    mb.add(v, f, "plaster"); mb.box(-hw, 0, -6, 2.2, t + 1.6, H + 6, "stone", .2); mb.box(hw, 0, -6, 2.2, t + 1.6, H + 6, "stone", .2)
+    mb.add(v, [q[::-1] for q in f], "plaster"); mb.box(-hw, 0, -6, 2.2, t + 1.6, H + 6, "stone", .2); mb.box(hw, 0, -6, 2.2, t + 1.6, H + 6, "stone", .2)
     for sg in (-1, 1):
         mb.box(-hw / 2 - 6, sg * (t / 2 + .2), -1, hw - 13, 1.1, 5.2, "stone_d", .15); mb.box(hw / 2 + 6, sg * (t / 2 + .2), -1, hw - 13, 1.1, 5.2, "stone_d", .15)
         mb.box(0, sg * (t / 2 + .3), H - 1.6, W + 1, 1.4, 1.6, "teal", .15); mb.box(0, sg * (t / 2 + .55), H - 2.0, W + 1, 1.4, .4, "gold")

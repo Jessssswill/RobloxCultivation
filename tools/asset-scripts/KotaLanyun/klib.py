@@ -6,6 +6,7 @@ from mathutils import Vector, Matrix, noise
 TAU = math.tau
 MESH = {}      # nama modul -> mesh
 COUNT = {}     # nama modul -> jumlah dipasang
+LITE = [False] # True = versi buat game: tanpa bevel, sisi lingkaran lebih sedikit. Detailnya pindah ke tekstur (game.py)
 
 
 # ---------------------------------------------------------------- material
@@ -151,7 +152,7 @@ class MB:
     def box(s, x, y, z, sx, sy, sz, mt, bev=0., M=None, top=None):
         """x,y = tengah; z = ALAS. top=(fx,fy) ngecilin sisi atas."""
         a, b = sx / 2, sy / 2; fx, fy = top or (1, 1)
-        if not bev:
+        if not bev or LITE[0]:
             v = [(x + i * a * (fx if k else 1), y + j * b * (fy if k else 1), z + k * sz) for k in (0, 1) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
             f = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
             return s.add(v, f, mt, M)
@@ -167,6 +168,8 @@ class MB:
 
     def lathe(s, prof, n, mt, M=None, cap=True, sq=None):
         """prof = [(r, z)]. sq: 4 = penampang kotak."""
+        if LITE[0]:
+            R = max(r for r, _ in prof); n = min(n, 4 if R < .2 else 5 if R < .45 else 6 if R < .7 else 8 if R < 1.6 else 12)
         v = []; f = []; off = math.pi / n if n in (4, 6, 8) else 0
         for r, z in prof: v += [(r * math.cos(TAU * i / n + off), r * math.sin(TAU * i / n + off), z) for i in range(n)]
         for k in range(len(prof) - 1):
@@ -176,6 +179,7 @@ class MB:
 
     def tube(s, path, rad, n, mt, M=None, flat=1.):
         """rad = angka atau daftar. flat < 1 = penampang gepeng."""
+        if LITE[0]: n = min(n, 3 if not isinstance(rad, (list, tuple)) and rad < .12 else 4 if len(path) > 12 or (rad if not isinstance(rad, (list, tuple)) else max(rad)) < .5 else 6)
         P = [Vector(p) for p in path]; R = rad if isinstance(rad, (list, tuple)) else [rad] * len(P); v = []; f = []; prev = None
         for i, p in enumerate(P):
             t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
@@ -202,6 +206,7 @@ class MB:
 
     def curl(s, M, r, mt, turns=1.35, w=None, n=18):
         """ikal awan, ciri khas Lanyun di semua ujung bubungan (pengganti kepala naga)."""
+        if LITE[0]: n = min(n, 11 if r > .7 else 8)
         pts = []; rad = []
         for i in range(n + 1):
             t = i / n; a = -math.pi / 2 + TAU * turns * t; rr = r * (1 - t) ** .8 + r * .12
@@ -267,6 +272,7 @@ def roof(mb, a, b, h, g=None, lift=2.2, flare=1.6, row=1.5, steep=.5, tile="tile
     gable = g is not None and g >= a - .01
     g = max(a - b, .01) if g is None else min(g, a)
     dh = min(a - g, b); C = min(a, b) * .85
+    if LITE[0]: nd = max(2, round(nd * .6))
 
     def zz(d): t = min(d / b, 1); return h * ((1 - steep) * t + steep * t ** 2.3)
 
@@ -296,8 +302,12 @@ def roof(mb, a, b, h, g=None, lift=2.2, flare=1.6, row=1.5, steep=.5, tile="tile
                     ok = (half < 0) if front else (half > 0)
                     f.append(F if ok != bool(flip) else F[::-1])
             mb.add(v, f, mt, uvs=uv)
-            if not flip: edge = v[:n]
+            if not flip: edge = v[:n]; atas = v
             else:
+                if front:      # lis di ujung samping pelana, nutup celah antara genteng sama papan bawah
+                    for i in range(len(dd) - 1):
+                        if dd[i] < dh - .01 and not gable: continue
+                        for j in (0, nu): a_, b_ = i * n + j, i * n + n + j; mb.add([atas[a_], v[a_], v[b_], atas[b_]], [(0, 1, 2, 3) if (half < 0) == (j > 0) else (3, 2, 1, 0)], "teal")
                 e2 = v[:n]; mb.add(edge + e2, [((j, n + j, n + j + 1, j + 1) if ((half < 0) == front) else (j + 1, n + j + 1, n + j, j)) for j in range(nu)], "teal")
 
     def rows(front, half):
@@ -306,7 +316,7 @@ def roof(mb, a, b, h, g=None, lift=2.2, flare=1.6, row=1.5, steep=.5, tile="tile
             c = i * row; ac = abs(c)
             top = (b if ac <= g else a - ac) if front else min(dh, b - ac)
             if top < row * .8: continue
-            m = max(2, round(nd * top / b) + 1); P = []
+            m = max(2, round(nd * top / b) + (not LITE[0])); P = []
             for j in range(m + 1):
                 d = top * j / m; q = (xl(d) if front else b - d) - ac
                 P.append(pt(*((c, half * (b - d)) if front else (half * (a - d), c)), d, max(q, 0)))
@@ -324,13 +334,14 @@ def roof(mb, a, b, h, g=None, lift=2.2, flare=1.6, row=1.5, steep=.5, tile="tile
             p = Vector(P[0]); n_ = Vector((0, half, 0)) if front else Vector((half, 0, 0)); sd = Vector((1, 0, 0)) if front else Vector((0, 1, 0))
             if ends:
                 rr = r * .98; cen = p + n_ * .1 + Vector((0, 0, r * .15))
-                hx = [tuple(cen + sd * math.cos(TAU * k / 8) * rr + Vector((0, 0, 1)) * math.sin(TAU * k / 8) * rr) for k in range(8)]
-                mb.add(hx, [tuple(range(8)), tuple(reversed(range(8)))], "gold" if orn > .9 else "ridge")
+                q8 = 6 if LITE[0] else 8; hx = [tuple(cen + sd * math.cos(TAU * k / q8) * rr + Vector((0, 0, 1)) * math.sin(TAU * k / q8) * rr) for k in range(q8)]
+                cw = (Vector(hx[1]) - Vector(hx[0])).cross(Vector(hx[2]) - Vector(hx[0])).dot(n_) > 0; two = [tuple(range(q8)), tuple(reversed(range(q8)))]
+                mb.add(hx, [two[0 if cw else 1]] if LITE[0] else two, "gold" if orn > .9 else "ridge")
             if rafters and i % 1 == 0:
                 Lr = min(top, b * .45); p2 = Vector(pt(*((c, half * (b - Lr)) if front else (half * (a - Lr), c)), Lr, 9e9))
                 p1 = p - n_ * .5; w = row * .16; up = Vector((0, 0, 1)); q0 = [p1 - sd * w, p1 + sd * w]; q1 = [p2 - sd * w, p2 + sd * w]
-                v = [tuple(z - up * (thick + e)) for e in (0, w * 2.2) for z in (*q0, *q1)]
-                mb.add(v, [(4, 5, 7, 6), (0, 4, 6, 2), (1, 3, 7, 5), (0, 1, 5, 4), (6, 5, 7), (0, 2, 3, 1)][:4], "red" if orn > .9 else "wood_l")
+                v = [tuple(z - up * (thick + e)) for e in (-.16, w * 2.2) for z in (*q0, *q1)]      # atasnya masuk dikit ke papan, biar nggak kelihatan melayang
+                kb = sd.cross(-n_).z > 0; mb.add(v, [q[::-1] if kb else q for q in ((4, 5, 7, 6), (0, 4, 6, 2), (1, 3, 7, 5), (0, 1, 5, 4))], "red" if orn > .9 else "wood_l")
 
     for half in (-1, 1):
         slope(True, ds, xl, half); rows(True, half)
@@ -338,25 +349,29 @@ def roof(mb, a, b, h, g=None, lift=2.2, flare=1.6, row=1.5, steep=.5, tile="tile
             slope(False, ds[:nd + 1], lambda d: b - d, half); rows(False, half)
     # bubungan utama, melengkung naik di ujung + ikal awan
     k = (.8 + orn * .5) * ks; ge = g + (.6 if not gable else .2)
-    pr = [(-ge + 2 * ge * i / 12, 0, h - .15 + (abs(2 * i / 12 - 1) ** 4) * 1.1 * k) for i in range(13)]
+    q = 8 if LITE[0] else 12; pr = [(-ge + 2 * ge * i / q, 0, h - .15 + (abs(2 * i / q - 1) ** 4) * 1.1 * k) for i in range(q + 1)]
     mb.sweep(pr, .95 * k, 1.5 * k, "ridge"); mb.sweep([(x, y, z + 1.45 * k) for x, y, z in pr], .5 * k, .35 * k, "gold" if orn > .9 else "ridge")
     for sx in (-1, 1): mb.curl(Matrix.Translation((sx * ge, 0, h + 1.35 * k)) @ RZ(0 if sx > 0 else 180), 1.15 * k, "gold" if orn > .9 else "ridge")
     # bubungan miring
     for sx in (-1, 1):
         for sy in (-1, 1):
             if dh > .1:
-                P = [pt(sx * (a - d), sy * (b - d), d, 0, -.05) for d in [dh * i / 8 for i in range(9)]]
-                mb.sweep(P, .8 * k, [1.0 * k] * 9, "ridge")
+                P = [pt(sx * (a - d), sy * (b - d), d, 0, -.05) for d in [dh * i / (5 if LITE[0] else 8) for i in range(6 if LITE[0] else 9)]]
+                mb.sweep(P, .8 * k, [1.0 * k] * len(P), "ridge")
                 e = Vector(P[0]); dr = math.degrees(math.atan2(sy, sx)); mb.curl(Matrix.Translation(e + Vector((-.6 * sx, -.6 * sy, .85 * k))) @ RZ(dr), .75 * k, "gold" if orn > .9 else "ridge", w=.24 * k)
                 if orn > .9:
                     for i in (1, 2, 3): q = Vector(P[i]); mb.lathe([(.32, 0), (.40, .35), (.2, .7), (.27, .95), (.05, 1.3)], 6, "ridge", Matrix.Translation(q + Vector((0, 0, .85 * k))))
             if b - dh > .1:
-                P = [pt(sx * (g if not gable else a - .25), sy * (b - d), d, 9e9 if not gable else .25, 0) for d in [dh + (b - dh) * i / 6 for i in range(7)]]
+                nb = m2 if LITE[0] else 6; P = [pt(sx * (g if not gable else a - .25), sy * (b - d), d, 9e9 if not gable else .25, 0) for d in [dh + (b - dh) * i / nb for i in range(nb + 1)]]
                 mb.sweep(P, .75 * k, .9 * k, "ridge")
         if b - dh > .1:   # segitiga pelana
             x = sx * (g - .9 if not gable else a - 1.6); st = [dh + (b - dh) * i / 6 for i in range(7)]
             v = [(x, -(b - d), zz(d) - .3) for d in st] + [(x, b - d, zz(d) - .3) for d in reversed(st[:-1])]
-            F = tuple(range(len(v))); mb.add(v, [F if sx > 0 else F[::-1]], "red" if orn > .9 else "plaster")
+            F = tuple(range(len(v))); mb.add(v, [F if sx < 0 else F[::-1]], "red" if orn > .9 else "plaster")
+            mb.add([(p[0] - sx * .3, p[1], p[2] + .28) for p in v], [F if sx > 0 else F[::-1]], under)      # sisi dalam loteng, kelihatan dari bawah teritis
+            if not gable:      # bibir di kaki pelana, dulunya celah .9 stud
+                xi, yo = x - sx * .4, b - dh; Y = [yo * t for t in (-1, -.85, -.6, -.3, 0, .3, .6, .85, 1)]; O = [pt(sx * (g + .3), y, dh - .3, yo + .3 - abs(y), .03) for y in Y]; n = len(Y)      # ikut lekukan tepi teritis, kalau lurus pojoknya bolong
+                for q in (0, .12): mb.add([(p[0], p[1], p[2] - q) for p in O] + [(xi, y, max(p[2], zz(dh)) + .1 - q) for y, p in zip(Y, O)], [(k, k + 1, n + k + 1, n + k) if (sx > 0) != (q > 0) else (n + k, n + k + 1, k + 1, k) for k in range(n - 1)], "ridge" if q == 0 else under)
             mb.curl(Matrix.Translation((x + sx * .25, 0, h - 4.2 * k)) @ RZ(90), .8 * k, "gold", turns=1.1)
     return zz
 

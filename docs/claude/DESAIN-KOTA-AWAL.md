@@ -1,7 +1,7 @@
 # Kota Lanyun (kota awal): desain rev 0, catatan detailing, dan bug map
 
 Dibuat 27 Des 2026. Pembaca: will, dan temen yang pegang map begitu balik liburan.
-Status: **desain di Blender, belum di-OK will, belum ada yang diubah di Studio.**
+Status: **rev 0 di-OK will 28 Des 2026, pesannya: "intinya detailingnya aja diperhatiin".** Versi ringan buat game udah jadi buat gerbang + pasar (bagian 6), masih di Blender. Belum ada yang di-upload atau diubah di Studio.
 
 Yang dimaksud "kota awal" di sini = hub Lanyun (`Workspace.AzureSectHub`), karena `SpawnLocation` ada di situ (1989, 1, -392). Kota Hongcheng nggak disentuh.
 
@@ -133,15 +133,49 @@ Angka diukur di laptop will, mode Play, pakai `SceneAnalysisService`.
 
 **Bukan bug map, tapi kelihatan pas ngecek:** layar "Choose Your Origin" (Mortal / Celestial / Demon) masih muncul pas masuk game. GDD bilang semua pemain mulai fana dan nggak ada layar pilih ras. Will yang mutusin mau dicabut atau GDD-nya yang diubah.
 
-## 6. Kalau di-OK, urutan masuk Studio
+## 6. Versi game: gerbang + pasar (28 Des)
+
+Bandingannya di `gambar/banding_*.jpg` (kiri versi detail, kanan versi game). Hasilnya di `game/`: 43 mesh (`game.blend`), 19 tekstur, dan `pasang.json` (posisi tiap mesh).
+
+| | Versi detail | Versi game |
+|---|---|---|
+| Segitiga gerbang + pasar kalau semuanya kelihatan | 1,63 juta | 338 ribu |
+| Mesh unik | ratusan modul | 43, dipasang 170 kali |
+| Mesh terbesar | 98 ribu (nggak bisa masuk Roblox) | 19.062 (batas Roblox 20.000) |
+
+**Yang tetap bentuk asli:** baris genteng, kasau, ikal atap, pagar, siku atap, isi rak toko, lampion. Ini yang bikin siluet.
+**Yang pindah ke tekstur:** kisi jendela, bingkai pintu, balok lukis, papan nama, balok batu tembok, ukiran awan gerbang, butir cincin giok. Kedalamannya ikut dipanggang ke normal map, jadi masih kena cahaya.
+
+**Detailing yang ketemu dan dibenerin di tahap ini** (yang bertanda * itu kurang dari desainnya, jadi versi detail ikut dibenerin):
+
+| Masalah | Kenapa penting |
+|---|---|
+| Segitiga pelana dan separuh kasau mukanya kebalik * | Blender tetap nampilin, Roblox nggak. Atapnya bakal bolong |
+| Celah 0,9 stud di kaki pelana atap toko, dan ujung atap tanpa lis * | Langit kelihatan dari bawah teritis |
+| Menara segi delapan ada celah di samping tiang dan di atas balok * | Cahaya tembus |
+| Kain spanduk depan-belakang saling nembus | Kotak hitam di kain |
+| Ujung tembok kota kopong | Kelihatan dari samping |
+
+`game.py` ngecek sendiri tiap jalan: 30 ribu sinar per mesh dari setinggi pemain sampai udara, nyari muka yang kelihatan dari belakang. Yang masih banyak muncul di laporan cuma dua, dan wajar: lubang gerbang (ketutup cincin giok, mesh terpisah) dan kaki jembatan yang ada di bawah tanah. Sisanya kecil, di bawah 0,6% sinar per mesh: sambungan antar ruas tembok, atap lampu batu, sela genteng. Belum dibenerin satu-satu.
+
+**Yang belum terbukti:** semua gambar masih render Blender. Cahaya, draw call, dan tampilan di HP baru bisa diukur pas udah di Studio.
+
+**Catatan buat pasang di Roblox**
+- Mesh daun ginkgo wajib `DoubleSided`, dan `SurfaceAppearance`-nya pakai `AlphaMode = Transparency`. Mesh lain jangan, kainnya udah dibikin dua sisi.
+- Semua bangunan pakai satu atlas 2048. Jangan bikin `SurfaceAppearance` beda-beda per toko, nanti nggak bisa digabung gambarnya.
+- Lampion: teksturnya punya mask nyala. Cahaya ke sekitar tetap butuh `PointLight`, cukup 1 per 2-3 lampion.
+
+Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
+
+## 7. Urutan masuk Studio
 
 1. Map lama nggak dihapus. Hub baru dibangun di place terpisah dulu, biar map temen aman.
-2. Bikin versi game modulnya: genteng, dougong, dan daun diringanin, tekstur dibakar ke beberapa lembar bareng. Yang di Blender sekarang versi detail: 410 modul unik, 835 ribu segitiga unik, 8.933 kali dipasang, total 6,8 juta segitiga kalau semuanya kelihatan. Itu **belum** siap masuk game.
+2. Versi game: gerbang + pasar udah (bagian 6). Sisanya nyusul dengan cara yang sama: tangga, plaza, balai, Cincin Langit, kuil tebing. Seluruh kota versi detail 6,8 juta segitiga, jadi yang belum diringanin **belum** siap masuk game.
 3. **Upload mesh dan tekstur butuh izin will.**
 4. Pasang gerbang + pasar dulu, ukur, baru plaza dan balai. Batasnya 800 ribu segitiga dan 600 draw call dari titik mulai.
 5. Pindahin NPC, portal, spawn, dan toko ke tinggi lantai yang baru. Script yang nyari `AzureSectHub` harus dicek: `SuarLanyun`, `LanyunMist`, `TownNPCs`, `DevFastTravel`.
 
-## 7. Referensi
+## 8. Referensi
 
 Gambar referensi cuma buat acuan di laptop, nggak dipakai langsung dan nggak di-upload.
 

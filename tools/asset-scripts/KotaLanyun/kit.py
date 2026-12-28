@@ -369,7 +369,8 @@ def pavilion(M, r, z, zone, n=8, h=10, tiers=1, base=2., tile="tile", hollow=Fal
             a = 360 * i / n + 22.5; A = M @ RZ(a); put(cn, A @ T(rr, 0, zz, s=(.75, .75, 1)), zone)
             B = M @ RZ(a + 180 / n + 90) @ T(0, -rr * math.cos(math.pi / n), 0); put(cached(f"Balok_{side:.1f}", m_beam, side), B @ T(0, 0, zz + round(hh) - 2.1), zone)
             for q in (0, .5): put(cached("Dougong_0.6", m_dougong, .6), (B @ T(0, 0, zz + round(hh))) if q else (A @ T(rr, 0, zz + round(hh), 90)), zone)
-            if tiers > 1 and not hollow: ww = side - 1.7; nm = f"Isi_{'CX'[t % 2]}_{ww:.1f}x{round(hh) - 2.3:.1f}"; cached(nm, m_window, ww, round(hh) - 2.3, 1 + t % 2); put(nm, B @ T(0, 0, zz), zone)
+            put(cached(f"Papan_{side:.1f}x1.1", m_infill, side, 2.64 * 1.1), B @ T(0, .45, zz + round(hh) - .05), zone)      # nutup celah di atas balok
+            if tiers > 1 and not hollow: ww = side - 1.3; nm = f"Isi_{'CX'[t % 2]}_{ww:.1f}x{round(hh) - 2.3:.1f}"; cached(nm, m_window, ww, round(hh) - 2.3, 1 + t % 2); put(nm, B @ T(0, 0, zz), zone)
             else: put(cached(f"Rel_{side:.1f}", m_rail, side), B @ T(0, 0, zz), zone) if i % 2 or tiers > 1 else None
         zt = zz + round(hh) + 1.5; last = t == tiers - 1
         put(cached(f"AtapOkt_{rr:.1f}_{int(last)}", oct_roof, rr + 4.2, 9. if last else 3.8, 0. if last else rr * .72, n), M @ T(0, 0, zt), zone); zz = zt + (3.2 if not last else 0); rr *= .88
