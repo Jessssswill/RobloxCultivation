@@ -54,3 +54,13 @@ Popup palsu "Roblox Studio Disconnected / Recovery required, Error 0x89AF2" nyur
 - Import antar file server di roblox-ts jadi path tetap `ServerScriptService.TS`. Kalau foldernya dipetain ke tempat lain, pakai `require(script.Parent!.WaitForChild(...))`.
 - Atribut nyampe ke pemain sekitar 0,15 detik lebih cepat dari posisi fisiknya. Pose mendarat harus nunggu badannya beneran napak.
 - Folder repo di laptop dipakai bareng beberapa sesi Claude, dan Rojo nyajiin file dari situ. Ganti branch di folder itu = ngubah isi Studio. Pakai `git worktree` buat commit di branch lain.
+
+## Upload dan mesh bertulang (28 Des 2026)
+- Upload lewat MCP (`open_cloud_invoke`) cuma jalan kalau foldernya udah will izinin di setelan Studio (Local file access). `get_permissions` bisa belum nampilin folder baru padahal upload-nya udah lolos, jadi coba sekali aja langsung.
+- FBX bertulang yang di-upload lewat Open Cloud: tulangnya masuk ke `RootPart` + Motor6D, bukan ke mesh-nya. `Root` boleh dipindah jadi anak MeshPart (CFrame disesuaiin), mesh-nya tetap ngikut.
+- `Bone.WorldCFrame` ikut `Transform` tulang induknya. Posisi istirahat harus dirunut dari `CFrame`.
+- Attachment bisa ditaruh di bawah Bone dan ikut gerak, jadi Trail bisa nempel di cakar.
+- `SurfaceAppearance.EmissiveStrength` bisa diubah script tiap saat, tapi cahayanya dikali warna ColorMap: tanda cyan cuma bisa makin terang, nggak bisa jadi merah.
+- Cahaya emissive nggak ikut hilang pas `LocalTransparencyModifier` naik. Turunin `EmissiveStrength` bareng.
+- Trail yang tipis dan dilihat dari samping jadi titik-titik. Pakai `FaceCamera = true`.
+- Play lewat MCP tetap kegambar walau jendela Studio nggak di depan. Yang gelap itu mode Edit, apalagi kalau tab yang kebuka tab script.

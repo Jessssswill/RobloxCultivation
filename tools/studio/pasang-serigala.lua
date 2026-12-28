@@ -1,8 +1,8 @@
 -- Pasang mesh serigala hutan ke ServerStorage.Monsters.SpiritWolf. Jalanin di Edit (Command Bar), aman diulang.
--- Sebelumnya: insert model hasil upload SpiritWolf.fbx ke workspace, kasih nama "SpiritWolfImport", isi nomor teksturnya di bawah.
+-- Sebelumnya: insert model 101435655870390 (hasil upload SpiritWolf.fbx) ke workspace, kasih nama "SpiritWolfImport".
 -- Skala dan arah hasil impor nggak bisa dipegang, jadi dua-duanya dihitung dari posisi tulangnya.
 -- Yang nggak disentuh: HumanoidRootPart (kotak tabrakan + hitbox), Humanoid, MonsterAI, attribute.
-local COLOR, NORMAL, GLOW = 0, 0, 0
+local COLOR, NORMAL, GLOW = 73211093152952, 136460997758880, 94882415726905
 local GLOW_STRENGTH = 2.2
 
 local t = game:GetService("ServerStorage").Monsters.SpiritWolf
@@ -15,6 +15,15 @@ local function find(name)
 	error("nggak ketemu " .. name)
 end
 local mesh, eyeL, eyeR = find("Wolf"), find("EyeL"), find("EyeR")
+
+-- impor lewat Open Cloud naruh tulangnya di RootPart; pindahin ke mesh-nya biar ikut ke mana pun mesh itu dipasang
+local top = mesh:FindFirstChild("Root")
+if not top then
+	top = assert(src:FindFirstChild("Root", true), "tulangnya nggak ada")
+	local at = mesh.CFrame:ToObjectSpace(top.Parent.CFrame) * top.CFrame
+	top.Parent = mesh
+	top.CFrame = at
+end
 
 -- posisi tulang di ruang mesh
 local function bones()
@@ -52,6 +61,7 @@ local function weld(a, b, c0, name)
 end
 local function dress(p, name)
 	p = p:Clone()
+	for _, d in p:GetChildren() do if d:IsA("JointInstance") or d:IsA("SurfaceAppearance") then d:Destroy() end end
 	p.Name, p.Anchored, p.Massless, p.CanCollide, p.CanTouch = name, false, true, false, false
 	p.Parent = t
 	return p
@@ -72,7 +82,6 @@ weld(root, wolf, hold, "Hold")
 wolf.Color = Color3.new(1, 1, 1)
 wolf.Material = Enum.Material.SmoothPlastic
 pcall(function() wolf.CollisionFidelity = Enum.CollisionFidelity.Box end)
-for _, d in wolf:GetChildren() do if d:IsA("SurfaceAppearance") then d:Destroy() end end
 wolf.TextureID = "rbxassetid://" .. COLOR -- cadangan kalau SurfaceAppearance-nya gagal dimuat
 local sa = Instance.new("SurfaceAppearance")
 sa.Name = "Fur"

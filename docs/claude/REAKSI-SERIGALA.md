@@ -50,7 +50,20 @@ Server mutusin gerak dan kena, terus nulis atribut `Act`, `ActFor`, `ActN`, `Aim
 
 ## Model baru (diminta will 27 Des 2026)
 
-**Status: v2 jadi dan bertulang, will udah ngizinin upload + pasang (27 Des). Belum ke-upload:** nunggu folder `ROBLOX/Assets/SpiritWolf_v2/` diizinin will di setelan Studio. Kode geraknya udah di-commit di branch ini tapi **belum dites di Studio dan jangan disalin ke folder utama sebelum mesh-nya kepasang** (serigala lama nggak bakal gerak kalau pakai kode baru).
+**Status: KEPASANG di serigala hutan dan disave 28 Des 2026 (place versi 819).** Serigala balok lama udah diganti di `ServerStorage.Monsters.SpiritWolf`; HP, damage, otak, dan kotak tabrakannya nggak berubah. Will belum nyoba sendiri.
+
+| Aset (akun will, semua lolos moderasi) | ID |
+|---|---|
+| Model `SpiritWolf` (FBX, mesh + tulang) | 101435655870390 |
+| `SpiritWolf_Color` | 73211093152952 |
+| `SpiritWolf_Normal` | 136460997758880 |
+| `SpiritWolf_Glow` (topeng cahaya) | 94882415726905 |
+
+Dites di Play 28 Des (satu pemain, PC): semua pose serangan, kawanan nyerang di hutan, dihindarin (kepeleset), ditangkis (pusing), nabrak pohon, ditebas sampai mati, skill V, kualitas HP rendah. Kaki napak pas, mata nempel di kepala, nggak ada error dari kode serigala. Beban diukur di sesi yang sama: 7 ekor nyerang = 17-19 ms per frame (53-60 fps), tanpa serigala 14 ms (68-72 fps), jadi sekitar 0,5 ms per ekor. Laptop will lagi jalanin game lain pas ngukur, jangan dibandingin sama angka 85 fps kemarin.
+
+Diubah pas tes: jejak cakar dilebarin dan jadi cyan (tadinya kelihatan kayak titik-titik), jejak mata merah dipendekin (nongol di belakang badan), nyala tanda qi ikut pudar pas serigalanya tembus pandang di depan kamera.
+
+**Belum dites:** HP beneran, dua pemain, tangkis pakai F yang ditekan tangan sendiri, pedang selain pedang es. **Kurangnya:** badannya 10 stud, jadi kalau dua ekor nerkam ke titik yang sama badannya bisa saling nembus sebentar.
 
 - 12.784 segitiga, 29 tulang, tekstur 1024 (warna, normal, cahaya). Kiri-kanan dicerminin biar hemat tekstur.
 - Beda dari v1: tanda api di dahi, tiga goresan qi di paha, rumbai telinga, kerutan geram, kaos kaki gelap, cakar melengkung, lapisan bulu halus, lubang di bulu dada ketutup.
@@ -58,7 +71,7 @@ Server mutusin gerak dan kena, terus nulis atribut `Act`, `ActFor`, `ActN`, `Aim
 - Gerakan baru dari tulangnya: punggung melengkung, kaki tiga ruas, ekor tiga ruas yang telat kayak cambuk, surai berdiri dan tanda qi lebih terang pas mau nyerang.
 - Referensi dari internet, cuma buat dilihat, nggak ada model orang yang dipakai: serigala lari aaokiji, Stylized Wolf ESOOOO, Eurasian Wolf Nestaeric (Sketchfab).
 - Urutan script di `tools/asset-scripts/SpiritWolf/`: `sculpt.py` -> `gamemesh.py` -> `tekstur.py` -> `rangka.py` (tulang + FBX) -> `pose.py` (cek semua pose). `QI_CPU=1` kalau GPU lagi dipakai kerjaan lain.
-- Urutan pasang: upload FBX + 3 PNG -> insert model, kasih nama `SpiritWolfImport` -> isi nomor tekstur di `tools/studio/pasang-serigala.lua`, jalanin di Edit -> salin `src/client/beast*` ke folder utama, `npx rbxtsc` -> tes di Play.
+- Urutan pasang ulang kalau modelnya direvisi: upload FBX + 3 PNG -> insert model, kasih nama `SpiritWolfImport` -> ganti nomor tekstur di `tools/studio/pasang-serigala.lua`, jalanin di Edit -> hapus `SpiritWolfImport` -> tes di Play.
 
 ## Yang masih kurang
 

@@ -256,7 +256,7 @@ RunService.PreRender.Connect((dt) => {
 
 // ---------------------------------------------------------------- nempel di badan
 const EYE = Color3.fromRGB(255, 45, 35);
-const CLAW = Color3.fromRGB(205, 240, 255);
+const CLAW = Color3.fromRGB(120, 215, 255);
 
 /** Jejak di antara dua titik yang udah nempel di badannya. */
 function trail(holder: BasePart, p0: Attachment, p1: Attachment, color: Color3, life: number, alpha: NumberSequence): Trail {
@@ -306,7 +306,7 @@ export class Body {
 		}
 		this.calm = this.eyes[0]?.Color ?? new Color3(1, 1, 1);
 		for (const eye of this.eyes) {
-			this.eyeTrails.push(trail(eye, dot(eye, new Vector3(0, 0.1, 0)), dot(eye, new Vector3(0, -0.1, 0)), EYE, 0.24, seq([0, 0.15], [1, 1])));
+			this.eyeTrails.push(trail(eye, dot(eye, new Vector3(0, 0.1, 0)), dot(eye, new Vector3(0, -0.1, 0)), EYE, 0.06, seq([0, 0.15], [1, 1])));
 			const g = new Instance("ParticleEmitter");
 			g.Texture = SPARK;
 			g.Color = new ColorSequence(Color3.fromRGB(255, 120, 95));
@@ -324,8 +324,12 @@ export class Body {
 		for (const paw of ["Paw1", "Paw2"]) {
 			// tiga cakar tengah, di ujung depan telapaknya
 			for (const s of [-1, 0, 1]) {
-				const [a, b] = [rig.pin(paw, new Vector3(0.17 * s - 0.04, -0.28, -0.64)), rig.pin(paw, new Vector3(0.17 * s + 0.04, -0.28, -0.64))];
-				this.clawTrails.push(trail(rig.mesh, a, b, CLAW, 0.16, seq([0, 0.35], [1, 1])));
+				const [a, b] = [rig.pin(paw, new Vector3(0.2 * s - 0.09, -0.28, -0.64)), rig.pin(paw, new Vector3(0.2 * s + 0.09, -0.28, -0.64))];
+				const cut = trail(rig.mesh, a, b, CLAW, 0.2, seq([0, 0.2], [0.5, 0.45], [1, 1]));
+				cut.FaceCamera = true; // dari samping pitanya tipis banget kalau nggak ngadep kamera
+				cut.WidthScale = seq([0, 1], [1, 0.1]);
+				cut.LightEmission = 0.5;
+				this.clawTrails.push(cut);
 			}
 			const mark = trail(rig.mesh, rig.pin(paw, new Vector3(-0.26, -0.36, -0.1)), rig.pin(paw, new Vector3(0.26, -0.36, -0.1)), Color3.fromRGB(58, 44, 32), 1.7, seq([0, 0.35], [0.7, 0.5], [1, 1]));
 			mark.LightInfluence = 1;
@@ -360,6 +364,12 @@ export class Body {
 		this.ghost += (goal - this.ghost) * (1 - math.exp(-12 * dt));
 		if (goal === 0 && this.ghost < 0.02) this.ghost = 0;
 		for (const p of this.skin) p.LocalTransparencyModifier = this.ghost;
+		this.shine();
+	}
+
+	/** Tanda qi: makin terang pas siap nyerang, ikut pudar pas badannya tembus pandang (nyalanya nggak ikut transparan sendiri). */
+	private shine(): void {
+		if (this.fur) this.fur.EmissiveStrength = this.glow * (1 + this.anger * 1.2) * (1 - this.ghost);
 	}
 
 	/** angry: 0 biasa (cyan) .. 1 siap nyerang (mata merah, tengkuk berdiri, tanda qi-nya menyala) */
@@ -369,6 +379,6 @@ export class Body {
 		this.wasAnger = this.anger;
 		for (const e of this.eyes) e.Color = this.calm.Lerp(EYE, this.anger);
 		this.rig.hackle = this.anger;
-		if (this.fur) this.fur.EmissiveStrength = this.glow * (1 + this.anger * 1.2);
+		this.shine();
 	}
 }
