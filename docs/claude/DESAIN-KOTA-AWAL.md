@@ -165,6 +165,15 @@ Bandingannya di `gambar/banding_*.jpg` (kiri versi detail, kanan versi game). Ha
 - Semua bangunan pakai satu atlas 2048. Jangan bikin `SurfaceAppearance` beda-beda per toko, nanti nggak bisa digabung gambarnya.
 - Lampion: teksturnya punya mask nyala. Cahaya ke sekitar tetap butuh `PointLight`, cukup 1 per 2-3 lampion.
 
+**Place tes (28 Des, izin will: "boleh, upload aja terus pasang di place kosong")**
+
+Izinnya cuma buat 43 mesh dan 19 tekstur ini, dan cuma buat place tes. Bukan buat map asli, revisi, atau area lain.
+
+- File: `KotaLanyun_v1/KotaLanyun_tes.rbxl` (lokal, belum pernah di-publish). Isinya tanah, titik mulai, cahaya, dan alat pasang di `ServerStorage.LanyunAlat`.
+- `ekspor.py` ngubah `game.blend` jadi 3 GLB (`Lanyun_Toko`, `Lanyun_Bangunan`, `Lanyun_Properti`) plus `pasang_data.lua`. `studio/Pasang.lua` yang masang: nebak arah dan skala impor sendiri, terus dicek lawan ukuran di Blender.
+- Udah dicoba pakai kotak pengganti: 170 mesh, 338.349 segitiga, letaknya pas. Jalan kaki lolos dari titik mulai, lewat gerbang, ke ujung pasar, nyebrang jembatan kecil, dan keluar dari kanal. Lantai dicek di 11.524 titik, nggak ada yang bolong.
+- **Belum ke-upload.** Studio nolak karena folder `KotaLanyun_v1/game` belum diizinin will di setelan izin upload.
+
 Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
 
 ## 7. Urutan masuk Studio

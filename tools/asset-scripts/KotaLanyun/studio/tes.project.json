@@ -1,0 +1,15 @@
+{
+  "name": "KotaLanyun_tes",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": { "$className": "Workspace", "$properties": { "StreamingEnabled": false } },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "LanyunAlat": {
+        "$className": "Folder",
+        "Pasang": { "$path": "Pasang.lua" },
+        "Data": { "$path": "../../../../../Map/KotaLanyun_v1/game/pasang_data.lua" }
+      }
+    }
+  }
+}
