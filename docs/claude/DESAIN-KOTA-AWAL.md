@@ -38,7 +38,7 @@ Semua angka stud. Titik (0,0) desain = (1990, 0, 0) di Studio. Rumus: `Roblox = 
 
 | Bagian | Posisi y Blender (= Z Studio) | Tinggi lantai | Isi |
 |---|---|---|---|
-| Pelataran awal | -430 sampai -362 | 0 | Titik mulai, cincin giok di lantai, pinus pembingkai |
+| Pelataran awal | -431 sampai -349 | 0,3 | Titik mulai. Pulau batu bundar dikelilingi kolam cincin, lantai ukir Sembilan Cincin, empat tiang upacara, sumber air kanal. Rinciannya di bagian 6 |
 | Gerbang bulan (cincin 1) | -340 | 0 | Lubang bundar garis tengah 33, gedung dua atap di atasnya, tembok ke tebing |
 | Pasar | -333 sampai -74 | 0 | 10 toko (4 bentuk), kanal tengah, jembatan lengkung di atas jalan, 4 lapak dan 4 pohon ginkgo di sela toko |
 | Tangga besar | -71 sampai -21 | 0 ke 26 | Lereng ukir naga awan di tengah, airnya nanjak. Dua air terjun biasa + kolam teratai di samping |
@@ -194,7 +194,7 @@ Catatan detailing dari foto di Roblox:
 | Titik hitam di pinggir umbul-umbul putih | Beres di revisi 2, kepasang di place tes |
 | Batu tepi kanal, jembatan kecil, dan kaki lampu polos dari dekat | Beres di revisi 2, kepasang di place tes |
 | Dinding dalam cincin giok buram dari dekat, polanya kecermin | Beres di revisi 2, kepasang di place tes |
-| Ujung kanal di bawah gerbang kebuka | Belum. Ditutup pas pelataran depan dibikin |
+| Ujung kanal di bawah gerbang kebuka | Beres di pelataran depan (`game_v3/`), belum di-upload |
 
 **Revisi 2 (28 Des malam, folder `game_v2/`, kepasang di place tes)**
 
@@ -236,14 +236,52 @@ Tanda * = salah dari desain awal, jadi versi yang kepasang di place tes juga ken
 
 Angkanya: 343.145 segitiga (v1 338.349), 50 mesh unik (v1 43), mesh terbesar di bawah 20.000. Tekstur nambah 6 (`batu` + `giok`), atlas turun dari 30 ke 26 px/stud. Gambar sebelum/sesudah: `Map/KotaLanyun_v1/gambar/revisi2_batu.jpg`, `revisi2_gerbang.jpg`, `revisi2_titik_hitam.jpg`, `revisi2_pasar.jpg`.
 
-Yang sengaja belum disentuh: batang pohon ginkgo masih prisma cokelat polos dari dekat, ujung kanal di bawah gerbang masih kebuka (ditutup pas pelataran depan), pucuk bawah panji panjang gerbang ada bercak gelap 0,2 stud (kain ringannya lebih runcing dari model detail, udah ada dari v1, butuh atlas baru), dan HP belum dites.
+Sisa revisi 2 (batang ginkgo polos, ujung kanal kebuka, bercak gelap di pucuk panji gerbang) diberesin bareng pelataran depan di bawah. HP belum dites.
+
+**Pelataran depan gerbang (29 Des, folder `game_v3/`, BARU DI BLENDER, belum ada izin upload)**
+
+Idenya: pemain muncul di dalam cincin pertama. Pulau batu bundar dikelilingi kolam cincin, dan jalannya lurus nunjuk ke gerbang bulan, jadi bentuk cincin kebaca dari detik pertama. Kodenya di `pelataran.py`, tekstur barunya di `tekstur.py`.
+
+| Bagian | Detailing |
+|---|---|
+| Lantai Sembilan Cincin | Ukiran batu + giok garis tengah 52 stud. Teksturnya seperempat lingkaran yang dipasang 4 kali diputer, jadi tajam tapi cuma satu gambar 1024. Lis logamnya punya peta logam sendiri |
+| Kolam cincin + pagar | Bibir batu, pagar berlubang cincin, tiang berkuncup teratai, dua jembatan (depan dan belakang) |
+| Empat tiang upacara (huabiao) | Berdiri di kolam, dililit pita emas, papan awan dua sisi, cincin giok di pucuk. Sudutnya 50/130/230/310 derajat biar dari titik mulai nggak nutupin panji gerbang |
+| Sumber air | Cincin giok berdiri yang ngeluarin air ke kanal. Ini yang nutup ujung kanal di bawah gerbang, dan ngejelasin airnya datang dari mana |
+| Jalan masuk | Batu besar di tengah, pita awan gelap di tepi |
+| Tanaman | 8 pinus (2 bentuk) dan 36 semak dari kartu daun, batang pakai tekstur kulit kayu |
+
+Bug yang ketemu dan dibenerin di tahap ini:
+
+| Bug | Sekarang |
+|---|---|
+| Atap lampu batu dari dekat: baris genteng saling nembus, ikalnya segi enam, ada celah tembus pandang di bawah teritis (bawaan revisi 2) | Kepala lampu dibikin ulang: genteng dari tekstur, ikal halus, balok penutup celah, kisi bercincin |
+| Kain panji, umbul-umbul, dan tenda belang segitiga dari dekat * | Kain di model detail dua lapis yang nempel persis, jadi arah cahayanya saling batal dan bake kadang kena sisi belakang yang gelap. Sekarang satu lapis, dan lipatannya sama persis dengan kain ringannya biar nggak ada selisih yang jadi belang |
+| Bercak gelap di pucuk panji gerbang | Model detailnya sekarang sama runcing sama kain ringannya |
+| Batang ginkgo prisma cokelat polos | Batang bulat bertekstur kulit kayu, sama kayak pinus |
+| Celah segitiga di pojok lubang pagar | Sudut lubang dihitung dari lebar petak yang asli |
+| Ujung depan jalan masuk kopong, kelihatan garis hitam dari titik datang | Dikasih batu bibir. Pengecek sekarang juga nembakin 60 ribu sinar dari segala arah buat nyari celah yang tembus ke bawah lantai |
+| Cincin di umbul-umbul putus di lipatan | Bordiran dihitung dari segitiga kainnya, bukan dari lengkung halusnya |
+| Muka emas kebalik di lis cincin dan tepi papan awan | Arah muka ditentuin otomatis (`polos()`) |
+
+Tanda * = salah dari desain awal, jadi versi di place tes juga kena.
+
+Angkanya: seluruh gerbang + pasar + pelataran 400.479 segitiga (revisi 2: 343.145), 72 mesh unik (50), 296 mesh terpasang (194), mesh terbesar 19.028. Pelatarannya sendiri 41 ribu segitiga, sisanya dari lampu dan batang ginkgo yang baru. Anggaran dari titik mulai 800 ribu, jadi masih setengahnya, tapi draw call baru ketahuan pas diukur di Studio.
+
+`cek_pelataran.py` (1-2 detik): 12.204 titik lantai nggak ada yang bolong, 0 sinar tembus ke bawah lantai, 0 barang saling nembus, 0 yang nyemplung ke kolam. Muka kebalik yang kelihatan: 7 dari 60 ribu sinar, sambungan tipis di atap lampu dan cincin sumber air.
+
+Gambar: `gambar/pelataran_*.jpg`.
+
+Yang belum dites: tabrakan karakter dan tampilan di Studio (`Pasang.lua` udah ditambahin data pelataran tapi belum pernah dijalanin), plus HP. Rumput di gambar cuma pengganti dari Blender. Buat map asli: tanah di bawah kolam cincin harus digali sampai -1, soalnya permukaan airnya di -0,35.
+
+Yang perlu di-upload kalau will ngizinin: 1 model (`Lanyun_Pelataran`, termasuk lampu batu dan pot ginkgo yang berubah) dan 15 gambar (11 tekstur baru: `medali`, `kipas`, `kulit`, `daun_hijau`; 4 lembar atlas yang dipanggang ulang). Mesh lain nggak perlu diulang, letak petak atlasnya persis sama dengan `game_v2/`.
 
 Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
 
 ## 7. Urutan masuk Studio
 
 1. Map lama nggak dihapus. Hub baru dibangun di place terpisah dulu, biar map temen aman.
-2. Versi game: gerbang + pasar udah (bagian 6). Sisanya nyusul dengan cara yang sama: tangga, plaza, balai, Cincin Langit, kuil tebing. Seluruh kota versi detail 6,8 juta segitiga, jadi yang belum diringanin **belum** siap masuk game.
+2. Versi game: gerbang + pasar udah kepasang di place tes, pelataran depan udah jadi di Blender (bagian 6). Sisanya nyusul dengan cara yang sama: tangga, plaza, balai, Cincin Langit, kuil tebing. Seluruh kota versi detail 6,8 juta segitiga, jadi yang belum diringanin **belum** siap masuk game.
 3. **Upload mesh dan tekstur butuh izin will.**
 4. Pasang gerbang + pasar dulu, ukur, baru plaza dan balai. Batasnya 800 ribu segitiga dan 600 draw call dari titik mulai.
 5. Pindahin NPC, portal, spawn, dan toko ke tinggi lantai yang baru. Script yang nyari `AzureSectHub` harus dicek: `SuarLanyun`, `LanyunMist`, `TownNPCs`, `DevFastTravel`.

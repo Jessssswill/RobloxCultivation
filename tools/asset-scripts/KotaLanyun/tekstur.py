@@ -174,3 +174,126 @@ def giok(n=2048, seed=31, pinggir=True):
         for cy, e_ in ((1.70, 1), (L - 1.70, -1)): coret(g, s, [(x / lebar, y) for x, y in [bulat(0, cy, .40), bulat(0, cy, .16)] + [ikal(e * .92, cy + .05, .31, e, ekor=1.5, naik=.6) for e in (-1, 1)] + [ikal(e * 1.36, cy - .28, .14, -e, ekor=1.2, naik=.3) for e in (-1, 1)]], .062, (J, 6))
         rel += g * .075; rough = rough + .13 * turun * (1 - g); col *= (1 - .13 * turun * (1 - g))[..., None]
     h += rel * s; col = rias(col, rel * s, s, .45, .22); return np.clip(col * np.array((.42, .62, .51)) / col.mean((0, 1)), 0, 1), normal(h, .8), np.clip(rough, .12, .6)
+
+
+# ------------------------------------------------ pelataran depan: medali lantai, lembar kipas, kulit kayu, daun hijau
+KUNING, GIOK1, GIOK2 = np.array((.74, .50, .20)), (.215, .455, .345), (.40, .61, .49)
+def normal_tepi(h, k): g = np.pad(h, 1, mode="edge"); gx, gy = (g[1:-1, 2:] - g[1:-1, :-2]) / 2 * k, (g[2:, 1:-1] - g[:-2, 1:-1]) / 2 * k; n = np.stack([-gx, -gy, np.ones_like(h)], -1); return n / np.linalg.norm(n, axis=-1, keepdims=True) * .5 + .5
+
+
+MR = 16.      # jari-jari medali
+def medali(n=2048, seed=51):
+    """seperempat lantai Sembilan Cincin (pojok kiri bawah = pusat). Dipasang 4x diputar, jadi noise-nya dibikin sama di dua sumbu biar sambungannya hilang.
+    Satu cincin besar di tengah, delapan mengelilingi, terus cincin giok berbutir 12,4-15,1 (yang ada di desain rev 0)."""
+    s = n / MR; Y, X = (np.mgrid[0:n, 0:n].astype(np.float32) + .5) / s; r, th = np.hypot(X, Y), np.degrees(np.arctan2(Y, X)); dekat = ss(1.6, .0, np.minimum(X, Y))
+    def no(c, o, q): a = pnoise(n, c, o, seed + q); b = (a + a.T) / 2; a = a * (1 - dekat) + b * dekat * 1.25; return a / a.std()
+    N, W, M, B, G = no(6, 6, 0), no(3, 3, 1), no(44, 4, 2), no(200, 2, 3), no(24, 4, 4); A, C, D = no(4, 6, 5), no(8, 6, 6), no(4, 3, 7); acak = .016 * M + .008 * B; rng = np.random.default_rng(seed)
+    pita = lambda a, b, l=.02: ss(-l, l, r - a) * ss(-l, l, b - r)      # 1 di antara dua jari-jari
+    P = [(7.5 * math.cos(math.radians(a)), 7.5 * math.sin(math.radians(a))) for a in (22.5, 67.5)]; dk = np.minimum(*[np.hypot(X - a, Y - b) for a, b in P]); pk = lambda a, b, l=.02: ss(-l, l, dk - a) * ss(-l, l, b - dk)
+    terang = mixc((.60, .56, .475), (.47, .44, .385), np.clip(.42 + .17 * N + .15 * W, 0, 1)); tua = mixc((.17, .205, .215), (.115, .145, .16), np.clip(.45 + .2 * N + .12 * W, 0, 1))
+    gk = mixc(GIOK1, GIOK2, ss(-1.5, 1.6, A + .45 * C)); susu = ss(.7, 2.2, D) * .5; gk = gk * (1 - susu[..., None]) + np.array((.56, .70, .58)) * susu[..., None]; urat = ss(.10, .0, np.abs(C + .25 * D)) * ss(-.1, 1.3, A) * .5; gk = gk * (1 - urat[..., None]) + np.array((.18, .40, .30)) * urat[..., None]
+    lis = np.maximum(pita(2.95, 3.5), np.maximum(pita(11.7, 12.25), pita(15.25, 17))); jade = np.maximum(np.maximum(pita(1.2, 2.8), pita(12.4, 15.1)), pk(1.0, 2.1)); kn = np.maximum.reduce([pita(1.04, 1.2), pita(2.8, 2.95), pita(11.55, 11.7), pita(12.25, 12.4), pita(15.1, 15.25), pk(.86, 1.0), pk(2.1, 2.27)]); bintang = np.zeros((n, n), np.float32); g = np.zeros((n, n), np.float32)
+    # garis kuningan: rasi yang nyambungin delapan cincin + bintang di lubang tengah
+    luar = ss(2.27, 2.33, dk); kn = np.maximum(kn, ss(.075, .045, np.abs(r - 7.5)) * luar); kn = np.maximum(kn, ss(.14, .11, r)); kn = np.maximum(kn, ss(.24, .20, dk))
+    for a in (22.5, 67.5):
+        c, q = math.cos(math.radians(a)), math.sin(math.radians(a)); mel = np.abs(-X * q + Y * c); jj = X * c + Y * q; kn = np.maximum(kn, ss(.055, .03, mel) * ((jj > 3.5) & (jj < 11.55)) * luar)
+    for a in (0, 45, 90): c, q = math.cos(math.radians(a)), math.sin(math.radians(a)); mel = np.abs(-X * q + Y * c); jj = X * c + Y * q; kn = np.maximum(kn, ss(.0, .03, (.86 - jj) * .16 - mel) * (jj > 0))
+    # awan di sela cincin. Digambar di kanvas penuh terus dilipat, biar yang kepotong sumbu nyambung
+    def awan(a, R, u, ke): c, q = math.cos(math.radians(a)), math.sin(math.radians(a)); return [(R * c + (x * -q + y * c), R * q + (x * c + y * q)) for x, y in [ikal(0, 0, u, ke, ekor=1.5, naik=.7)]]
+    gb = np.zeros((n + 600, n + 600), np.float32); L = []
+    for a in (0, 45, 90):
+        for ke in (-1, 1): L += awan(a + ke * 3.6, 9.9, .52, ke) + awan(a + ke * 5.2, 5.35, .34, ke) + awan(a + ke * 9.4, 10.75, .30, -ke)
+        c, q = math.cos(math.radians(a)), math.sin(math.radians(a)); L += [bulat(4.35 * c, 4.35 * q, .26)]
+    for a in (22.5, 67.5):
+        for ke in (-1, 1): L += awan(a + ke * 5.5, 4.25, .27, ke)
+    k = 300 / s; [coret(gb, s, [(x + k, y + k)], .062) for x, y in L if x.min() > -k + .2 and y.min() > -k + .2]; g = gb[300:300 + n, 300:300 + n] * ((r > 3.62) & (r < 11.45)) * ss(2.35, 2.42, dk)
+    # butir cincin besar: tiga baris selang-seling
+    but = np.zeros((n, n), np.float32)
+    for j, rr in enumerate((13.02, 13.75, 14.48)): u = (th / 90 * 30 + .5 * (j % 2) + .5) % 1 - .5; d = np.hypot(u * (90 / 30) * math.pi / 180 * rr, r - rr); but = np.maximum(but, np.sqrt(np.clip(1 - (d / .235) ** 2, 0, 1)))
+    rim = np.maximum(pita(12.4, 12.62), pita(14.88, 15.1))
+    # sambungan batu: tiap 45 derajat di bidang gelap, 11,25 di lis, 22,5 di giok (tipis)
+    sb = lambda st, o=0: np.abs((th - o + st / 2) % st - st / 2) * math.pi / 180 * r
+    nat = np.maximum.reduce([ss(.045, .015, sb(45) + acak * .4) * pita(3.5, 11.55), ss(.040, .012, sb(15) + acak * .4) * np.maximum(pita(15.25, 17), pita(11.7, 12.25)), ss(.040, .012, sb(45, 22.5) + acak * .4) * pita(2.95, 3.5), ss(.022, .006, sb(22.5, 11.25) + acak * .15) * pita(12.4, 15.1) * .8]); tint = 1 + .10 * np.sin(np.floor(th / 15) * 7.7 + 1.3) * pita(15.25, 17) + .09 * np.sin(np.floor(th / 45) * 5.1 + 2) * pita(3.5, 11.55)
+    col = tua * (1 - lis[..., None]) + terang * lis[..., None]; col = col * (1 - jade[..., None]) + gk * jade[..., None]; col *= tint[..., None] * (1 + .022 * B + .024 * M)[..., None]; col = col * (1 - .42 * g[..., None]) + np.array((.50, .50, .45)) * .42 * g[..., None]      # puncak ukiran aus jadi terang
+    pat = np.clip(.55 + .35 * N, 0, 1); kun = KUNING * (.72 + .28 * pat)[..., None] * (1 + .03 * M)[..., None]; col = col * (1 - kn[..., None]) + kun * kn[..., None]; col *= (1 - .72 * nat)[..., None]
+    h = (.34 * N + .16 * M + .08 * B) * s / 57 * (1 - .7 * jade) * (1 - .8 * kn); rel = g * .06 + but * .085 * pita(12.62, 14.88) + rim * .055 + kn * .022 + lis * .02 + jade * .015 - nat * .07; halus = ss(-.4, 1.4, W); aus = ss(1.0, 2.4, G + .35 * M) * (1 - jade) * (1 - kn)
+    h += rel * s; col = rias(np.clip(col, 0, 1), rel * s, s, .5, .24); col *= (1 - .10 * aus)[..., None]; h -= aus * .02 * s; inj = ss(11, 2, r + 1.2 * W); rough = .74 - .16 * halus * lis + .05 * N - .14 * inj; rough = rough * (1 - jade) + (.24 + .06 * ss(-1, 1.5, C)) * jade; rough = rough * (1 - kn) + (.40 - .10 * pat) * kn; rough += .25 * nat
+    H = [np.clip(col, 0, 1), normal_tepi(h, .8), np.clip(rough, .16, .92), np.clip(kn * (1 - nat) * .9, 0, 1)]
+    for a in H: k = r > MR + .06; q = max(2, n // 128); a[:, -q:][k[:, -q:]] = np.broadcast_to(a[:, :1], a[:, -q:].shape)[k[:, -q:]]; a[-q:][k[-q:]] = np.broadcast_to(a[:1], a[-q:].shape)[k[-q:]]      # tepi luar disamain sama garis sumbu: dari jauh Roblox nyampur dua tepi yang berseberangan
+    return H
+
+
+KB = dict(A=(.04, 3.0), B=(3.08, 6.04), pita=(6.14, 7.54), karpet=(7.66, 11.66), pilar=(11.76, 17.96)); KS = dict(panel=(10.9, 13.2, 11.8, 13.3), papan=(10.9, 14.9, 13.5, 15.3), tutup=(15.2, 17.8, 11.8, 14.4))      # baris (v), potongan (u0, u1, v0, v1)
+PLG = KB["pilar"][1] - KB["pilar"][0]; PTG = 10.6      # keliling tiang, tinggi tiang
+def garis_papan():      # siluet papan awan tiang (x 0..4, z 0..1,8), dipakai tekstur dan bentuknya
+    P = [(0, .30), (.0, 1.25)]
+    for cx, cz, r, a0, a1 in ((.75, 1.02, .62, 150, 50), (1.75, 1.06, .60, 128, 40), (2.68, .98, .54, 120, 25), (3.38, .74, .46, 85, -85), (2.70, .52, .42, -50, -130), (1.80, .46, .42, -50, -130), (.85, .46, .42, -50, -140)): P += [(cx + math.cos(math.radians(a0 + (a1 - a0) * i / 5)) * r, cz + math.sin(math.radians(a0 + (a1 - a0) * i / 5)) * r) for i in range(6)]
+    return P
+
+
+def kipas(n=2048, seed=61):
+    """lembar lantai melingkar + jalan kehormatan + ukiran tiang. 18 x 18 stud, semua baris nyambung mendatar."""
+    s = n / PB; Y, X = np.mgrid[0:n, 0:n].astype(np.float32) / s; rng = np.random.default_rng(seed); N, W, M, B, G = pnoise(n, 7, 6, seed), pnoise(n, 3, 3, seed + 1), pnoise(n, 46, 4, seed + 2), pnoise(n, 210, 2, seed + 3), pnoise(n, 26, 4, seed + 4); Z = lambda: np.zeros((n, n), np.float32)
+    rel, tint, aus, nat, lum, halus, gelap = Z(), np.ones((n, n), np.float32), Z(), Z(), Z(), Z(), Z(); h = (.40 * N + .20 * M + .10 * B) * s / 57; gomp = .10 * ss(1.0, 2.4, G + .35 * M); acak = .017 * M + .008 * B; t = .42 + .17 * N + .15 * W
+    def tepi(sl, d, lebar=.07, dalam=.07): q = d - gomp[sl] * .8 - acak[sl]; k = ss(0, lebar, q); rel[sl] += (k - 1) * dalam; aus[sl] = np.maximum(aus[sl], ss(.15, .03, d + acak[sl] * 2.5) * (.3 + .6 * ss(-.9, .7, G[sl] + .4 * M[sl])))
+    def baris(k): a, b = KB[k]; return np.s_[round(a * s):round(b * s)], a, b
+    def ubin(k, xs):      # batu lantai: panjangnya beda-beda, sela dikit berlumut
+        sl, a, b = baris(k); xs = list(xs) + [PB + xs[0]]; x = (X[sl] - xs[0]) % PB + xs[0]; v = Y[sl] - a; d = np.minimum(np.min([np.abs(x - q) for q in xs], 0) - .02, np.minimum(v, b - a - v)); tepi(sl, d, .08, .085); nat[sl] = np.maximum(nat[sl], ss(.035, .008, d + acak[sl] * .4)); lum[sl] = np.maximum(lum[sl], ss(.13, .01, d + .03 * G[sl]) * ss(.2, 1.3, W[sl] + .4 * G[sl]) * .7)
+        for i in range(len(xs) - 1): m = (x >= xs[i]) & (x < xs[i + 1]); tint[sl] *= np.where(m, rng.uniform(.84, 1.10), 1); cx, cy = (xs[i] + xs[i + 1]) / 2 + rng.uniform(-.3, .3), (b - a) / 2 + rng.uniform(-.2, .2); halus[sl] = np.maximum(halus[sl], m * ss(1.7, .3, np.hypot((x - cx) * .8, v - cy) + .3 * N[sl]) * rng.uniform(.5, 1))
+    ubin("A", (.0, 2.9, 6.5, 9.2, 12.4, 15.1)); ubin("B", (1.1, 4.5, 7.3, 10.8, 13.4, 16.6))
+    # pita awan gelap
+    sl, a, b = baris("pita"); v = Y[sl] - a; H = b - a; gelap[sl] = 1; tepi(sl, np.minimum(v, H - v)); d = np.abs((X[sl] + 1.5) % 6 - 3) ; nat[sl] = np.maximum(nat[sl], ss(.035, .01, 3 - d + acak[sl] * .4)); rel[sl] -= ss(.03, .012, np.abs(np.minimum(v, H - v) - .14)) * .05
+    g = Z(); cy = a + H / 2; coret(g, s, [bulat(0, cy, .30), bulat(0, cy, .11)] + [ikal(e * .78, cy + .02, .27, e, ekor=1.4, naik=.6) for e in (-1, 1)] + [ikal(e * 1.28, cy - .13, .14, -e, ekor=1.4, naik=.3) for e in (-1, 1)], .052, (3., 6)); rel += g * .06; aus = np.maximum(aus, g * .55)
+    # karpet batu jalan kehormatan: lis terang, bidang gelap, cincin besar + awan, ulang tiap 9 stud
+    sl, a, b = baris("karpet"); v = Y[sl] - a; H = b - a; x = X[sl] % 9; e = np.minimum(v, H - v); gelap[sl] = ss(.52, .55, e); tepi(sl, e); rel[sl] -= ss(.035, .012, np.abs(e - .53)) * .06; rel[sl] -= ss(.028, .012, np.abs(e - .16)) * .045; dj = np.minimum(np.abs(x - 4.5), np.minimum(x, 9 - x)); nat[sl] = np.maximum(nat[sl], ss(.035, .01, np.where(e < .53, np.abs((x + 1.2) % 3 - 1.5), dj) + acak[sl] * .4)); g = Z(); cy = a + H / 2; L = []
+    for c, u in ((2.25, 1), (6.75, -1)):
+        L += [bulat(c, cy, .98), bulat(c, cy, .44)] + [ikal(c + q * 1.62, cy + q * u * .42, .40, q, ekor=1.3, naik=.7) for q in (-1, 1)] + [ikal(c + q * 1.55, cy - q * u * .62, .30, q, ekor=1.5, naik=-.4) for q in (-1, 1)] + [ikal(c + q * .75, cy + q * u * 1.16, .20, -q, ekor=2.0, naik=.3) for q in (-1, 1)]
+    coret(g, s, L, .066, (9., 2)); rel += g * .075; aus = np.maximum(aus, g * .6); x0 = X[sl] % 4.5 - 2.25; dd = np.hypot(x0, v - H / 2); bt = Z(); k = ((np.arctan2(v - H / 2, x0) / math.tau * 16) % 1 - .5) * math.tau * .71 / 16; bt[sl] = np.sqrt(np.clip(1 - (np.hypot(k, dd - .71) / .095) ** 2, 0, 1)); rel += bt * .05
+    # tiang upacara: u = tinggi, v = keliling. Awan bertumpuk makin jarang ke atas
+    sl, a, b = baris("pilar"); q0 = (sl, slice(0, round(PTG * s))); u, v = X[q0], Y[q0] - a; g = Z(); L = [];
+    for i in range(7):
+        for j in range(3): c = .95 + i * 1.42 + (j % 2) * .5; y = (j + .5 * (i % 2)) * PLG / 3 + .3; R = .46 - .022 * i; e = 1 if (i + j) % 2 else -1; [L.append((X_, Y_ + a)) for X_, Y_ in [(c + yy, y + xx) for xx, yy in [ikal(0, 0, R, e, ekor=1.7, naik=.8)]]]; [L.append((c + yy + .30, y + xx - e * R * 1.9 + a)) for xx, yy in [ikal(0, 0, R * .55, -e, ekor=1.5, naik=.5)]]
+    gt = np.zeros((round(PTG * s), round(PLG * s)), np.float32); [coret(gt, s, [(Y_ - a, X_)], .060) for X_, Y_ in L if X_.max() < PTG - .4]; g[q0] = np.maximum(g[q0], gt.T[:g[q0].shape[0]])      # digambar miring: coret() cuma nyambung mendatar, kelilingnya tiang itu arah tegak
+    rel += g * .07; aus = np.maximum(aus, g * .5); tint[q0] *= 1 - .30 * ss(1.1, .0, u + .1 * N[q0]); rel[q0] -= sum(ss(.035, .012, np.abs(u - p)) for p in (.18, .30, PTG - .30, PTG - .18)) * .05
+    # sel pagar berlubang cincin (lubangnya bentuk asli, di sini cuma bingkai + gelap di pinggir)
+    def sel(k): x0, x1, v0, v1 = KS[k]; q = (slice(round(v0 * s), round(v1 * s)), slice(round(x0 * s), round(x1 * s))); return q, X[q] - x0, Y[q] - v0, x1 - x0, v1 - v0
+    q, x, v, w, t_ = sel("panel"); d = np.hypot(x - w / 2, v - t_ / 2); e = np.minimum(np.minimum(x, w - x), np.minimum(v, t_ - v)); rel[q] += ss(.70, .67, d) * .05; aus[q] = np.maximum(aus[q], ss(.05, .0, np.abs(d - .66)) * .5); tint[q] *= 1 - .30 * ss(.12, .0, e); turun = ss(.10, .13, e) * ss(.74, .77, d); rel[q] -= turun * .05; tint[q] *= 1 - .10 * turun; g = Z(); x0, _, v0, _ = KS["panel"]
+    coret(g, s, [ikal(x0 + w / 2 + a_ * .90, v0 + t_ / 2 + b_ * .40, .12, a_ * (1 if b_ > 0 else -1), ekor=.8, naik=.3) for a_ in (-1, 1) for b_ in (-1, 1)], .032); rel += g * .045
+    q, x, v, w, t_ = sel("papan"); g = Z(); x0, _, v0, _ = KS["papan"]; P = np.array(garis_papan() + garis_papan()[:1]); k = np.linspace(0, len(P) - 1, 400); coret(g, s, [tuple(o + np.interp(k, range(len(P)), P[:, i]) for i, o in enumerate((x0, v0)))], .085); aus = np.maximum(aus, g * .7); g2 = Z(); coret(g2, s, [ikal(x0 + c, v0 + z, R, e, ekor=1.2, naik=.4) for c, z, R, e in ((.78, .98, .34, 1), (1.75, 1.0, .32, 1), (2.65, .92, .28, 1), (3.35, .72, .24, 1), (1.32, .42, .16, -1), (2.25, .44, .15, -1))], .050); rel += g2 * .07
+    q, x, v, w, t_ = sel("tutup"); d = np.hypot(x - w / 2, v - t_ / 2); aus[q] = np.maximum(aus[q], ss(.10, .02, np.abs(d - 1.2)) * .6); rel[q] -= ss(.03, .012, np.abs(d - .95)) * .05
+    # gabung
+    c1, c2 = mixc((.60, .56, .475), (.47, .44, .385), np.clip(t, 0, 1)), mixc((.19, .225, .235), (.13, .16, .175), np.clip(t, 0, 1)); gl = gelap[..., None]; col = (c1 * (1 - gl) + c2 * gl) * tint[..., None] * (1 + .022 * B + .024 * M)[..., None]; col *= (1 - .20 * ss(1.8, 2.7, B))[..., None]
+    ta = np.array((.80, .755, .655)) * (1 - gl) + np.array((.42, .44, .42)) * gl; col = col * (1 - .60 * aus[..., None]) + ta * (1 + .04 * M)[..., None] * .60 * aus[..., None]; col = col * (1 - .18 * halus[..., None]) + np.array((.63, .60, .53)) * .18 * halus[..., None]
+    h += rel * s; col = rias(col, rel * s, s, .5, .26); retak = ss(.05, .0, np.abs(pnoise(n, 5, 5, seed + 40))) * ss(1.0, 1.7, pnoise(n, 4, 2, seed + 41)); h -= retak * .03 * s; col *= (1 - .30 * retak)[..., None]; col *= (1 - .74 * nat)[..., None]; col = col * (1 - lum[..., None] * .75) + np.array((.125, .16, .06)) * (1 + .25 * M)[..., None] * lum[..., None] * .75
+    return np.clip(col, 0, 1), normal(h, .85), np.clip(.80 - .20 * halus - .10 * aus + .05 * N + .10 * lum - .10 * gelap, .30, .95)
+
+
+def kulit(n=1024, seed=71):
+    """kulit kayu, nyambung dua arah. u = keliling batang, v = ke atas."""
+    A = pnoise(n, 7, 4, seed, .28); a, b = pnoise(n, 4, 3, seed + 1, .5), pnoise(n, 5, 3, seed + 2); K = lambda c, q: np.abs(geser(pnoise(n, c, 3, seed + q, .2), a * n * .02, b * n * .03)); alur = np.maximum(ss(.34, .02, K(10, 3)), .85 * ss(.30, .02, K(16, 9))); M, B = pnoise(n, 40, 4, seed + 4, .5), pnoise(n, 150, 2, seed + 5, .4); pecah = ss(.30, .0, np.abs(geser(pnoise(n, 6, 3, seed + 6, 1.6), b * n * .02, a * n * .02))) * .5
+    h = (1 - alur) * 7. - pecah * 3. + .9 * M + .5 * B + A * 1.2; col = mixc((.255, .175, .115), (.165, .115, .085), np.clip(.5 + .22 * A + .12 * M, 0, 1)) * (1 + .05 * B)[..., None]; col = col * (1 - .58 * alur[..., None]) * (1 - .30 * pecah[..., None]); pun = ss(.3, 1.6, h / h.std() - (h / h.std()).mean()); col = col * (1 - .30 * pun[..., None]) + np.array((.40, .30, .21)) * .30 * pun[..., None]
+    lum = ss(1.2, 2.4, pnoise(n, 3, 4, seed + 7)) * .4; col = col * (1 - lum[..., None]) + np.array((.16, .19, .085)) * lum[..., None]; return np.clip(col, 0, 1), normal(h, .55), np.clip(.88 - .08 * pun, .6, .95)
+
+
+def daun_hijau(n=1024, seed=81):
+    """kiri: ranting pinus (berkas jarum). kanan: ranting semak daun kecil + sedikit bunga putih. Balikannya warna linear + alpha, ukuran n x 2n."""
+    rng = np.random.default_rng(seed); W = 2 * n; col = np.zeros((n, W, 3), np.float32); al = np.zeros((n, W), np.float32); y, x = np.mgrid[0:n, 0:W] / n
+    def garis(x0, y0, x1, y1, w0, w1, c):      # goresan meruncing
+        dx, dy = x1 - x0, y1 - y0; L = math.hypot(dx, dy); p = max(w0, w1) + .004; a, b = max(0, int((min(x0, x1) - p) * n)), int((max(x0, x1) + p) * n) + 1; e, f = max(0, int((min(y0, y1) - p) * n)), int((max(y0, y1) + p) * n) + 1; X, Y = x[e:f, a:b] - x0, y[e:f, a:b] - y0; t = np.clip((X * dx + Y * dy) / L ** 2, 0, 1); d = np.hypot(X - t * dx, Y - t * dy); m = d < w0 + (w1 - w0) * t; q = (np.array(c[0])[None] * (1 - t[m][:, None]) + np.array(c[1])[None] * t[m][:, None]); col[e:f, a:b][m] = q; al[e:f, a:b][m] = 1
+    # pinus: jarum mekar dari ranting, gelap di pangkal, ujungnya terang
+    cab = [(.5, .04, .5, .80)] + [(.5, .16 + .15 * i, .5 + e * (.33 - .05 * i), .34 + .15 * i) for i in range(4) for e in (-1, 1)]
+    for a in cab: garis(*a, .008, .004, ((.13, .085, .05), (.16, .11, .06)))
+    T = []
+    for (x0, y0, x1, y1), k in zip(cab, [9] + [5] * 8): T += [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, math.atan2(y1 - y0, x1 - x0)) for t in np.linspace(.25, 1, k)]
+    J = [(px, py, th + rng.uniform(-1.25, 1.25), rng.uniform(.105, .165), rng.random()) for px, py, th in T for _ in range(30)]; J.sort(key=lambda q: q[4])      # yang terakhir digambar = paling atas = paling terang
+    for px, py, th, L, k in J: g = .60 + .52 * k; ex, ey = px + math.cos(th) * L, py + math.sin(th) * L; (garis(px, py, ex, ey, .0058, .0022, (np.array((.030, .072, .050)) * g, np.array((.105, .205, .105)) * g * rng.uniform(.85, 1.15))) if .01 < ex < .99 and .01 < ey < .99 else 0)
+    # semak
+    S = [(1.5, .03, 1.5, .72)] + [(1.5, .12 + .14 * i, 1.5 + e * (.32 - .04 * i), .32 + .15 * i) for i in range(4) for e in (-1, 1)]
+    for a in S: garis(*a, .009, .004, ((.10, .07, .04), (.12, .10, .05)))
+    Q = [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, math.atan2(y1 - y0, x1 - x0) + e * rng.uniform(.4, 1.3), rng.random()) for x0, y0, x1, y1 in S for t in np.linspace(.2, 1, 8) for e in (-1, 0, 1)]; Q.sort(key=lambda q: q[3])
+    def daun(px, py, th, L, w, c, urat=True): X, Y = (x - px) * math.cos(th) + (y - py) * math.sin(th), -(x - px) * math.sin(th) + (y - py) * math.cos(th); u = X / L; m = (u > 0) & (u < 1) & (np.abs(Y) < w * np.sin(np.pi * np.clip(u, 0, 1) ** .8)) & (x > 1.01); sh = (.78 + .30 * u[m]) * (np.where(np.abs(Y[m]) < .0035, 1.22, 1) if urat else 1); col[m] = np.array(c)[None] * sh[:, None]; al[m] = 1
+    for px, py, th, k in Q: L = rng.uniform(.095, .135); g = .62 + .5 * k; (daun(px, py, th, L, L * .30, np.array((.135, .235, .070)) * g * rng.uniform(.9, 1.1)) if 1.02 < px + math.cos(th) * L < 1.98 and .01 < py + math.sin(th) * L < .99 else 0)
+    for px, py in ((1.34, .58), (1.63, .70), (1.47, .40), (1.74, .47)): [daun(px, py, math.tau * i / 5 + px * 9, .045, .019, (.80, .74, .66), False) for i in range(5)]; col[np.hypot(x - px, y - py) < .011] = (.78, .50, .14)
+    k = al > 0
+    for a, b in ((0, n), (n, W)): f = col[:, a:b][k[:, a:b]].mean(0); col[:, a:b][~k[:, a:b]] = f
+    return col, al

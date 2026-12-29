@@ -193,19 +193,26 @@ def bordir(mb, kain, cx, cz, r, w, mt, n=36):
     """cincin bordiran: pita rata yang nempel ngikutin lipatan kain. Jangan pakai tube: sisi pipanya jadi piksel gelap putus-putus di normal map."""
     p = [(cx + math.cos(TAU * k / n) * q, cz + math.sin(TAU * k / n) * q) for k in range(n) for q in (r - w, r + w)]
     mb.add([(x, kain(x, z) - .06, z) for x, z in p], [(k * 2 + 1, (k * 2 + 3) % (2 * n), (k * 2 + 2) % (2 * n), k * 2) for k in range(n)], mt)
-def lipat(f, n, x0, x1):
-    """kedalaman kain di (x, i) yang kisinya cuma punya titik di x0/x1 dan i bulat."""
-    def y(x, i): j = min(n - 1, max(0, int(i))); a, b = i - j, (x - x0) / (x1 - x0); g = lambda q: f(x0, q) * (1 - b) + f(x1, q) * b; return g(j) * (1 - a) + g(j + 1) * a
+def lipat(f, n, x0, x1, tiga=False):
+    """kedalaman kain di (x, i). tiga = dihitung per segitiga (belahan dari (i+1, x0) ke (i, x1)): wajib buat kain selebar satu petak,
+    kalau nggak bordirannya tenggelam di lipatan. Kain yang petaknya udah dibagi-bagi (panji gerbang) pakai lengkung biasa."""
+    def y(x, i):
+        j = min(n - 1, max(0, int(i))); a, b = i - j, (x - x0) / (x1 - x0); p, q, r, s = f(x0, j), f(x1, j), f(x0, j + 1), f(x1, j + 1)
+        if not tiga: return (p * (1 - b) + q * b) * (1 - a) + (r * (1 - b) + s * b) * a
+        return p + a * (r - p) + b * (q - p) if a + b < 1 else s + (1 - a) * (q - s) + (1 - b) * (r - s)
     return y
 
 
 def m_longbanner(mb, w=5.2, h=19):
     """panji panjang gerbang, lambang tiga cincin."""
-    mb.tube([(-w / 2 - .7, -.5, 0), (w / 2 + .7, -.5, 0)], .22, 8, "gold"); n = 12
-    for k in range(5):
-        x0, x1 = -w / 2 + w * k / 5, -w / 2 + w * (k + 1) / 5; v = [(x, -.5 - .16 * math.sin(i * .7 + x), -h * i / n - (1.6 * (1 - abs(x) / (w / 2)) if i == n else 0)) for i in range(n + 1) for x in (x0, x1)]
-        F = [(i * 2, i * 2 + 2, i * 2 + 3, i * 2 + 1) for i in range(n)]; mb.add(v, F + [f[::-1] for f in F], "gold" if k in (0, 4) else "cl_blue")
-    kain = lambda x, z: (lambda k: lipat(lambda a, i: -.5 - .16 * math.sin(i * .7 + a), n, -w / 2 + w * k / 5, -w / 2 + w * (k + 1) / 5)(x, -z * n / h))(min(4, max(0, int((x + w / 2) * 5 / w))))
+    # KAIN: satu lapis menghadap depan. Dua lapis yang nempel bikin bake kena sisi belakang yang gelap (belang kotak). Lipatannya juga
+    # harus sama dengan kain ringan di game.py, kalau lebih rapat selisihnya jadi belang segitiga di normal map.
+    mb.tube([(-w / 2 - .7, -.5, 0), (w / 2 + .7, -.5, 0)], .22, 8, "gold"); n = 6; f = lambda x, i: -.5 - .16 * math.sin(i * 1.4 + x); XS = [w * q for q in (-.5, -.3, -.1, 0, .1, .3, .5)]
+    kr, kn = lipat(f, n, -w / 2, 0), lipat(f, n, 0, w / 2); y = lambda x, i: (kr if x < 0 else kn)(x, i)
+    for X, mt in ((XS[:2], "gold"), (XS[1:6], "cl_blue"), (XS[5:], "gold")):
+        v = [(x, y(x, i), -h * i / n - (1.6 * (1 - abs(x) / (w / 2)) if i == n else 0)) for i in range(n + 1) for x in X]; q = len(X)
+        mb.add(v, [(i * q + j, i * q + q + j, i * q + q + j + 1, i * q + j + 1) for i in range(n) for j in range(q - 1)], mt)
+    kain = lambda x, z: y(x, -z * n / h)
     for q, r in enumerate((1.25, .95, .7)): bordir(mb, kain, 0, -4.2 - q * 3.6, r, .13, "gold")
 
 
@@ -228,9 +235,9 @@ def m_lamppost(mb):
 
 def m_banner(mb, h=13, col="cl_blue"):
     mb.box(0, 0, 0, 1.3, 1.3, .8, "carve", .1); mb.lathe([(.2, .8), (.15, h)], 7, "wood"); mb.box(.95, 0, h - .6, 2.5, .18, .2, "wood"); mb.lathe([(.12, h), (.3, h + .3), (.04, h + .9)], 7, "gold")
-    n = 8; v = [(x + 1.05 + .12 * math.sin(i * .9), .18 * math.sin(i * .8 + x), h - .7 - i * (h * .6) / n) for i in range(n + 1) for x in (-.85, .85)]
-    F = [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(n)]; mb.add(v, F + [f[::-1] for f in F], col)
-    y = lipat(lambda a, i: .18 * math.sin(i * .8 + a), n, -.85, .85)
+    n = 4; v = [(x + 1.05 + .12 * math.sin(i * 1.8), .18 * math.sin(i * 1.6 + x), h - .7 - i * (h * .6) / n) for i in range(n + 1) for x in (-.85, .85)]
+    mb.add(v, [(i * 2 + 2, i * 2 + 3, i * 2 + 1, i * 2) for i in range(n)], col)
+    y = lipat(lambda a, i: .18 * math.sin(i * 1.6 + a), n, -.85, .85, True)
     for i in range(1, 5): bordir(mb, lambda x, z: y(x - 1.05, (h - .7 - z) * n / (h * .6)), 1.05, h - 1.2 - i * h * .115, .42, .075, "cl_iv" if col != "cl_iv" else "cl_blue")      # kain putih: cincinnya biru, kalau putih juga kebacanya penyok
 
 
@@ -252,8 +259,8 @@ def m_stall(mb, col="cl_red"):
     n, m = 12, 6
     for k in range(n):
         v = [(-5 + 10 * (k + a) / n, -3.6 + 6.8 * j / m, 7 + 1.9 * j / m - .5 * math.sin(math.pi * j / m) - .22 * math.sin(math.pi * ((k + a) % 3) / 3)) for j in range(m + 1) for a in (0, 1)]
-        F = [(j * 2, j * 2 + 1, j * 2 + 3, j * 2 + 2) for j in range(m)]; mt = col if k % 2 else "cl_iv"; mb.add(v, F + [f[::-1] for f in F], mt)
-        x = -5 + 10 * (k + .5) / n; w = 5 / n; mb.add([(x - w, -3.6, 7), (x + w, -3.6, 7), (x + w, -3.75, 6.3), (x, -3.8, 5.8), (x - w, -3.75, 6.3)], [(0, 1, 2, 3, 4), (4, 3, 2, 1, 0)], mt)
+        F = [(j * 2, j * 2 + 1, j * 2 + 3, j * 2 + 2) for j in range(m)]; mt = col if k % 2 else "cl_iv"; mb.add(v, F, mt)
+        x = -5 + 10 * (k + .5) / n; w = 5 / n; mb.add([(x - w, -3.6, 7), (x + w, -3.6, 7), (x + w, -3.75, 6.3), (x, -3.8, 5.8), (x - w, -3.75, 6.3)], [(4, 3, 2, 1, 0)], mt)
     mb.box(0, -.6, 0, 8.4, 3.2, 3, "wood_l", .1); mb.box(0, -.6, 3, 8.8, 3.6, .3, "wood", .06)
     rnd = random.Random(9)
     for i in range(5):
@@ -368,8 +375,8 @@ def m_awning(mb, w, col):
     n, m = 10, 4
     for k in range(n):
         v = [(-w + 2 * w * (k + a) / n, -.4 - 5.2 * j / m, 0 - 2.4 * (j / m) ** 1.25 - .18 * math.sin(math.pi * a)) for j in range(m + 1) for a in (0, 1)]
-        F = [(j * 2, j * 2 + 1, j * 2 + 3, j * 2 + 2) for j in range(m)]; mt = col if k % 2 else "cl_iv" if col != "cl_iv" else "cl_red"; mb.add(v, F + [f[::-1] for f in F], mt)
-        x = -w + 2 * w * (k + .5) / n; q = w / n; y, z = -5.6, -2.4; mb.add([(x - q, y, z), (x + q, y, z), (x + q, y - .05, z - .7), (x, y - .05, z - 1.15), (x - q, y - .05, z - .7)], [(0, 1, 2, 3, 4), (4, 3, 2, 1, 0)], mt)
+        F = [(j * 2, j * 2 + 1, j * 2 + 3, j * 2 + 2) for j in range(m)]; mt = col if k % 2 else "cl_iv" if col != "cl_iv" else "cl_red"; mb.add(v, [q[::-1] for q in F], mt)
+        x = -w + 2 * w * (k + .5) / n; q = w / n; y, z = -5.6, -2.4; mb.add([(x - q, y, z), (x + q, y, z), (x + q, y - .05, z - .7), (x, y - .05, z - 1.15), (x - q, y - .05, z - .7)], [(4, 3, 2, 1, 0)], mt)
     for s in (-1, 1): mb.tube([(s * w * .95, -5.5, -2.5), (s * w * .95, -.3, -4.2)], .12, 5, "wood")
 
 

@@ -1,4 +1,4 @@
--- Masang versi game kota Lanyun (gerbang + pasar) di Studio dari mesh hasil ekspor.py.
+-- Masang versi game kota Lanyun (pelataran + gerbang + pasar) di Studio dari mesh hasil ekspor.py.
 -- Dipakai lewat execute_luau / Command Bar di mode Edit: require(game.ServerStorage.LanyunAlat.Pasang)
 -- Urutan: kumpul(folder model yang baru masuk) -> tekstur(daftar id) -> pasang() -> cahaya("Lanyun")
 local P = {}
@@ -123,7 +123,7 @@ function P.tekstur(T)
 			sa.EmissiveStrength = 1.8
 			sa.EmissiveTint = Color3.fromRGB(255, 176, 92)
 		end
-		if nama == "daun_ginkgo" then
+		if nama:sub(1, 5) == "daun_" then
 			sa.AlphaMode = Enum.AlphaMode.Transparency
 		end
 		sa.Parent = f
@@ -160,6 +160,32 @@ local K = {
 		{ 0, -3.2, -203.5, 6.4, 2, 259 },
 	},
 }
+K.Tiang_Cincin = { { 0, 0.6, 0, 4.4, 3.8, 4.4 }, { 0, 7.5, 0, 2.1, 12, 2.1 } }
+K.Pinus_A = { { 0, 5, 0, 2, 12, 2 } }
+K.Pinus_B = { { 0, 5, 0, 2, 12, 2 } }
+K.Kepala_Kanal = { { 0, 2, -3.62, 2.9, 4.6, 1.35 }, { 0, -3.2, -1.5, 6, 2, 3.4 } }
+-- Pelataran, pusat (0, -396): lantai pulau + dua jembatan. Lantai bundarnya silinder, dibikin di pasang()
+K.Pelataran_Lantai = {
+	{ 0, -0.7, 41.4, 18.8, 2, 36.6 }, { 0, -0.7, -28, 18.8, 2, 16 }, -- jembatan utara nyambung ke gerbang, jembatan selatan
+	{ 0, -0.7, 53, 22, 2, 12.8 }, { 7.45, -0.7, 61.1, 7.1, 2, 3.8 }, { -7.45, -0.7, 61.1, 7.1, 2, 3.8 },
+	{ 3.1, -0.7, 60.1, 1.6, 2, 1.8 }, { -3.1, -0.7, 60.1, 1.6, 2, 1.8 },
+}
+K.Pelataran_Tepi = { { 0, -0.715, -36.5, 18.8, 1.17, 1.15 }, { 0, -0.93, -37.55, 18.8, 0.74, 1.15 } }
+K.Pelataran_Pagar = {}
+for _, sx in { -1, 1 } do
+	for _, b in { { 29.05, 8.9, 3.3 }, { -29.05, 8.9, 3.3 }, { 39.5, 12.2, 0.75 }, { -34.7, 2.6, 0.75 } } do -- batu tepi jembatan + pagarnya
+		table.insert(K.Pelataran_Tepi, { sx * 9.95, b[3] / 2 - 0.65, b[1], 1.1, b[3] + 1.3, b[2] })
+	end
+	for _, z in { 24.6, 33.5, -24.6, -33.5, 45.55, -35.9 } do
+		table.insert(K.Pelataran_Pagar, { sx * 9.95, 1.1, z, 2, 4.4, 2 })
+	end
+end
+-- {jari-jari, tebal, atas, bawah, sudut mulai, sudut selesai, jumlah ruas}, dua sisi (kiri + kanan)
+local LENGKUNG = {
+	Pelataran_Tepi = { { 26.55, 1.1, 0.75, -1.3, -67.5, 67.5, 16 }, { 34.95, 1.2, 0.75, -1.3, -73.5, 73.5, 20 } },
+	Pelataran_Pagar = { { 26.55, 0.7, 3.3, 0.7, -68, 68, 8 } },
+}
+
 for i = 0, 5 do
 	table.insert(K.Jembatan_Kanal, { -5.4 + 10.8 * (i + 0.5) / 6, math.sin(math.pi * (i + 0.5) / 6) + 0.3, 0, 2, 1, 9 })
 end
@@ -203,7 +229,7 @@ local L = { -- lokal grup: {x, y, z, jangkauan, terang}
 	Untaian_Samping = { { 0, -5, 14.5, 24, 0.9 } },
 	Gerbang = { { 0, 10, -14, 34, 1.6 }, { 0, 10, 14, 34, 1.4 } },
 }
-local TANPA_BAYANGAN = { Peti = true, Keranjang = true, Guci = true, Untaian_Samping = true, Untaian_Lintang = true, Air_Kanal = true, Lantai_Pasar = true }
+local TANPA_BAYANGAN = { Peti = true, Keranjang = true, Guci = true, Untaian_Samping = true, Untaian_Lintang = true, Air_Kanal = true, Lantai_Pasar = true, Air_Pelataran = true, Pelataran_Lantai = true, Semak = true }
 
 -- Grup yang memang punya kaca/lampion. Sisanya dicabut tekstur nyalanya, soalnya dari jauh petak tetangga di atlas bocor jadi titik-titik nyala.
 local NYALA = { Toko_A = true, Toko_B = true, Toko_C = true, Toko_D = true, Gerbang = true, Paviliun = true, Rumah_12 = true, Rumah_15 = true, LampuBatu = true, Untaian_Lintang = true, Untaian_Samping = true }
@@ -244,6 +270,11 @@ function P.pasang(geser: Vector3?)
 				c.Material = Enum.Material.SmoothPlastic
 				c.Reflectance = 0.08
 				c.Transparency = 0.12
+			elseif set == "tirai" then -- air jatuh dari cincin sumber
+				c.Color = Color3.fromRGB(176, 226, 220)
+				c.Material = Enum.Material.SmoothPlastic
+				c.Reflectance = 0.05
+				c.Transparency = 0.5
 			elseif bahan and bahan:FindFirstChild(set) then
 				local sa = bahan[set]:Clone()
 				if set == "atlas" and not NYALA[g] then
@@ -251,7 +282,7 @@ function P.pasang(geser: Vector3?)
 				end
 				sa.Parent = c
 			end
-			if set == "daun_ginkgo" then
+			if set:sub(1, 5) == "daun_" then
 				c.DoubleSided = true
 			end
 			c.Parent = model
@@ -260,6 +291,28 @@ function P.pasang(geser: Vector3?)
 		end
 		for _, b in K[g] or {} do
 			kotak(cf * CFrame.new(b[1] * s, b[2] * s, b[3] * s), Vector3.new(b[4], b[5], b[6]) * s, model)
+		end
+		for _, b in LENGKUNG[g] or {} do
+			local r, tebal, atas, bawah, a0, a1, n = table.unpack(b)
+			local st = math.rad(a1 - a0) / n
+			for sisi = 0, 1 do
+				for i = 0, n - 1 do
+					local a = math.rad(a0) + st * (i + 0.5) + sisi * math.pi
+					kotak(cf * CFrame.Angles(0, a, 0) * CFrame.new(r * math.cos(st / 2), (atas + bawah) / 2, 0), Vector3.new(tebal, atas - bawah, 2 * r * math.sin(st / 2) + 0.15), model)
+				end
+			end
+		end
+		if g == "Pelataran_Lantai" then
+			local p = Instance.new("Part") -- pulau bundar
+			p.Name, p.Shape, p.Anchored, p.CanTouch, p.CastShadow, p.Transparency = "Tabrakan", Enum.PartType.Cylinder, true, false, false, 1
+			p.Size = Vector3.new(2, 52.6, 52.6)
+			p.CFrame = cf * CFrame.new(0, -0.7, 0) * CFrame.Angles(0, 0, math.pi / 2)
+			p.Parent = model
+		elseif g == "Kepala_Kanal" then
+			for i = 0, 7 do
+				local a = math.pi * (i + 0.5) / 8
+				kotak(cf * CFrame.Angles(0, a, 0) * CFrame.new(3.5, -0.75, 0), Vector3.new(1.1, 3, 1.5), model)
+			end
 		end
 		if g == "Cincin_1" then -- terowongan bundar: potongan kotak keliling, bawah lantai dilewat
 			for i = 0, 23 do
@@ -288,7 +341,7 @@ function P.pasang(geser: Vector3?)
 	return ("%d mesh kepasang, %d segitiga"):format(jml, seg)
 end
 
--- Tanah + pelataran sementara, cuma buat place tes (di map asli pakai terrain yang udah ada).
+-- Tanah sementara, cuma buat place tes (di map asli pakai terrain yang udah ada).
 function P.tanah()
 	local lama = workspace:FindFirstChild("TanahTes")
 	if lama then
@@ -296,7 +349,7 @@ function P.tanah()
 	end
 	local f = Instance.new("Folder")
 	f.Name = "TanahTes"
-	local function part(nama, s, cf, warna, bahan, bentuk)
+	local function part(nama, s, cf, warna, bahan)
 		local p = Instance.new("Part")
 		p.Name = nama
 		p.Anchored = true
@@ -305,19 +358,15 @@ function P.tanah()
 		p.CFrame = cf
 		p.Color = warna
 		p.Material = bahan
-		if bentuk then
-			p.Shape = bentuk
-		end
 		p.Parent = f
 	end
-	local hijau, batu = Color3.fromRGB(92, 108, 70), Color3.fromRGB(150, 146, 134)
+	local hijau = Color3.fromRGB(92, 108, 70)
 	for _, s in { -1, 1 } do
 		part("Tanah", Vector3.new(500, 6, 900), CFrame.new(s * 253.2, -4, -300), hijau, Enum.Material.Grass)
 	end
 	part("Tanah", Vector3.new(6.4, 6, 417), CFrame.new(0, -4, -541.5), hijau, Enum.Material.Grass)
 	part("Tanah", Vector3.new(6.4, 6, 224), CFrame.new(0, -4, 38), hijau, Enum.Material.Grass)
-	part("Pelataran", Vector3.new(1.35, 71, 71), CFrame.new(0, -0.325, -396) * CFrame.Angles(0, 0, math.pi / 2), batu, Enum.Material.Slate, Enum.PartType.Cylinder)
-	part("JalanMasuk", Vector3.new(24, 1.32, 33), CFrame.new(0, -0.34, -349.5), batu, Enum.Material.Slate) -- berhenti pas di ujung lantai pasar
+	-- pelatarannya sekarang mesh sendiri (Pelataran_*). Di map asli tanah di bawah kolam cincin harus digali sampai -1, muka airnya -0,35
 	f.Parent = workspace
 	local sp = workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation")
 	sp.Anchored = true

@@ -7,6 +7,7 @@ OUT = sys.argv[sys.argv.index("--") + 1]; bpy.ops.wm.read_factory_settings(use_e
 with bpy.data.libraries.load(OUT + "/game.blend") as (a, b): b.meshes = a.meshes
 js = json.load(open(OUT + "/pasang.json"))
 PAKET = {"Lanyun_Toko": ["Toko_A", "Toko_B", "Toko_C", "Toko_D"], "Lanyun_Bangunan": ["Gerbang", "Cincin_1", "Tembok_Kota", "Paviliun", "Rumah_12", "Rumah_15", "JembatanLengkung", "Papan_Nama"]}
+PAKET["Lanyun_Pelataran"] = ["Pelataran_Lantai", "Pelataran_Tepi", "Pelataran_Pagar", "Air_Pelataran", "Kepala_Kanal", "Tiang_Cincin", "Pinus_A", "Pinus_B", "Semak", "Pot_Ginkgo", "LampuBatu"]      # ginkgo ikut di sini karena batangnya ganti tekstur, lampu karena atapnya dibikin ulang
 PAKET["Lanyun_Properti"] = [g for g in js["mesh"] if g not in sum(PAKET.values(), [])]
 def segitiga(me):      # Roblox minta tangent, dan Blender cuma bisa ngitung tangent buat segitiga/segi empat
     if max(len(p.vertices) for p in me.polygons) < 5: return

@@ -7,7 +7,7 @@ import sys, os, re, json, time; t0 = time.time(); sys.path.insert(0, os.path.dir
 import numpy as np, bpy
 from mathutils.bvhtree import BVHTree
 bpy.ops.wm.read_factory_settings(use_empty=True)
-import klib, kit, city, tekstur
+import klib, kit, city, tekstur, pelataran
 from klib import *
 A = sys.argv[sys.argv.index("--") + 1:]; OUT = A[0]; RES = int(A[1]) if len(A) > 1 else 2048; RAKIT = "rakit" in A; os.makedirs(OUT, exist_ok=True); materials()
 log = lambda *a: print(f"[{time.time() - t0:.0f}s]", *a, flush=True)
@@ -203,7 +203,7 @@ def l_pagar(m, w=10.8, h=1.5):      # pagar jembatan kecil: naik ngikutin lengku
 
 
 def l_lampu(m):
-    fn, ar, kw = FN["LampuBatu"]; fn(m, *ar, **kw); m.row = 1.5; k = [i for i, q in enumerate(m.m) if m.mats[q] not in ("carve", "stone")]; m.f, m.m = [m.f[i] for i in k], [m.m[i] for i in k]; x0, x1, t = SEL["tiang"]; v0 = BRS["sel"][0]      # atap + kotak cahaya dari desain, batunya diganti
+    m.row = 1.5; x0, x1, t = SEL["tiang"]; v0 = BRS["sel"][0]; pelataran.kepala_lampu(m)      # atap dari desain dibikin ulang: baris gentengnya nembus dan ikalnya kotak-kotak dari dekat
     balok(m, 0, 0, 0, 2.6, 2.6, .6, .08, "awan"); balok(m, 0, 0, .6, 1.9, 1.9, .5, .07, "lis", k=.75); balok(m, 0, 0, 5.8, 2.2, 2.2, .35, .07, "lis", bawah=True); pr = [(.55, 1.1), (.55, 1.2), (.42, 1.6), (.42, 5.4), (.62, 5.8)]
     putar(m, pr, 8, lambda i, k: (x0 + (pr[k][1] - 1.1) / 4.7 * (x1 - x0), v0 + t * i / 8))
 
@@ -444,28 +444,33 @@ def isi_tepi(ok, L):
     return D
 
 
-def tekstur_ulang():      # batu + giok dihitung 2x lipat terus diperkecil
-    srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-6, None) ** (1 / 2.4) - .055)
-    for nm in ("batu", "giok"):
-        if os.path.exists(f"{OUT}/{nm}_kasar.png") and "tekstur" not in A: continue
-        for k, a in zip(("warna", "normal", "kasar"), getattr(tekstur, nm)()):
-            a = a.reshape(1024, 2, 1024, 2, *a.shape[2:]).mean((1, 3)); a = srgb(a) if k == "warna" else a; a = a if a.ndim == 3 else np.repeat(a[..., None], 3, -1); i = bpy.data.images.new(nm, 1024, 1024, alpha=False); i.colorspace_settings.name = "Non-Color"; q = np.ones((1024, 1024, 4), np.float32); q[..., :3] = np.clip(a, 0, 1); i.pixels.foreach_set(q.ravel()); i.filepath_raw = f"{OUT}/{nm}_{k}.png"; i.file_format = "PNG"; i.save(); bpy.data.images.remove(i)
+def tekstur_ulang():      # dihitung 2x lipat terus diperkecil
+    srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-6, None) ** (1 / 2.4) - .055); kecil = lambda a: a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2, *a.shape[2:]).mean((1, 3))
+    def simpan(nm, a, al=None): a = a if a.ndim == 3 else np.repeat(a[..., None], 3, -1); H, W = a.shape[:2]; i = bpy.data.images.new(nm, W, H, alpha=al is not None); i.colorspace_settings.name = "Non-Color"; q = np.ones((H, W, 4), np.float32); q[..., :3] = np.clip(a, 0, 1); q[..., 3] = 1 if al is None else al; i.pixels.foreach_set(q.ravel()); i.filepath_raw = f"{OUT}/{nm}.png"; i.file_format = "PNG"; i.save(); bpy.data.images.remove(i)
+    ada = lambda nm: os.path.exists(f"{OUT}/{nm}.png") and "tekstur" not in A
+    for nm in ("batu", "giok", "medali", "kipas", "kulit"):      # kulit 512, sisanya 1024
+        if ada(nm + "_kasar"): continue
+        for k, a in zip(("warna", "normal", "kasar", "logam"), getattr(tekstur, nm)()): a = kecil(a); simpan(f"{nm}_{k}", srgb(a) if k == "warna" else a)
         log("tekstur", nm)
+    if not ada("daun_hijau_warna"): c, al = tekstur.daun_hijau(); simpan("daun_hijau_warna", srgb(kecil(c)), kecil(al)); log("tekstur daun_hijau")
 if not RAKIT: panggang()
 tekstur_ulang()
 
 # ------------------------------------------------ 5. rakit
-SET = {"tile": "genteng_biru", "tile_s": "genteng_abu", "pave": "lantai", "pave_d": "lantai_tua", "water": "air", "batu": "batu", "giok": "giok"}
+SET = {"tile": "genteng_biru", "tile_s": "genteng_abu", "pave": "lantai", "pave_d": "lantai_tua", "water": "air", "batu": "batu", "giok": "giok", "giok_": "giok", "tirai": "tirai", "medali": "medali", "kipas": "kipas", "kulit": "kulit"}
+UVS = {"batu", "giok_", "medali", "kipas", "kulit"}      # bahan yang UV-nya udah ditulis pembuat modulnya
 for o in list(col.objects): bpy.data.objects.remove(o)
 def bahan(nm):
     m = bpy.data.materials.new("G_" + nm); m.use_nodes = True; nt = m.node_tree; p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); N = nt.nodes.new
     if nm == "air": p.inputs["Base Color"].default_value = (.04, .19, .19, 1); p.inputs["Roughness"].default_value = .07; return m
+    if nm == "tirai": p.inputs["Base Color"].default_value = (.55, .82, .80, 1); p.inputs["Roughness"].default_value = .12; p.inputs["Alpha"].default_value = .45; return m      # air jatuh, tembus pandang
     def tx(k, data=True): t = N("ShaderNodeTexImage"); t.image = bpy.data.images.load(f"{OUT}/{nm}_{k}.png", check_existing=True); t.image.colorspace_settings.name = "Non-Color" if data else "sRGB"; return t
-    c = tx("warna", False); nt.links.new(c.outputs[0], p.inputs["Base Color"]); nm_ = N("ShaderNodeNormalMap"); nt.links.new(tx("normal").outputs[0], nm_.inputs[1]); nt.links.new(nm_.outputs[0], p.inputs["Normal"])
-    if nm != "daun_ginkgo": nt.links.new(tx("kasar").outputs[0], p.inputs["Roughness"])
+    c = tx("warna", False); nt.links.new(c.outputs[0], p.inputs["Base Color"]); nm_ = N("ShaderNodeNormalMap"); (nt.links.new(tx("normal").outputs[0], nm_.inputs[1]), nt.links.new(nm_.outputs[0], p.inputs["Normal"])) if nm != "daun_hijau" else None
+    if not nm.startswith("daun"): nt.links.new(tx("kasar").outputs[0], p.inputs["Roughness"])
+    if nm in ("atlas", "medali"): nt.links.new(tx("logam").outputs[0], p.inputs["Metallic"])
     if nm == "atlas":
-        nt.links.new(tx("logam").outputs[0], p.inputs["Metallic"]); nt.links.new(c.outputs[0], p.inputs["Emission Color"]); mu = N("ShaderNodeMath"); mu.operation = "MULTIPLY"; mu.name = "NYALA"; mu.inputs[1].default_value = 5.; nt.links.new(tx("nyala").outputs[0], mu.inputs[0]); nt.links.new(mu.outputs[0], p.inputs["Emission Strength"])
-    if nm == "daun_ginkgo":
+        nt.links.new(c.outputs[0], p.inputs["Emission Color"]); mu = N("ShaderNodeMath"); mu.operation = "MULTIPLY"; mu.name = "NYALA"; mu.inputs[1].default_value = 5.; nt.links.new(tx("nyala").outputs[0], mu.inputs[0]); nt.links.new(mu.outputs[0], p.inputs["Emission Strength"])
+    if nm.startswith("daun"):
         d, t, x, tr, y, out = N("ShaderNodeBsdfDiffuse"), N("ShaderNodeBsdfTranslucent"), N("ShaderNodeMixShader"), N("ShaderNodeBsdfTransparent"), N("ShaderNodeMixShader"), next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"); x.inputs[0].default_value = .38
         for q in (d, t): nt.links.new(c.outputs[0], q.inputs[0])
         nt.links.new(d.outputs[0], x.inputs[1]); nt.links.new(t.outputs[0], x.inputs[2]); nt.links.new(c.outputs[1], y.inputs[0]); nt.links.new(tr.outputs[0], y.inputs[1]); nt.links.new(x.outputs[0], y.inputs[2]); nt.links.new(y.outputs[0], out.inputs[0])
@@ -538,7 +543,7 @@ def rakit(g, rec):
                 elif mt in SET:
                     st = SET[mt]; nr = (p[1] - p[0]).cross(p[2] - p[0]); ax = max(range(3), key=lambda i: abs(nr[i]))
                     if mt.startswith("tile"): u = [(m.uv[i][0] / (8 * m.row), m.uv[i][1] / 8.4) for i in (f[q] for q in iz)] if f[0] in m.uv else [(a.x / 12, a.z / 8.4) for a in p]
-                    elif mt == "batu": u = [m.uv[f[q]] for q in iz]
+                    elif mt in UVS: u = [m.uv[f[q]] for q in iz]
                     elif mt == "giok":      # keliling cincin = 6 ulangan, tebalnya pas satu gambar. Dihitung dari letak asli, jadi nggak kecermin
                         an = [math.atan2(a.z, a.x) for a in p]; an = [a + TAU * round((an[0] - a) / TAU) for a in an]; u = [(a / TAU * 6, q.y / tekstur.GT + .5) for a, q in zip(an, p)]
                     else: per = 20.8 if mt == "pave" else 19.2; u = [((a.y, a.z), (a.x, a.z), (a.x, a.y))[ax] for a in p]; u = [(a / per, b / per) for a, b in u]
@@ -562,7 +567,7 @@ def rakit(g, rec):
     periksa(g, S); parts = []
     for st, (vs, fs, us, _) in S.items():
         me = bpy.data.meshes.new(f"{g}__{st}"); me.from_pydata(vs, [], fs); me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(us, np.float32).ravel()); me.materials.append(BH.setdefault(st, None) or BH.__setitem__(st, bahan(st)) or BH[st])
-        import bmesh; b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=.0008); b.to_mesh(me); b.free(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(40)); me.update(); parts.append((me.name, tris(me)))
+        import bmesh; b = bmesh.new(); b.from_mesh(me); bmesh.ops.remove_doubles(b, verts=b.verts, dist=.0008); b.to_mesh(me); b.free(); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.set_sharp_from_angle(angle=math.radians(85 if st == "kulit" else 40)); me.update(); parts.append((me.name, tris(me)))
     HASIL[g] = parts
 
 
@@ -571,8 +576,7 @@ for g, rec in G.items(): rakit(g, rec)
 
 def pohon(nm="Pot_Ginkgo", s=.74):
     """batang dari desain + kartu daun kipas. Normal kartu dibikin bulat biar rimbunnya halus."""
-    m = MB(); m.row = 1.5; tips = tree(m, 1, 30, 11, .03); LOW["_batang"] = m; pot = LM(); l_pot(pot); LOW["_pot"] = pot
-    for q in (m, pot): q.mats = [{"bark": "wood"}.get(x, x) for x in q.mats]
+    m = pelataran.Kayu(); m.row = 1.5; tips = tree(m, 1, 30, 11, .03); LOW["_batang"] = m; pot = LM(); l_pot(pot); LOW["_pot"] = pot
     rakit(nm, [("_pot", Matrix()), ("_batang", T(0, 0, .9, 0, s))]); rnd = random.Random(8); vs, fs, us, no = [], [], [], []; mid = sum((Vector(t) for t in tips), Vector()) / len(tips)
     for i, t in enumerate(tips):
         r = 6.2 * (.72 + .4 * ((i * 37) % 10) / 10)
@@ -581,6 +585,7 @@ def pohon(nm="Pot_Ginkgo", s=.74):
             o = len(vs); vs += [T(0, 0, .9, 0, s) @ (c + u * a * L + w * b * L) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; fs.append((o, o + 1, o + 2, o + 3)); us += [(0, 0), (1, 0), (1, 1), (0, 1)]; n = (d * .8 + (c - mid).normalized() * .55 + Vector((rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), .25))).normalized(); no += [tuple(n)] * 4
     me = bpy.data.meshes.new(nm + "__daun_ginkgo"); me.from_pydata(vs, [], fs); me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(us, np.float32).ravel()); me.materials.append(bahan("daun_ginkgo")); me.polygons.foreach_set("use_smooth", [True] * len(fs)); me.normals_split_custom_set_from_vertices(no); me.update(); HASIL[nm].append((me.name, tris(me)))
 pohon(); TEMPAT += [("Pot_Ginkgo", T(x, y, .3, x * 9 + y, sc_ / .74)) for x, y, sc_ in city.POHON]
+pelataran.bikin(globals())
 
 # ------------------------------------------------ 6. simpan + laporan
 bpy.data.libraries.write(f"{OUT}/game.blend", {bpy.data.meshes[n] for p in HASIL.values() for n, _ in p}, fake_user=True, compress=True)

@@ -24,7 +24,7 @@ def blur(x, r):   # blur kotak 3x, cepat
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 def go(n):
-    d = np.load(f"{src}/{n}.npz"); c = d["c"].astype(np.float32); p = d["p"]; M = d["cam"]; h0, w0 = c.shape[:2]; H, W = p.shape[:2]; al = np.clip(c[..., 3:], 0, 1); hit = p[..., 3:] > .5; night = n == "malam"
+    d = np.load(f"{src}/{n}.npz"); c = d["c"].astype(np.float32); p = d["p"]; M = d["cam"]; h0, w0 = c.shape[:2]; H, W = p.shape[:2]; al = np.clip(c[..., 3:], 0, 1); hit = p[..., 3:] > .5; night = n.startswith("malam")
     t = np.tan(np.radians(float(d["fov"])) / 2); y, x = np.mgrid[0:H, 0:W]; r = np.stack([(2 * (x + .5) / W - 1) * t * W / H, (1 - 2 * (y + .5) / H) * t, -np.ones((H, W))], -1); r /= np.linalg.norm(r, axis=-1, keepdims=True); r = r @ M[:3, :3].T; cam = M[:3, 3]
     up = r[..., 2:]; sd = np.clip(r @ SUN, -1, 1)[..., None]
     hor, mid, zen = [np.array(k) for k in (((1.02, .80, .58), (.50, .66, .80), (.13, .30, .58)) if not night else ((.10, .13, .22), (.04, .07, .16), (.012, .024, .075)))]
@@ -42,7 +42,7 @@ def go(n):
     ds = lambda q: q[: h0 * 2, : w0 * 2].reshape(h0, 2, w0, 2, -1).mean((1, 3)) if H != h0 else q      # kabut dihitung 2x lebih rapat biar pinggirannya halus
     hf = hit * 1.; cov = np.maximum(ds(hf), 1e-3); ff = ds(fc * f * hf) / cov; f = ds(f * hf) / cov; sky = ds(sky); H, W = h0, w0; y, x = np.mgrid[0:H, 0:W]
     img = c[..., :3] * (1 - f) + ff * al; img = img + sky * (1 - al)
-    ex = {"atas": .85, "malam": 1.5}.get(n, .98); img = np.maximum(img * ex, 0); br = np.maximum(img - 1.0, 0); br = np.minimum(br, 6)
+    ex = {"atas": .85, "malam": 1.5, "malam2": 1.5}.get(n, .98); img = np.maximum(img * ex, 0); br = np.maximum(img - 1.0, 0); br = np.minimum(br, 6)
     img = img + blur(br, max(2, W // 320)) * .30 + blur(br, max(4, W // 90)) * .22
     a_, b_, c_, d_, e_ = 2.51, .03, 2.43, .59, .14; img = np.clip((img * (a_ * img + b_)) / (img * (c_ * img + d_) + e_), 0, 1) ** (1 / 2.2)   # tonemap filmic
     l = img.mean(-1, keepdims=True); img = l + (img - l) * 1.06; img = img + (np.array([.012, .004, -.012]) * ss(.45, 1, l) + np.array([-.010, .002, .016]) * (1 - ss(0, .45, l)))
