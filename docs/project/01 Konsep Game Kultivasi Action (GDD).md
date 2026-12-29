@@ -160,17 +160,18 @@ Identitas pemain dibentuk empat lapis: jalur (dipilih di Bab 10), stat (dibagi s
 
 ### Tampilan karakter (keputusan will 29 Des 2026)
 
-Semua pemain memakai badan yang sama, kotak-kotak khas Roblox, supaya mulainya sama rata. Avatar Roblox masing-masing tidak dipakai. Rasa donghua datang dari aksesorisnya.
+Semua pemain memakai badan dasar yang sama, R15 standar yang kotak-kotak khas Roblox, supaya mulainya sama rata. Tinggi dan lebarnya bisa diatur pemain. Avatar Roblox masing-masing tidak dipakai. Rasa donghua datang dari aksesorisnya.
 
 | Yang dipilih pemain | Isi |
 | --- | --- |
 | Gender | Cowok atau cewek, dengan badan yang sama |
 | Tinggi badan | Tiga pilihan: sekitar 5,4, 5,8, dan 6,2 stud |
+| Lebar badan | Bisa dibikin slim. Usulan: tiga pilihan, slim, normal, kekar |
 | Muka dan rambut | Beberapa pilihan muka, banyak gaya rambut, warna rambut, warna mata, warna kulit |
 | Aksesoris | Aksesoris keren gaya donghua. Ini yang jadi "skin" utama |
 
 - **Desain sendiri:** nuansanya boleh donghua, tapi tidak meniru kostum tokoh dari judul mana pun (lihat Aturan IP)
-- **Tinggi badan cuma soal tampilan:** tidak menambah jangkauan serangan atau kekuatan
+- **Tinggi dan lebar badan cuma soal tampilan:** tidak menambah jangkauan serangan atau kekuatan
 - **Rambut dan aksesoris tidak dikunci per gender**
 - **Aksesoris dibikin per set,** dan bagiannya bebas dicampur
 - **Kapan muncul:** sesudah Prolog, sebelum Desa Shiqiao, dengan tombol Random buat yang mau cepat
