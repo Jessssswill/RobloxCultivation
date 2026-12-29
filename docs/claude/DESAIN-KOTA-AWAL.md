@@ -194,7 +194,7 @@ Catatan detailing dari foto di Roblox:
 | Titik hitam di pinggir umbul-umbul putih | Beres di revisi 2, kepasang di place tes |
 | Batu tepi kanal, jembatan kecil, dan kaki lampu polos dari dekat | Beres di revisi 2, kepasang di place tes |
 | Dinding dalam cincin giok buram dari dekat, polanya kecermin | Beres di revisi 2, kepasang di place tes |
-| Ujung kanal di bawah gerbang kebuka | Beres di pelataran depan (`game_v3/`), belum di-upload |
+| Ujung kanal di bawah gerbang kebuka | Beres di pelataran depan, kepasang di place tes |
 
 **Revisi 2 (28 Des malam, folder `game_v2/`, kepasang di place tes)**
 
@@ -238,7 +238,7 @@ Angkanya: 343.145 segitiga (v1 338.349), 50 mesh unik (v1 43), mesh terbesar di 
 
 Sisa revisi 2 (batang ginkgo polos, ujung kanal kebuka, bercak gelap di pucuk panji gerbang) diberesin bareng pelataran depan di bawah. HP belum dites.
 
-**Pelataran depan gerbang (29 Des, folder `game_v3/`, BARU DI BLENDER, belum ada izin upload)**
+**Pelataran depan gerbang (29 Des, folder `game_v3/`, kepasang di place tes)**
 
 Idenya: pemain muncul di dalam cincin pertama. Pulau batu bundar dikelilingi kolam cincin, dan jalannya lurus nunjuk ke gerbang bulan, jadi bentuk cincin kebaca dari detik pertama. Kodenya di `pelataran.py`, tekstur barunya di `tekstur.py`.
 
@@ -272,9 +272,27 @@ Angkanya: seluruh gerbang + pasar + pelataran 400.479 segitiga (revisi 2: 343.14
 
 Gambar: `gambar/pelataran_*.jpg`.
 
-Yang belum dites: tabrakan karakter dan tampilan di Studio (`Pasang.lua` udah ditambahin data pelataran tapi belum pernah dijalanin), plus HP. Rumput di gambar cuma pengganti dari Blender. Buat map asli: tanah di bawah kolam cincin harus digali sampai -1, soalnya permukaan airnya di -0,35.
+Rumput di gambar `pelataran_*.jpg` cuma pengganti dari Blender. Buat map asli: tanah di bawah kolam cincin harus digali sampai -1, soalnya permukaan airnya di -0,35.
 
-Yang perlu di-upload kalau will ngizinin: 1 model (`Lanyun_Pelataran`, termasuk lampu batu dan pot ginkgo yang berubah) dan 15 gambar (11 tekstur baru: `medali`, `kipas`, `kulit`, `daun_hijau`; 4 lembar atlas yang dipanggang ulang). Mesh lain nggak perlu diulang, letak petak atlasnya persis sama dengan `game_v2/`.
+**Di Studio (29 Des).** Izin will: "boleh, upload aja terus pasang di place tes". 1 model (`Lanyun_Pelataran`, termasuk lampu batu dan pot ginkgo yang berubah) + 15 gambar (11 tekstur baru: `medali`, `kipas`, `kulit`, `daun_hijau`; 4 lembar atlas yang dipanggang ulang), semuanya lolos moderasi, nomornya di `aset_id.json`. Mesh lain nggak diulang, letak petak atlasnya persis sama dengan `game_v2/`. 296 mesh kepasang, meleset paling jauh 0,001 stud. Izin ini cuma buat place tes.
+
+| Diukur di Play, laptop will, jendela 1542x718 | Draw call (+ bayangan) | Segitiga (+ bayangan) | GPU |
+|---|---|---|---|
+| Titik mulai | 74 (+19) | 372 ribu (+31 ribu) | 2,2 ms |
+| Jalan masuk | 76 (+43) | 397 ribu (+60 ribu) | 2,2 ms |
+| Dalam pasar | 44 | 268 ribu | 2,2 ms |
+| Dari ujung pasar ke gerbang | 79 (+15) | 404 ribu (+24 ribu) | 2,3 ms |
+| Dari atas | 79 (+23) | 412 ribu (+36 ribu) | 2,2 ms |
+
+144 FPS (mentok di batas layar), tekstur 67 MB. HP belum dites. Tes jalan lolos: turun-naik tangga depan, lewat gerbang ke pasar dan balik, muter lewat belakang cincin sumber, pagar + tiang + cincin nahan karakter, kecebur kolam bisa lompat keluar. 2.935 titik lantai nggak ada yang bolong. Foto: `gambar/studio_pelataran_*.jpg`.
+
+| Yang ketemu di Studio | Status |
+|---|---|
+| Nyala lampu batu jadi kuning neon | Beres di `Pasang.lua` (setelan nyala sendiri, lebih hangat) |
+| Titik gelap di sambungan lantai pelataran dan pasar | Beres: dikasih alas tipis di bawah sambungannya |
+| Garis tegak di langit suasana "Lanyun" | Gambar langit kiri dan kanan ketuker. **Map asli juga gitu** (`Lighting.Sky`, dibaca 28 Des): tuker isi `SkyboxLf` sama `SkyboxRt`. Di place tes udah dibetulin, map asli belum disentuh |
+| Pinus lebih gelap dan kebiruan dari Blender, dari jauh kebaca kayak daun lebar | Baru ditolong pakai pewarna hangat. Beresnya butuh tekstur `daun_hijau` yang lebih terang di upload berikutnya |
+| Pagar dan batu tepi jadi tembus pandang pas kamera skill | Itu kerjaan `SkillCameraGuard` (aturan kamera skill), bukan bug. Tapi pagarnya satu mesh, jadi yang pudar sekeliling pulau. Kalau pelataran bakal dipakai berantem, pagarnya perlu dipecah |
 
 Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
 

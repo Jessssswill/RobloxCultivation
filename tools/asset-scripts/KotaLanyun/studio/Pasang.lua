@@ -279,6 +279,12 @@ function P.pasang(geser: Vector3?)
 				local sa = bahan[set]:Clone()
 				if set == "atlas" and not NYALA[g] then
 					sa.EmissiveMaskContent = Content.none
+				elseif g == "LampuBatu" then -- kacanya lebar dan dekat pemain: setelan toko (1,8) jadi kuning neon di sini
+					sa.EmissiveStrength = 1
+					sa.EmissiveTint = Color3.fromRGB(255, 163, 80)
+				end
+				if set == "daun_hijau" then -- bayangan birunya Roblox bikin pinus jadi toska
+					sa.Color = Color3.fromRGB(255, 240, 200)
 				end
 				sa.Parent = c
 			end
@@ -308,6 +314,13 @@ function P.pasang(geser: Vector3?)
 			p.Size = Vector3.new(2, 52.6, 52.6)
 			p.CFrame = cf * CFrame.new(0, -0.7, 0) * CFrame.Angles(0, 0, math.pi / 2)
 			p.Parent = model
+			for _, sx in { -1, 1 } do -- alas tipis di bawah sambungan ke lantai pasar: celah setipis rambut antar mesh kelihatan jadi titik gelap
+				local q = Instance.new("Part")
+				q.Name, q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = "AlasSambungan", true, false, false, false, false
+				q.Material, q.Color = Enum.Material.SmoothPlastic, Color3.fromRGB(150, 141, 126)
+				q.Size, q.CFrame = Vector3.new(6.7, 0.1, 0.8), cf * CFrame.new(sx * 7.55, 0.22, 63)
+				q.Parent = model
+			end
 		elseif g == "Kepala_Kanal" then
 			for i = 0, 7 do
 				local a = math.pi * (i + 0.5) / 8
@@ -402,8 +415,8 @@ function P.cahaya(mode: string)
 	if langit then
 		langit:Destroy()
 	end
-	langit = Instance.new("Sky") -- mode "desain" pakai langit siang bawaan, langit Lanyun kegelapan buat siang
-	for k, v in if mode == "desain" then {} else { SkyboxBk = 78807449502015, SkyboxDn = 116586807824430, SkyboxFt = 89457898331294, SkyboxLf = 78112055660329, SkyboxRt = 138410337810487, SkyboxUp = 125913426212508 } do
+	langit = Instance.new("Sky") -- mode "desain" pakai langit siang bawaan, langit Lanyun kegelapan buat siang. Di map asli Lf dan Rt ketuker (ada garis tegak di langit), di sini udah dibetulin
+	for k, v in if mode == "desain" then {} else { SkyboxBk = 78807449502015, SkyboxDn = 116586807824430, SkyboxFt = 89457898331294, SkyboxLf = 138410337810487, SkyboxRt = 78112055660329, SkyboxUp = 125913426212508 } do
 		(langit :: any)[k] = "rbxassetid://" .. v
 	end
 	langit.SunAngularSize = 8

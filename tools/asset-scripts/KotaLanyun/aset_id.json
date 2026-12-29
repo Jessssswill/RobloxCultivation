@@ -1,13 +1,18 @@
 {
-  "tanggal_upload": "2026-12-28",
-  "revisi": 2,
+  "tanggal_upload": "2026-12-29",
+  "revisi": 3,
   "model": {
     "Lanyun_Toko": 119039836109132,
     "Lanyun_Bangunan": 111847628676954,
-    "Lanyun_Properti": 73359009832924
+    "Lanyun_Properti": 73359009832924,
+    "Lanyun_Pelataran": 90775824943584
   },
   "tekstur": {
-    "atlas": {"warna": 117874635054330, "normal": 100138165083682, "kasar": 111462091633840, "logam": 114243728758076, "nyala": 73942481394342},
+    "atlas": {"warna": 115813773010813, "normal": 85921054796187, "kasar": 126646018456432, "logam": 80843401063568, "nyala": 73942481394342},
+    "medali": {"warna": 110986388705681, "normal": 114057071059555, "kasar": 118870521653936, "logam": 105579641245394},
+    "kipas": {"warna": 137428979423580, "normal": 91101255458905, "kasar": 122313887028600},
+    "kulit": {"warna": 121729111964309, "normal": 87102225825147, "kasar": 72195568875071},
+    "daun_hijau": {"warna": 112801813750936},
     "batu": {"warna": 70564533512255, "normal": 105133202169150, "kasar": 81001516581506},
     "giok": {"warna": 104361923688183, "normal": 122317084068922, "kasar": 129430169183758},
     "genteng_biru": {"warna": 71054171434261, "normal": 113480626673531, "kasar": 121899661376551},
@@ -15,6 +20,9 @@
     "lantai": {"warna": 71044849177933, "normal": 81791927767728, "kasar": 138883487161588},
     "lantai_tua": {"warna": 130610882541244, "normal": 96412332297795, "kasar": 109864746488378},
     "daun_ginkgo": {"warna": 96661301567726, "normal": 85000643815847}
+  },
+  "revisi_2_nggak_dipakai_lagi": {
+    "atlas": {"warna": 117874635054330, "normal": 100138165083682, "kasar": 111462091633840, "logam": 114243728758076}
   },
   "revisi_1_nggak_dipakai_lagi": {
     "model": {"Lanyun_Toko": 108713868050834, "Lanyun_Bangunan": 116608360305829, "Lanyun_Properti": 100487087178849},
