@@ -166,7 +166,7 @@ Semua pemain memakai badan dasar yang sama, R15 standar yang kotak-kotak khas Ro
 | --- | --- |
 | Gender | Cowok atau cewek, dengan badan yang sama |
 | Tinggi badan | Tiga pilihan: sekitar 5,4, 5,8, dan 6,2 stud |
-| Lebar badan | Bisa dibikin slim. Usulan: tiga pilihan, slim, normal, kekar |
+| Lebar badan | Tiga pilihan: slim, normal, dan kekar |
 | Muka dan rambut | Beberapa pilihan muka, banyak gaya rambut, warna rambut, warna mata, warna kulit |
 | Aksesoris | Aksesoris keren gaya donghua. Ini yang jadi "skin" utama |
 
