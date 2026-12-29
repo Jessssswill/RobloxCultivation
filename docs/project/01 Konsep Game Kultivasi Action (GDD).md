@@ -172,10 +172,9 @@ Semua pemain memakai badan yang sama, kotak-kotak khas Roblox, supaya mulainya s
 - **Desain sendiri:** nuansanya boleh donghua, tapi tidak meniru kostum tokoh dari judul mana pun (lihat Aturan IP)
 - **Tinggi badan cuma soal tampilan:** tidak menambah jangkauan serangan atau kekuatan
 - **Rambut dan aksesoris tidak dikunci per gender**
+- **Aksesoris dibikin per set,** dan bagiannya bebas dicampur
 - **Kapan muncul:** sesudah Prolog, sebelum Desa Shiqiao, dengan tombol Random buat yang mau cepat
 - **Kapan dibangun:** setelah Rilis 1. Sampai fitur ini jadi, game masih memakai avatar Roblox pemain
-
-Usulan, belum dikunci: aksesoris dibikin per set, dan bagiannya bebas dicampur.
 
 ### Jalur (pengganti sistem ras)
 
