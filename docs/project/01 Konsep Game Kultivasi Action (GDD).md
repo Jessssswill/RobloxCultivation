@@ -8,6 +8,8 @@ Oct 17, 2026 · @will · Revisi Draft 1.0: Nov 4, 2026
 
 > **Revisi 24 Des 2026.** Tim jadi berdua, rilis pertama dikecilin jadi **Rilis 1** (lihat "Scope Rilis 1 dan pertanyaan terbuka"). Kata "versi pertama" di bagian lain dokumen ini maksudnya target lengkap ranah 1-3, yang dicicil lewat update. Kalau bertentangan, Scope Rilis 1 yang menang.
 
+> **Revisi 29 Des 2026.** Pemain bikin karakter sendiri di dalam game, bukan lagi memakai avatar Roblox masing-masing (lihat "Tampilan karakter"). Fitur ini masuk setelah Rilis 1.
+
 ## Konsep singkat
 
 Game action RPG kultivasi yang memberi pemain kebebasan membentuk kultivator versi mereka sendiri: kekuatan didapat dari bertarung dan pilihan build sendiri, bukan dari AFK. Pemain mulai sebagai anak desa biasa yang desanya dihancurkan, bangkit jadi kultivator lewat Serpihan Tianya, naik ranah lewat tribulasi petir, lalu di Bab 10 memilih jalan Xiandao atau Modao.
@@ -37,14 +39,14 @@ Semua keputusan fitur dicek ke empat pilar ini. Fitur yang melemahkan salah satu
 - Developer tidak memfasilitasi atau mempromosikan jual-beli item pakai uang asli
 - Dunia dibangun sebagai zona-zona terpisah yang dihubungkan jalan kaki, kuda, dan terbang pakai pedang, bukan open world penuh
 - Konten tetap aman untuk semua umur: tanpa darah dan finisher sadis, sisa qi musuh yang kalah jadi partikel cahaya. Yang menarik buat dewasa adalah kedalaman cerita dan sistem
-- Pemain memakai avatar dan nama Roblox sendiri. NPC memanggil pemain dengan display name. Rig avatar R15
+- Pemain bikin karakter sendiri di dalam game dan tetap memakai nama Roblox-nya (keputusan will 29 Des, lihat bagian Tampilan karakter). NPC memanggil pemain dengan display name. Rig R15
 - Prioritas (keputusan will 21 Des): menang di combat dan VFX dulu, cerita belakangan
 
 ### Gaya visual (keputusan 21 Des 2026)
 
 **Stylized hybrid, atau "stylized PBR".** Bentuknya stylized, materialnya tetap PBR ringan. Tujuannya kualitas yang kelihatan mahal tapi bisa dibikin tim kecil, dan bikin efek jadi bintang utama di layar.
 
-- **Kenapa nggak semi-realistis lagi:** terlalu berat dibikin (tiap aset butuh detail kotor, karat, foto referensi), dan avatar Roblox pemain sendiri gaya kartun, jadi dunia realistis malah nggak nyambung sama karakternya
+- **Kenapa nggak semi-realistis lagi:** terlalu berat dibikin (tiap aset butuh detail kotor, karat, foto referensi), dan karakter pemain bentuknya kotak khas Roblox, jadi dunia realistis malah nggak nyambung sama karakternya
 - **Bentuk:** siluet tegas, proporsi sedikit dilebih-lebihkan (atap melengkung lebih dramatis, pedang lebih besar), detail besar di geometri, bukan di tekstur
 - **Material:** PBR tetap dipakai supaya logam berkilau, giok tembus cahaya, kayu dan kain kebaca. Teksturnya bersih dan bergradasi halus, bukan goresan dan kotoran realistis
 - **Warna:** dunia kalem, saturasi sedang, palet terbatas per zona. VFX paling terang dan paling jenuh. Ini pembeda dari game saingan yang warnanya ramai di mana-mana sampai efeknya tenggelam
@@ -62,10 +64,10 @@ Lawan musuh, Serpihan Tianya menyerap sisa qi, meditasi, breakthrough, buka bab,
 
 ## Flow 15 menit pertama
 
-Dalam 10 menit pertama pemain harus sudah merasakan combat, kena emosi cerita, dan qi-nya bangkit. Dalam 30 menit dia harus sudah breakthrough pertama. Kalau belum, kemungkinan besar dia keluar. Tidak ada layar pembuatan karakter, pemain langsung masuk.
+Dalam 10 menit pertama pemain harus sudah merasakan combat, kena emosi cerita, dan qi-nya bangkit. Dalam 30 menit dia harus sudah breakthrough pertama. Kalau belum, kemungkinan besar dia keluar. Pemain langsung masuk Prolog. Layar bikin karakter baru muncul sesudahnya, sebelum Desa Shiqiao (usulan, karena di Prolog pemain jadi Bai Wuji), dan harus bisa dilewati cepat lewat tombol Random.
 
 1. **Menit 0-2: Prolog.** Pemain memainkan Bai Wuji (karakter jadi, semua skill terbuka) melawan pasukan langit di Pilar Kesembilan. Ditahan sosok yang diam, pedang patah, serpihannya jatuh. Sekaligus tutorial kontrol.
-2. **Menit 2-5: Desa Shiqiao.** Bangun sebagai anak pengrajin batu memakai avatar sendiri. Bantu ayah memahat, antar barang naik kuda, main dengan Lu Ya dan Xia Lian. Tutorial jalan, lari, kuda.
+2. **Menit 2-5: Desa Shiqiao.** Bangun sebagai anak pengrajin batu memakai karakter bikinan sendiri. Bantu ayah memahat, antar barang naik kuda, main dengan Lu Ya dan Xia Lian. Tutorial jalan, lari, kuda.
 3. **Menit 5-7: Ujian roh dan combat pertama.** Sekte Lanyun menguji anak desa, Xia Lian lolos, kristal pemain retak, Xue Ming tertawa. Pemain kabur ke hutan, diserang serigala roh, melawan pakai pahat ayah (serangan dasar, block, parry), lalu menemukan Serpihan Tianya.
 4. **Menit 7-10: Malam Shiqiao terbakar.** Klan Xue datang, desa dibakar, keluarga mati, Xia Lian diseret. Pemain lari, bukan menang. Bangun di abu, qi bangkit, masuk Ranah 1 Tiegu.
 5. **Menit 10-30: Sekte Lanyun.** Masuk sebagai murid pelayan, pilih kitab teknik pertama (Pedang atau Telapak), bagi poin stat pertama, dapat pedang pertama, berburu di Hutan Lingshou, lihat murid senior terbang pakai pedang. Breakthrough pertama (tribulasi mini), aura berubah, banner besar.
@@ -79,7 +81,7 @@ Cerita lengkap: Story Draft 1.0 "Debu yang Menantang Langit" (Notion). Alur main
 - **Premis:** anak desa Shiqiao dengan akar roh cacat ditolak Sekte Lanyun, menemukan Serpihan Tianya (pecahan pedang Bai Wuji yang menyerap qi musuh yang dikalahkan). Klan Xue membakar desanya demi serpihan itu. Pemain naik dari murid pelayan sampai menantang penguasa Shangjie, Jing Tianzun
 - **Dunia:** Xiajie (dunia bawah, game utama saat rilis), Shangjie (dunia atas, update besar 1), Xingyu (lautan bintang, update besar 2)
 - **Struktur:** tiap ranah membuka satu potong cerita, zona, bos, dan sistem baru. Bab berikutnya terbuka kalau ranah dan quest tertentu sudah lewat
-- **Pemain = tokoh utama:** di novel namanya Lu Chen, di game pemain memakai avatar dan nama sendiri. Keluarga, desa, dan Xia Lian sama untuk semua pemain
+- **Pemain = tokoh utama:** di novel namanya Lu Chen, di game pemain memakai karakter bikinan dan nama sendiri. Keluarga, desa, dan Xia Lian sama untuk semua pemain
 - **Reward main quest:** kitab teknik baru, akses zona, material langka, bukan cuma qi
 - **Gaya penyampaian:** dialog maksimal 2-3 kalimat per NPC, 14 cutscene sinematik 30-90 detik untuk momen besar (bisa di-skip, bisa ditonton ulang di Kuil Ingatan), sisanya lewat lingkungan
 - **Pilihan per bab:** tiap bab ada 1 pilihan atau momen bertindak (contoh: bunuh atau ampuni naga tua di Bab 7, ampuni atau hukum Gu Feng di Bab 15)
@@ -155,6 +157,26 @@ AFK ada karena banyak pemain Roblox suka membiarkan game jalan, tapi tidak boleh
 ## Karakter dan build
 
 Identitas pemain dibentuk empat lapis: jalur (dipilih di Bab 10), stat (dibagi sendiri), kitab teknik (skill yang dipelajari), dan Dao (pemahaman yang didalami). Tidak ada kelas tetap dan tidak ada pilih ras.
+
+### Tampilan karakter (keputusan will 29 Des 2026)
+
+Semua pemain memakai badan yang sama, kotak-kotak khas Roblox, supaya mulainya sama rata. Avatar Roblox masing-masing tidak dipakai. Rasa donghua datang dari aksesorisnya.
+
+| Yang dipilih pemain | Isi |
+| --- | --- |
+| Gender | Cowok atau cewek, dengan badan yang sama |
+| Tinggi badan | Bisa dipilih |
+| Muka dan rambut | Beberapa pilihan muka, banyak gaya rambut, warna rambut, warna mata, warna kulit |
+| Aksesoris | Aksesoris keren gaya donghua. Ini yang jadi "skin" utama |
+
+- **Desain sendiri:** nuansanya boleh donghua, tapi tidak meniru kostum tokoh dari judul mana pun (lihat Aturan IP)
+- **Kapan:** setelah Rilis 1. Sampai fitur ini jadi, game masih memakai avatar Roblox pemain
+
+Usulan, belum dikunci:
+
+- Tinggi badan tiga pilihan, sekitar 5,4, 5,8, dan 6,2 stud, dan cuma soal tampilan. Tidak menambah jangkauan serangan atau kekuatan
+- Rambut dan aksesoris tidak dikunci per gender
+- Aksesoris dibikin per set, dan bagiannya bebas dicampur
 
 ### Jalur (pengganti sistem ras)
 
