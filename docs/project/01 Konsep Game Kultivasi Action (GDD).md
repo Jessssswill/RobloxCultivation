@@ -177,6 +177,27 @@ Semua pemain memakai badan dasar yang sama, R15 standar yang kotak-kotak khas Ro
 - **Kapan muncul:** sesudah Prolog, sebelum Desa Shiqiao, dengan tombol Random buat yang mau cepat
 - **Kapan dibangun:** setelah Rilis 1. Sampai fitur ini jadi, game masih memakai avatar Roblox pemain
 
+#### Baju dan aksesoris: coba dulu, dapatnya belakangan (keputusan will 29 Des 2026)
+
+Di layar bikin karakter, pemain boleh mencoba semua baju yang dipajang, termasuk yang belum dimiliki. Aturannya supaya pemain tidak merasa dijebak:
+
+1. Ada 3-4 baju awal gratis yang langsung jadi milik pemain dan tetap kelihatan bagus
+2. Baju preview diberi label sumbernya, contoh: "Robux", "Shop: 5,000 coins", "Boss drop: Pan Wei"
+3. Kalau pemain menekan "Enter world" sambil memakai baju preview, layar memberi tahu bahwa itu cuma preview dan baju apa yang akan dipakai
+4. Tidak ada tombol beli di layar ini, cuma tombol simpan ke wishlist. Penawaran muncul di toko, setelah breakthrough pertama
+
+| Sumber baju | Isi |
+| --- | --- |
+| Robux | Harga tetap, tidak diacak, tidak menambah kekuatan |
+| Koin di toserba | Baju bagus buat pemain yang rajin berburu |
+| Drop bos | Set khusus yang tidak dijual sama sekali |
+
+- Baju gratisan harus sama kerennya dan jumlahnya lebih banyak dari yang berbayar
+- Koin tidak dijual pakai Robux
+- Drop bos tidak boleh melibatkan Robux sama sekali (termasuk kunci atau tiket bos). Kalau terlibat, aturan item acak berbayar Roblox berlaku
+- Gaya layarnya seperti Naraka: pilih muka jadi, putar karakter, hasilnya langsung kelihatan. Tanpa slider detail
+- Syarat teknis: penyimpanan data pemain sudah aman sebelum baju berbayar dijual
+
 ### Jalur (pengganti sistem ras)
 
 Semua pemain mulai sebagai **manusia fana** dengan akar roh cacat, sama seperti di cerita. Tidak ada layar pilih ras. Di Bab 10 (Lembah Duanyun, Ranah 3 Neitian), Ling Yao dan Yan Kuang sama-sama datang menawari, dan pemain memilih satu jalan:
@@ -379,6 +400,7 @@ Monetisasi:
 | Gamepass | 2x qi permanen | Progres | Saat pemain mulai merasa lambat (Lingquan) |
 | Gamepass | Meditasi Tingkat Tinggi (qi AFK lebih besar, progres offline) | Progres | Bab 13 (bertapa) |
 | Gamepass | Slot artefak tambahan | Progres | Setelah dapat artefak kedua |
+| Gamepass | Baju dan aksesoris donghua tertentu, harga tetap, bisa dicoba dulu di layar bikin karakter | Kosmetik | Di toko, setelah breakthrough pertama |
 | Gamepass / dev product | Kosmetik: aura, jubah, skin pedang terbang, skin kuda dan tunggangan naga | Kosmetik | Kapan saja |
 | Developer product | Pil qi (boost 30 menit), revive di boss | Konsumsi | Kapan saja |
 | Developer product | Bahan breakthrough (pil penembus, kristal), juga bisa drop | Konsumsi | Saat mentok di Tahap 9 |
@@ -396,6 +418,7 @@ Batas yang tetap dijaga:
 - Cerita utama selalu gratis
 - Bos cerita tetap butuh skill, arena PvP pakai stat setara
 - Gacha: peluang ditampilkan sebelum beli, cek PolicyService (ArePaidRandomItemsRestricted) dan sembunyikan gacha di negara yang melarang, semua item bisa didapat lewat main
+- Baju berbayar tidak diacak dan tidak menambah kekuatan, koin tidak dijual pakai Robux, dan baju preview selalu diberi tanda jelas
 - Tidak ada penawaran yang menipu (timer palsu, harga coret palsu). Pemain Roblox banyak anak-anak, dan game bisa kena moderasi
 
 ## Ekonomi dan trading
