@@ -35,17 +35,20 @@ local ZONES = {
 		},
 	},
 	{
-		name = "Shiqiao", x0 = 1520, x1 = 2480, z0 = 372, z1 = 1320, sky = "ShiqiaoSky", clouds = false,
+		-- Desa Shiqiao (2026-12-29, pilihan Yupri): langit biru lembut, matahari sore hangat, kabut tipis di kaki gunung.
+		-- Warna kabut ikut gambar langit, jadi ShiqiaoSky (mendung) diganti ShiqiaoSkyCerah. Suasana mendung lama dipakai desa terbakar (TesDesaTerbakar).
+		name = "Shiqiao", x0 = 1520, x1 = 2480, z0 = 372, z1 = 1320, sky = "ShiqiaoSkyCerah", clouds = true,
+		cloudProps = {Cover = 0.58, Density = 0.4, Color = C(255, 250, 242)},
 		props = {
-			[Lighting] = {ClockTime = 15.6, Brightness = 2.3, Ambient = C(126, 130, 122), OutdoorAmbient = C(170, 176, 164), ExposureCompensation = 0.32,
-				ShadowSoftness = 0.8, EnvironmentDiffuseScale = 0.75, EnvironmentSpecularScale = 0.5, ColorShift_Top = C(255, 238, 214), ColorShift_Bottom = C(0, 0, 0)},
-			[atm] = {Density = 0.3, Offset = 0.32, Haze = 1.9, Glare = 0.02, Color = C(228, 232, 230), Decay = C(162, 174, 174)},
-			[cc] = {TintColor = C(250, 250, 248), Saturation = 0, Contrast = 0.1, Brightness = -0.01},
-			[bloom] = {Intensity = 0.2, Threshold = 1.8, Size = 20},
-			[rays] = {Intensity = 0.02},
+			[Lighting] = {ClockTime = 15.4, Brightness = 3, Ambient = C(122, 124, 128), OutdoorAmbient = C(164, 168, 174), ExposureCompensation = 0.26,
+				ShadowSoftness = 0.35, EnvironmentDiffuseScale = 0.35, EnvironmentSpecularScale = 0.5, ColorShift_Top = C(255, 226, 184), ColorShift_Bottom = C(0, 0, 0)},
+			[atm] = {Density = 0.27, Offset = 0.2, Haze = 1.4, Glare = 0.1, Color = C(226, 230, 232), Decay = C(210, 210, 208)},
+			[cc] = {TintColor = C(255, 250, 240), Saturation = -0.06, Contrast = 0.1, Brightness = 0},
+			[bloom] = {Intensity = 0.22, Threshold = 1.8, Size = 22},
+			[rays] = {Intensity = 0.06, Spread = 0.6},
 		},
-		terrain = {Grass = C(86, 106, 60), LeafyGrass = C(76, 98, 56), Ground = C(100, 84, 66), Rock = C(112, 112, 104), Mud = C(84, 74, 60), Slate = C(112, 110, 100), Cobblestone = C(130, 130, 116)},
-		water = {color = C(40, 88, 76), transparency = 0.62, reflectance = 0.5},
+		terrain = {Grass = C(100, 130, 60), LeafyGrass = C(86, 118, 54), Ground = C(100, 84, 66), Rock = C(128, 128, 124), Mud = C(84, 74, 60), Slate = C(120, 118, 112), Cobblestone = C(130, 130, 116)},
+		water = {color = C(38, 104, 96), transparency = 0.62, reflectance = 0.5},
 	},
 	{
 		name = "Lanyun", x0 = 1150, x1 = 2960, z0 = -460, z1 = 372, sky = "LanyunSky",
