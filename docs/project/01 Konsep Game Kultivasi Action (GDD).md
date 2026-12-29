@@ -64,7 +64,7 @@ Lawan musuh, Serpihan Tianya menyerap sisa qi, meditasi, breakthrough, buka bab,
 
 ## Flow 15 menit pertama
 
-Dalam 10 menit pertama pemain harus sudah merasakan combat, kena emosi cerita, dan qi-nya bangkit. Dalam 30 menit dia harus sudah breakthrough pertama. Kalau belum, kemungkinan besar dia keluar. Pemain langsung masuk Prolog. Layar bikin karakter baru muncul sesudahnya, sebelum Desa Shiqiao (usulan, karena di Prolog pemain jadi Bai Wuji), dan harus bisa dilewati cepat lewat tombol Random.
+Dalam 10 menit pertama pemain harus sudah merasakan combat, kena emosi cerita, dan qi-nya bangkit. Dalam 30 menit dia harus sudah breakthrough pertama. Kalau belum, kemungkinan besar dia keluar. Pemain langsung masuk Prolog. Layar bikin karakter baru muncul sesudahnya, sebelum Desa Shiqiao, karena di Prolog pemain jadi Bai Wuji. Layarnya harus bisa dilewati cepat lewat tombol Random.
 
 1. **Menit 0-2: Prolog.** Pemain memainkan Bai Wuji (karakter jadi, semua skill terbuka) melawan pasukan langit di Pilar Kesembilan. Ditahan sosok yang diam, pedang patah, serpihannya jatuh. Sekaligus tutorial kontrol.
 2. **Menit 2-5: Desa Shiqiao.** Bangun sebagai anak pengrajin batu memakai karakter bikinan sendiri. Bantu ayah memahat, antar barang naik kuda, main dengan Lu Ya dan Xia Lian. Tutorial jalan, lari, kuda.
@@ -165,18 +165,17 @@ Semua pemain memakai badan yang sama, kotak-kotak khas Roblox, supaya mulainya s
 | Yang dipilih pemain | Isi |
 | --- | --- |
 | Gender | Cowok atau cewek, dengan badan yang sama |
-| Tinggi badan | Bisa dipilih |
+| Tinggi badan | Tiga pilihan: sekitar 5,4, 5,8, dan 6,2 stud |
 | Muka dan rambut | Beberapa pilihan muka, banyak gaya rambut, warna rambut, warna mata, warna kulit |
 | Aksesoris | Aksesoris keren gaya donghua. Ini yang jadi "skin" utama |
 
 - **Desain sendiri:** nuansanya boleh donghua, tapi tidak meniru kostum tokoh dari judul mana pun (lihat Aturan IP)
-- **Kapan:** setelah Rilis 1. Sampai fitur ini jadi, game masih memakai avatar Roblox pemain
+- **Tinggi badan cuma soal tampilan:** tidak menambah jangkauan serangan atau kekuatan
+- **Rambut dan aksesoris tidak dikunci per gender**
+- **Kapan muncul:** sesudah Prolog, sebelum Desa Shiqiao, dengan tombol Random buat yang mau cepat
+- **Kapan dibangun:** setelah Rilis 1. Sampai fitur ini jadi, game masih memakai avatar Roblox pemain
 
-Usulan, belum dikunci:
-
-- Tinggi badan tiga pilihan, sekitar 5,4, 5,8, dan 6,2 stud, dan cuma soal tampilan. Tidak menambah jangkauan serangan atau kekuatan
-- Rambut dan aksesoris tidak dikunci per gender
-- Aksesoris dibikin per set, dan bagiannya bebas dicampur
+Usulan, belum dikunci: aksesoris dibikin per set, dan bagiannya bebas dicampur.
 
 ### Jalur (pengganti sistem ras)
 
