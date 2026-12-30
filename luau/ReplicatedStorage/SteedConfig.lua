@@ -237,28 +237,48 @@ C.Dismount = {
 	},
 }
 
--- ================================================================ SUARA (client, 3D di kuku & kepala)
--- Daftar Ids: angka = asset audio; {id, mulai, akhir} = potongan satu ketukan (detik); teks = suara bawaan Roblox.
--- Sumber: Horse Step 1/3/4/5 (CoderQwerty), langkah keledai tanah/salju & ketukan kuku di kayu & napas banteng
--- (Pro Sound Effects, pustaka berlisensi Roblox), ringkik (HeyOverHere, CoderQwerty). Ganti Ids di sini kalau mau suara lain.
+-- ================================================================ SUARA (server & client, 3D di kuku, kepala, pelana)
+-- Daftar Ids: angka = asset audio; {id, mulai, akhir} = satu potongan di dalam lembar suara (detik).
+-- Empat lembar di bawah diracik dari rekaman kuda asli BigSoundBank.com (Joseph Sardin, lisensi CC0, bebas dipakai);
+-- siulan, gema, dan nada rendah kuku dibuat sendiri. Salju: Pro Sound Effects. Air: suara bawaan Roblox.
+local VOICE = "136411328348696"     -- SteedVoice: ringkik, panggilan halus, dengus, bibir, napas
+local HOOF = "102356890445544"      -- SteedHoof: kuku di batu, tanah, kayu
+local TACK = "86862276849788"      -- SteedTack: gemerincing, kain, duduk, mendarat, muncul, lenyap
+local WHISTLE = "73230884988331"   -- SteedWhistle: siulan panggil
 C.Sound = {
 	Enabled = true,
 	Volume = 0.9,                         -- volume keseluruhan
 	MaxDistance = 110,                    -- derap terdengar sampai jarak ini (stud)
 	PitchJitter = 0.06,                   -- variasi nada acak tiap ketukan
 	Surfaces = {
-		Stone = {Ids = {362849486, 362849611, 362849666, 362849763}, Volume = 0.8, Pitch = 1.0},       -- batu, marmer, beton
-		Earth = {Ids = {9114128232}, Region = {0, 0.32}, Volume = 1.0, Pitch = 1.0},                  -- tanah, rumput, pasir
+		Stone = {Ids = {{HOOF, 0.1, 0.3}, {HOOF, 0.45, 0.65}, {HOOF, 0.8, 1}, {HOOF, 1.15, 1.35}, {HOOF, 1.5, 1.7}, {HOOF, 1.85, 2.05}}, Volume = 0.85, Pitch = 1.0},       -- batu, marmer, beton
+		Earth = {Ids = {{HOOF, 2.2, 2.4}, {HOOF, 2.55, 2.75}, {HOOF, 2.9, 3.1}, {HOOF, 3.25, 3.45}, {HOOF, 3.6, 3.8}, {HOOF, 3.95, 4.15}}, Volume = 1.0, Pitch = 1.0},        -- tanah, rumput, pasir
 		Snow  = {Ids = {9114127473, 9114127650, {9114127350, 0.11, 0.45}}, Volume = 0.9, Pitch = 1.0},
-		Wood  = {Ids = {{9126286513, 0.30, 0.42}, {9126286513, 0.62, 0.74}, {9126286513, 0.88, 0.99}}, Volume = 1.3, Pitch = 1.0},
+		Wood  = {Ids = {{HOOF, 4.3, 4.56}, {HOOF, 4.71, 4.97}, {HOOF, 5.12, 5.38}, {HOOF, 5.53, 5.79}, {HOOF, 5.94, 6.2}}, Volume = 0.95, Pitch = 1.0},         -- jembatan, dermaga
 		Water = {Ids = {"rbxasset://sounds/impact_water.mp3"}, Volume = 0.45, Pitch = 1.5},
 	},
-	Gaits = {                             -- per gaya jalan: makin cepat makin keras & berat
-		Walk = {Volume = 0.55, Pitch = 1.0}, Trot = {Volume = 0.7, Pitch = 1.04},
-		Canter = {Volume = 0.85, Pitch = 0.97}, Gallop = {Volume = 1.0, Pitch = 0.92},
+	Gaits = {                             -- per gaya jalan: makin cepat makin keras & berat. Tack = gemerincing perlengkapan
+		Walk = {Volume = 0.55, Pitch = 1.0, Tack = 0.35}, Trot = {Volume = 0.7, Pitch = 1.04, Tack = 0.7},
+		Canter = {Volume = 0.85, Pitch = 0.97, Tack = 0.8}, Gallop = {Volume = 1.0, Pitch = 0.92, Tack = 0.85},
 	},
-	Snort = {Ids = {9113630536, 9113629973}, Volume = 0.45, Every = {9, 22}},           -- dengus saat diam & setelah berlari
-	Neigh = {Ids = {609578817, 178645076}, Volume = 0.6, OnMount = 1, Every = {50, 110}, Chance = 0.35},   -- ringkik
+	VoicePitch = {KudaEmas = 1.04, KudaNagaTinta = 0.9, KudaGiokBunga = 1.0},      -- nada suara tiap kuda (Naga Tinta lebih berat)
+	Snort = {Ids = {{VOICE, 11.58, 12.24}, {VOICE, 12.39, 12.86}}, Volume = 0.6},                           -- sesudah berlari & saat melompat
+	Idle = {Ids = {{VOICE, 11.58, 12.24}, {VOICE, 12.39, 12.86}, {VOICE, 13.01, 13.44}, {VOICE, 13.59, 14.06}}, Volume = 0.45, Every = {9, 22}},   -- saat diam
+	Nicker = {Ids = {{VOICE, 6.57, 7.99}, {VOICE, 8.14, 9.76}, {VOICE, 9.91, 11.43}}, Volume = 0.5, Every = {30, 70}},      -- panggilan halus saat diam
+	Neigh = {Ids = {{VOICE, 3.8, 4.82}, {VOICE, 4.97, 6.42}}, Volume = 0.95, OnMount = 1},     -- saat berdiri di dua kaki setelah dinaiki
+	Tack = {Ids = {{TACK, 0.1, 0.567}, {TACK, 0.72, 1.187}, {TACK, 1.34, 1.807}}, Volume = 0.45, Leg = "FL"},           -- satu kali tiap langkah penuh
+	Breath = {Ids = {{VOICE, 14.21, 14.58}, {VOICE, 14.73, 15.07}}, Volume = 0.35, Leg = "FR"},               -- napas seirama langkah, hanya saat gallop
+	-- sekali bunyi saat memanggil, naik, turun (dimainkan server). Voice = ikut VoicePitch, At = detik jeda / bagian gerakan
+	Events = {
+		Whistle = {Ids = {WHISTLE}, Volume = 0.9, Distance = 260, At = 0.12},     -- pemain bersiul
+		Appear  = {Ids = {{TACK, 4.51, 6.21}}, Volume = 0.6, Distance = 200},            -- kuda muncul dari awan
+		Answer  = {Ids = {{VOICE, 0.1, 2}, {VOICE, 2.15, 3.65}}, Volume = 1.0, Distance = 260, Voice = true, At = 0.15},   -- ringkik menjawab
+		Rustle  = {Ids = {{TACK, 1.96, 2.86}}, Volume = 0.45, Distance = 80, At = 0.05},   -- kain & gesper saat naik / turun
+		Seat    = {Ids = {{TACK, 3.01, 3.61}}, Volume = 0.8, Distance = 100},             -- duduk di pelana
+		Land    = {Ids = {{TACK, 3.76, 4.36}}, Volume = 0.8, Distance = 100, At = 0.74},   -- kaki pemain mendarat
+		Goodbye = {Ids = {{VOICE, 6.57, 7.99}, {VOICE, 8.14, 9.76}, {VOICE, 9.91, 11.43}}, Volume = 0.6, Distance = 120, Voice = true, At = 0.1},   -- kuda pamit
+		Vanish  = {Ids = {{TACK, 6.36, 8.06}}, Volume = 0.6, Distance = 200},            -- lenyap ke awan
+	},
 }
 
 -- ================================================================ EFEK PARTIKEL (client)

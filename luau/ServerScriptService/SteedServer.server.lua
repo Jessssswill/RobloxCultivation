@@ -22,7 +22,33 @@ local RIDER_K = 1.0       -- penunggang TIDAK diperbesar lagi (Will 2026-11-12: 
 local COOLDOWN = 1.5
 local active, last, calling = {}, {}, {}
 
-local function puff(pos)
+-- bunyi sekali dari SteedConfig.Sound.Events; at = jeda (detik), kuda = Id kuda untuk nada suaranya
+local function sound(parent, name, at, kuda)
+	local S = CFG.Sound
+	local E = S.Events[name]
+	if not (S.Enabled and E) then return end
+	if at then
+		task.delay(at, function() if parent:IsDescendantOf(workspace) then sound(parent, name, nil, kuda) end end)
+		return
+	end
+	local src = E.Ids[math.random(#E.Ids)]
+	local s = Instance.new("Sound")
+	s.Name = "Steed" .. name
+	if type(src) == "table" then
+		s.SoundId = "rbxassetid://" .. src[1]
+		s.PlaybackRegionsEnabled, s.PlaybackRegion = true, NumberRange.new(src[2], src[3])
+	else
+		s.SoundId = "rbxassetid://" .. src
+	end
+	s.Volume = S.Volume * E.Volume
+	s.PlaybackSpeed = (0.97 + math.random() * 0.06) * (E.Voice and S.VoicePitch[kuda] or 1)
+	s.RollOffMode, s.RollOffMinDistance, s.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 10, E.Distance
+	s.Parent = parent
+	s:Play()
+	Debris:AddItem(s, 5)
+end
+
+local function puff(pos, name)            -- name = "Appear" (muncul) / "Vanish" (lenyap)
 	local a = Instance.new("Part")
 	a.Anchored, a.CanCollide, a.CanQuery, a.CanTouch, a.Transparency, a.Size = true, false, false, false, 1, Vector3.one
 	a.Position = pos
@@ -43,18 +69,8 @@ local function puff(pos)
 	s.Lifetime, s.Speed, s.SpreadAngle, s.Rate = NumberRange.new(0.6, 1), NumberRange.new(10, 20), Vector2.new(180, 180), 0
 	s.Parent = a
 	s:Emit(40)
+	sound(a, name)
 	Debris:AddItem(a, 2.5)
-end
-
-local function sound(parent, id, vol, speed)
-	local s = Instance.new("Sound")
-	s.SoundId = "rbxassetid://" .. id
-	s.Volume, s.PlaybackSpeed = vol, speed or 1
-	s.RollOffMaxDistance = 260
-	s.Parent = parent
-	s:Play()
-	Debris:AddItem(s, 6)
-	return s
 end
 
 -- tanah di bawah titik (abaikan karakter & kuda)
@@ -128,6 +144,7 @@ local function leave(m, info, spd)
 	local a = Vector3.new(rp.Position.X, 0, rp.Position.Z)
 	local y = rp.Position.Y - info.foot
 	local moving = spd > 8
+	if not moving then sound(rp, "Goodbye", CFG.Sound.Events.Goodbye.At, m:GetAttribute("Kuda")) end
 	local v1 = moving and spd or C.LeaveRun
 	local cv
 	for _, k in {{34, 5}, {34, -5}, {30, 16}, {20, 0}} do      -- lurus ke depan agak menjauh; kalau terhalang cari arah lain
@@ -148,7 +165,7 @@ local function leave(m, info, spd)
 		local p, d = Path.at(cv, (Path.speed(cv.L, v0, v1, C.LeaveAccel, t)))
 		rp.CFrame = Path.rootAt(info.rot0, info.fwd0, info.foot, Vector3.new(p.X, groundY(Vector3.new(p.X, y, p.Z), ignore, y), p.Z), d)
 	end
-	puff(rp.Position)
+	puff(rp.Position, "Vanish")
 	m:Destroy()
 end
 
@@ -181,7 +198,8 @@ local function dismount(plr, smooth, still)
 		local ground = Vector3.new(seat.X, spot.Y, seat.Z)
 		act(plr, "Dismount", now(), dur, side)
 		remote:FireClient(plr, "Dismount", Path.seatFrame(ground, fwd), hrp.Size.Y / 2 + a.hip, seat.Y - spot.Y, now(), dur, side)
-		sound(hrp, "107073250463751", 0.35, 1.0)            -- gesekan kain waktu merosot turun
+		sound(hrp, "Rustle")
+		sound(hrp, "Land", dur * CFG.Sound.Events.Land.At)
 	end
 	plr:SetAttribute("Mounted", nil)
 	if hum then
@@ -193,7 +211,7 @@ local function dismount(plr, smooth, still)
 	if spot then
 		task.spawn(leave, m, {dir = fwd, rot0 = a.rot0, fwd0 = a.fwd0, foot = a.foot}, spd)
 	elseif m and m.Parent then
-		puff(m.RootPart.Position)
+		puff(m.RootPart.Position, "Vanish")
 		m:Destroy()
 	end
 end
@@ -243,7 +261,7 @@ local function swap(plr)
 	rp.CFrame = hrp.CFrame * CFrame.new(0, -SIT * RIDER_K, 0) * rel:Inverse()
 	weldRider(hrp, rp)
 	dress(plr, m)
-	puff(rp.Position)
+	puff(rp.Position, "Appear")
 end
 
 local function mount(plr)
@@ -256,7 +274,7 @@ local function mount(plr)
 	calling[plr] = true
 	hum.Sit = false
 	local C = CFG.Call
-	-- 1) bersiul: berhenti, tangan ke mulut, kilau emas & denting
+	-- 1) bersiul: berhenti, tangan ke mulut, kilau emas
 	plr:SetAttribute("SteedCalling", true)
 	hum.WalkSpeed = 0
 	local hand = char:FindFirstChild("RightHand") or hrp
@@ -274,7 +292,7 @@ local function mount(plr)
 	gl.Parent = at
 	Debris:AddItem(at, C.Whistle + 0.6)
 	task.delay(C.Whistle, function() glint.Enabled = false end)
-	sound(hrp, "108306323478967", 1.1, 1.4)            -- denting panggilan
+	sound(hrp, "Whistle", CFG.Sound.Events.Whistle.At)
 	FX.charge(hrp, "Steed", C.Whistle + 0.9, hrp.Position - Vector3.new(0, hrp.Size.Y / 2 + hum.HipHeight, 0))
 	task.wait(C.Whistle)
 	local function abort(m)
@@ -334,7 +352,8 @@ local function mount(plr)
 	local t0 = now()
 	Path.write(m, cv, run, 0, C.Brake, t0)
 	dress(plr, m)
-	puff(rp.Position)
+	puff(rp.Position, "Appear")
+	sound(rp, "Answer", CFG.Sound.Events.Answer.At, m:GetAttribute("Kuda"))
 	FX.impact(rp.Position, "Steed", 16, Vector3.new(first.X, yStart, first.Z))
 	local trail = Instance.new("ParticleEmitter")
 	trail.Texture = "rbxasset://textures/particles/sparkles_main.dds"
@@ -352,7 +371,7 @@ local function mount(plr)
 	local tUp = t0 + travel - C.Overlap
 	act(plr, "Mount", tUp, dur, -1)
 	remote:FireClient(plr, "Mount", Path.seatFrame(Vector3.new(seat.X, yEnd, seat.Z), dir), y0 - yEnd + stand, seat.Y - yEnd, tUp, dur, -1)
-	local landed, rustle = false, false
+	local landed, rustle = false, false      -- rustle: gesekan kain & gesper sudah dibunyikan
 	while now() < tUp + dur do
 		RunService.Heartbeat:Wait()
 		if not (char.Parent and hum.Health > 0 and m.Parent) then return abort(m) end
@@ -360,9 +379,9 @@ local function mount(plr)
 			landed = true
 			rp.CFrame = final                             -- posisi akhir yang sama dengan hitungan client
 		end
-		if not rustle and now() >= tUp + dur * 0.2 then
+		if not rustle and now() >= tUp + dur * CFG.Sound.Events.Rustle.At then
 			rustle = true
-			sound(hrp, "107073250463751", 0.45, 1.05)        -- desir melompat naik
+			sound(hrp, "Rustle")
 		end
 	end
 	calling[plr] = nil
@@ -375,6 +394,7 @@ local function mount(plr)
 	hrp.CFrame = final * rel * CFrame.new(0, SIT * RIDER_K, 0)
 	rp.Anchored = false
 	weldRider(hrp, rp)
+	sound(rp, "Seat")
 	hrp.AssemblyLinearVelocity = Vector3.zero
 	m:SetAttribute("Rider", plr.UserId)          -- Rider dulu, baru Summoner dihapus (client tidak kehilangan rig animasi)
 	m:SetAttribute("AnimSpeed", nil)

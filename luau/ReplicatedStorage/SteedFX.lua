@@ -54,7 +54,7 @@ local function newSound(parent, src, region, maxDist)
 	local id, a, b = src, nil, nil
 	if type(src) == "table" then id, a, b = src[1], src[2], src[3] end
 	if region and not a then a, b = region[1], region[2] end
-	s.SoundId = type(id) == "string" and id or ("rbxassetid://" .. id)
+	s.SoundId = tostring(id):match("^%d+$") and ("rbxassetid://" .. id) or id
 	if a then
 		s.PlaybackRegionsEnabled = true
 		s.PlaybackRegion = NumberRange.new(a, b)
@@ -70,6 +70,8 @@ end
 local function playFrom(st, holder, key, list, region, vol, pitch, maxDist)
 	if not (holder and list and #list > 0) then return end
 	local i = rng:NextInteger(1, #list)
+	if i == st.last[key] then i = i % #list + 1 end      -- jangan potongan yang sama dua kali berturut-turut
+	st.last[key] = i
 	st.snd[holder] = st.snd[holder] or {}
 	local k = key .. i
 	local rec = st.snd[holder][k]
@@ -84,13 +86,43 @@ local function playFrom(st, holder, key, list, region, vol, pitch, maxDist)
 	rec.s:Play()
 end
 
+-- suara dari mulut kuda; nada dasarnya beda tiap kuda
+local function voice(m, st, R, key, set, vol, maxDist)
+	local S = CFG.Sound
+	local pitch = (S.VoicePitch[m:GetAttribute("Kuda")] or 1) * rng:NextNumber(0.96, 1.05)
+	playFrom(st, R.B.Head, key, set.Ids, nil, S.Volume * set.Volume * (vol or 1), pitch, maxDist or 90)
+end
+
+local function jingle(st, R, vol)
+	local S = CFG.Sound
+	playFrom(st, R.B.Body or R.B.Head, "Tack", S.Tack.Ids, nil, S.Volume * S.Tack.Volume * vol, rng:NextNumber(0.95, 1.06), 70)
+end
+
+-- lembar suara diunduh di awal supaya panggilan pertama tidak telat
+task.spawn(function()
+	local list, seen = {}, {}
+	local function walk(v)
+		if type(v) == "string" and not seen[v] and v:match("^%d+$") then
+			seen[v] = true
+			local s = Instance.new("Sound")
+			s.SoundId = "rbxassetid://" .. v
+			table.insert(list, s)
+		elseif type(v) == "table" then
+			for _, x in v do walk(x) end
+		end
+	end
+	walk(CFG.Sound)
+	pcall(function() game:GetService("ContentProvider"):PreloadAsync(list) end)
+	for _, s in list do s:Destroy() end
+end)
+
 -- ================================================================ partikel
 local function ensure(m, R)
 	if R.fx then return R.fx end
 	local F = CFG.FX
 	local sc = R.scale or 1
-	local st = {snd = {}, clouds = {}, t = 0, snortT = rng:NextNumber(table.unpack(CFG.Sound.Snort.Every)),
-		neighT = rng:NextNumber(table.unpack(CFG.Sound.Neigh.Every)), hadRider = m:GetAttribute("Rider") ~= nil, wasRunning = false}
+	local st = {snd = {}, last = {}, clouds = {}, idleT = rng:NextNumber(table.unpack(CFG.Sound.Idle.Every)),
+		nickerT = rng:NextNumber(table.unpack(CFG.Sound.Nicker.Every)), hadRider = m:GetAttribute("Rider") ~= nil, wasRunning = false}
 	R.fx = st
 	-- titik dunia untuk semburan debu/awan/cipratan (Attachment di Terrain dipindah ke titik kuku)
 	local at = Instance.new("Attachment")
@@ -222,6 +254,10 @@ function FX.footfall(m, R, leg, hit, mixW, boost)
 		local pitch = (set.Pitch or 1) * (gp > 0 and gp or 1) * (1 + rng:NextNumber(-S.PitchJitter, S.PitchJitter))
 		local vb = 1 + (boost - 1) * 0.5
 		playFrom(st, hp, surface, set.Ids, set.Region, S.Volume * (set.Volume or 1) * gv * vb, pitch / math.sqrt(vb), S.MaxDistance)
+		if not mixW then
+			if leg == S.Tack.Leg then jingle(st, R, moveMix(W, S.Gaits, "Tack")) end
+			if leg == S.Breath.Leg and (W.Gallop or 0) > 0.5 then voice(m, st, R, "Breath", S.Breath, W.Gallop, 60) end
+		end
 	end
 	-- debu, awan, cipratan
 	if F.Enabled then
@@ -247,11 +283,12 @@ function FX.jump(m, R)
 	local S, J = CFG.Sound, CFG.Jump
 	if not (S.Enabled and J) or rng:NextNumber() >= (J.SnortChance or 0) then return end
 	local st = ensure(m, R)
-	playFrom(st, R.B.Head, "Snort", S.Snort.Ids, nil, S.Volume * S.Snort.Volume, rng:NextNumber(0.95, 1.08), 90)
+	voice(m, st, R, "Snort", S.Snort)
 end
 
 function FX.land(m, R, leg, hit)
 	FX.footfall(m, R, leg, hit, LAND_W, CFG.Jump and CFG.Jump.LandBoost or 1.5)
+	if leg == "FL" and hit and CFG.Sound.Enabled then jingle(ensure(m, R), R, 1.3) end
 end
 
 -- ================================================================ tiap langkah animasi
@@ -276,13 +313,12 @@ function FX.update(m, R, dt, dist)
 		st.aura.Rate = F.Aura.Rate * (1 + run)
 	end
 	if not S.Enabled then return end
-	local head = R.B.Head
 	local idle = (R.W.Idle or 0) > 0.7
-	-- ringkik saat baru dinaiki
+	-- ringkik saat baru dinaiki: jatuh tepat waktu kuda berdiri di dua kaki belakang
 	local hasRider = m:GetAttribute("Rider") ~= nil
 	if hasRider and not st.hadRider and rng:NextNumber() < S.Neigh.OnMount then
-		task.delay(0.35, function()
-			if m.Parent then playFrom(st, head, "Neigh", S.Neigh.Ids, nil, S.Volume * S.Neigh.Volume, rng:NextNumber(0.95, 1.06), 170) end
+		task.delay(0.2, function()
+			if m.Parent and R.fx == st then voice(m, st, R, "Neigh", S.Neigh, 1, 170) end
 		end)
 	end
 	st.hadRider = hasRider
@@ -291,24 +327,22 @@ function FX.update(m, R, dt, dist)
 	if st.wasRunning and spd < 2 then
 		st.wasRunning = false
 		if rng:NextNumber() < 0.75 then
-			task.delay(rng:NextNumber(0.4, 0.9), function()
-				if m.Parent then playFrom(st, head, "Snort", S.Snort.Ids, nil, S.Volume * S.Snort.Volume, rng:NextNumber(0.95, 1.1), 90) end
+			task.delay(rng:NextNumber(0.1, 0.5), function()
+				if m.Parent and R.fx == st then voice(m, st, R, "Snort", S.Snort) end
 			end)
 		end
 	end
-	-- sesekali saat diam: dengus, kadang ringkik
+	-- sesekali saat diam: dengus, bibir bergetar, panggilan halus
 	if idle then
-		st.snortT -= dt
-		if st.snortT <= 0 then
-			st.snortT = rng:NextNumber(table.unpack(S.Snort.Every))
-			playFrom(st, head, "Snort", S.Snort.Ids, nil, S.Volume * S.Snort.Volume, rng:NextNumber(0.92, 1.12), 90)
+		st.idleT -= dt
+		if st.idleT <= 0 then
+			st.idleT = rng:NextNumber(table.unpack(S.Idle.Every))
+			voice(m, st, R, "Idle", S.Idle)
 		end
-		st.neighT -= dt
-		if st.neighT <= 0 then
-			st.neighT = rng:NextNumber(table.unpack(S.Neigh.Every))
-			if rng:NextNumber() < S.Neigh.Chance then
-				playFrom(st, head, "Neigh", S.Neigh.Ids, nil, S.Volume * S.Neigh.Volume * 0.8, rng:NextNumber(0.95, 1.05), 170)
-			end
+		st.nickerT -= dt
+		if st.nickerT <= 0 then
+			st.nickerT = rng:NextNumber(table.unpack(S.Nicker.Every))
+			voice(m, st, R, "Nicker", S.Nicker)
 		end
 	end
 end
