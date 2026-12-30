@@ -1,7 +1,9 @@
--- Kuda Langit: panggil + naik (toggle). Panggil: pemain mengangkat tangan (kilau emas), kuda muncul dari awan emas
--- di kejauhan lalu berlari mendatangi, berhenti di samping, pemain melompat ke pelana; kuda dilas ke HumanoidRootPart,
--- HipHeight dinaikkan supaya kuku menyentuh tanah.
--- Turun (Tahap 4): penunggang melompat ke samping kuda, kuda berdiri sebentar lalu lenyap ke awan.
+-- Kuda Langit: panggil + naik (toggle). Panggil: pemain bersiul, kuda muncul dari awan emas di kejauhan, datang melengkung
+-- sambil melambat dan berhenti melintang dengan sisi kiri di depan pemain, lalu pemain naik lewat sanggurdi kiri; kuda dilas
+-- ke HumanoidRootPart dan HipHeight dinaikkan supaya kuku menyentuh tanah.
+-- Turun: kaki kanan diayun balik, merosot di sisi kiri; kuda berdiri sebentar lalu berderap pergi dan lenyap ke awan.
+-- Server hanya menentukan lintasan, waktu, dan hasil akhirnya; gerak kuda & pemain dijalankan tiap client
+-- (SteedAnimator, SteedClient) dari jam server. Semua angka & pose: SteedConfig bagian Call, Mount, Dismount.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,17 +12,14 @@ local CS = game:GetService("CollectionService")
 local Core = require(script.Parent:WaitForChild("CombatCore"))
 local FX = require(script.Parent:WaitForChild("MountFX"))   -- efek panggil setara wujud iblis
 local Armor = require(script.Parent:WaitForChild("SteedArmor"))   -- pilihan kuda & armor pemain
+local CFG = require(RS:WaitForChild("SteedConfig"))
+local Path = require(RS:WaitForChild("SteedPath"))
 local remote = RS:WaitForChild("QiRemotes"):WaitForChild("Steed")
 local HORSES = RS:WaitForChild("SteedHorses")          -- Model tiap kuda; daftarnya di SteedConfig.Horses
 local SIT = 1.4           -- pusat HumanoidRootPart di atas titik pelana (studs, skala penunggang 1)
 local HORSE_K = 0.576     -- kuda diperkecil supaya proporsinya seperti kuda & orang sungguhan (gumba setinggi bahu orang)
 local RIDER_K = 1.0       -- penunggang TIDAK diperbesar lagi (Will 2026-11-12: dulu 1.25 + kuda 0.72, bangunan jadi terlihat kecil)
 local COOLDOWN = 1.5
-local CALL = 0.8          -- lama gerakan memanggil sebelum kuda muncul
-local RUN = 42            -- kecepatan lari kuda saat menyongsong (studs/detik)
-local LEAP = 0.55         -- lama lompatan ke pelana (sambil berputar menghadap arah lari kuda)
-local HOP = 0.5           -- lama lompat turun ke samping kuda (lengkungnya dianimasikan client)
-local LINGER = 1.2        -- kuda berdiri sebentar setelah ditinggal, lalu lenyap ke awan
 local active, last, calling = {}, {}, {}
 
 local function puff(pos)
@@ -61,16 +60,15 @@ end
 -- tanah di bawah titik (abaikan karakter & kuda)
 local groundRP = RaycastParams.new()
 groundRP.FilterType = Enum.RaycastFilterType.Exclude
+groundRP.RespectCanCollide = true
 local function groundY(pos, ignore, fallback)
 	groundRP.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(pos + Vector3.new(0, 25, 0), Vector3.new(0, -80, 0), groundRP)
 	return hit and hit.Position.Y or fallback
 end
 
-local function flat(v)
-	v = Vector3.new(v.X, 0, v.Z)
-	return v.Magnitude > 1e-3 and v.Unit or Vector3.zAxis
-end
+local flat = Path.flat
+local function now() return workspace:GetServerTimeNow() end
 
 -- titik mendarat saat turun: samping kiri kuda; kalau terhalang dinding coba kanan; kalau tetap terhalang: nil (turun di tempat)
 local wallRP = RaycastParams.new()
@@ -87,16 +85,75 @@ local function landingSpot(m, hrp)
 		local dir = right * side
 		local low = hrp.Position - Vector3.new(0, 3, 0)
 		if not workspace:Raycast(hrp.Position, dir * 6.5, wallRP) and not workspace:Raycast(low, dir * 6.5, wallRP) then
-			local spot = hrp.Position + dir * 5.5
+			local spot = hrp.Position + dir * CFG.Dismount.Spot
 			local hit = workspace:Raycast(spot + Vector3.new(0, 2, 0), Vector3.new(0, -40, 0), wallRP)
-			if hit and hit.Normal.Y > 0.5 then return hit.Position, fwd end
+			if hit and hit.Normal.Y > 0.5 then return hit.Position, fwd, side end
 		end
 	end
 	return nil, fwd
 end
 
--- turun: smooth = lompat ke samping (kuda berdiri sebentar lalu lenyap ke awan); tidak smooth = langsung (meditasi, mati)
-local function dismount(plr, smooth)
+-- lintasan kuda di atas tanah: aman kalau tidak menembus dinding dan tidak ada anak tangga / jurang curam
+-- (cv = kurva SteedPath, y = tinggi tanah di awal; hasil: tinggi tanah di ujung, atau nil)
+local function pathGround(cv, y, ignore)
+	wallRP.FilterDescendantsInstances = ignore
+	local prev
+	for i = 0, 12 do
+		local p = Path.at(cv, cv.L * i / 12)
+		local hit = workspace:Raycast(Vector3.new(p.X, y + 6, p.Z), Vector3.new(0, -14, 0), wallRP)
+		if not hit or hit.Normal.Y < 0.6 or hit.Material == Enum.Material.Water or (prev and math.abs(hit.Position.Y - y) > 3) then return nil end
+		y = hit.Position.Y
+		local q = Vector3.new(p.X, y + 4, p.Z)
+		if prev and workspace:Raycast(prev, q - prev, wallRP) then return nil end
+		prev = q
+	end
+	return y
+end
+
+local function act(plr, kind, t0, dur, side)      -- gerakan badan pemain, dianimasikan semua client
+	plr:SetAttribute("SteedAct", kind)
+	plr:SetAttribute("SteedActDur", dur)
+	plr:SetAttribute("SteedActSide", side)
+	plr:SetAttribute("SteedActT0", t0)
+end
+
+-- kuda ditinggal: berdiri sebentar (atau terus berlari kalau pemain turun sambil jalan), berderap pergi, lenyap ke awan
+local function leave(m, info, spd)
+	local C = CFG.Call
+	local rp = m.RootPart
+	local ignore = {m}
+	for _, p in Players:GetPlayers() do if p.Character then table.insert(ignore, p.Character) end end
+	local dir = info.dir
+	local right = dir:Cross(Vector3.yAxis).Unit
+	local a = Vector3.new(rp.Position.X, 0, rp.Position.Z)
+	local y = rp.Position.Y - info.foot
+	local moving = spd > 8
+	local v1 = moving and spd or C.LeaveRun
+	local cv
+	for _, k in {{34, 5}, {34, -5}, {30, 16}, {20, 0}} do      -- lurus ke depan agak menjauh; kalau terhalang cari arah lain
+		local d = a + dir * k[1] + right * k[2]
+		local c = Path.curve(a, a + dir * k[1] * 0.4, d - (dir * 2 + right * k[2] * 0.1).Unit * k[1] * 0.35, d)
+		if pathGround(c, y, ignore) then cv = c break end
+	end
+	if not cv then
+		task.wait(C.LeaveAfter + 0.6)
+	else
+		if not moving then task.wait(C.LeaveAfter) end
+		if not m.Parent then return end
+		local v0 = moving and spd or 0
+		local t = math.min(C.LeaveTime, Path.time(cv.L, v0, v1, C.LeaveAccel))
+		Path.write(m, cv, v0, v1, C.LeaveAccel, now())
+		task.wait(t)
+		if not m.Parent then return end
+		local p, d = Path.at(cv, (Path.speed(cv.L, v0, v1, C.LeaveAccel, t)))
+		rp.CFrame = Path.rootAt(info.rot0, info.fwd0, info.foot, Vector3.new(p.X, groundY(Vector3.new(p.X, y, p.Z), ignore, y), p.Z), d)
+	end
+	puff(rp.Position)
+	m:Destroy()
+end
+
+-- turun: smooth = turun lewat sisi kuda; tidak smooth = langsung (meditasi, mati)
+local function dismount(plr, smooth, still)
 	local a = active[plr]
 	if not a then return end
 	active[plr] = nil
@@ -105,15 +162,26 @@ local function dismount(plr, smooth)
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
 	local m = a.model
 	local rp = m and m.Parent and m:FindFirstChild("RootPart")
-	local spot, fwd
-	if smooth and rp and hum and hrp and hum.Health > 0 and char.Parent then spot, fwd = landingSpot(m, hrp) end
+	local spot, fwd, side
+	if smooth and rp and hum and hrp and hum.Health > 0 and char.Parent then spot, fwd, side = landingSpot(m, hrp) end
+	local spd = 0
 	if spot then
-		-- lepas las penunggang; kuda tetap berdiri di tempat dan tetap dianimasikan client (atribut Summoner)
+		local v = hrp.AssemblyLinearVelocity
+		spd = still and 0 or math.min(Vector3.new(v.X, 0, v.Z).Magnitude, 70)
+		-- lepas las penunggang; kuda tetap dianimasikan client (atribut Summoner)
 		local w = rp:FindFirstChild("RiderWeld")
 		if w then w:Destroy() end
 		rp.Anchored = true
 		m:SetAttribute("Summoner", plr.UserId)
+		m:SetAttribute("AnimSpeed", 0)
 		m:SetAttribute("Rider", nil)
+		local D = CFG.Dismount
+		local dur = spd > 8 and D.Fast or D.Time
+		local seat = hrp.Position
+		local ground = Vector3.new(seat.X, spot.Y, seat.Z)
+		act(plr, "Dismount", now(), dur, side)
+		remote:FireClient(plr, "Dismount", Path.seatFrame(ground, fwd), hrp.Size.Y / 2 + a.hip, seat.Y - spot.Y, now(), dur, side)
+		sound(hrp, "107073250463751", 0.35, 1.0)            -- gesekan kain waktu merosot turun
 	end
 	plr:SetAttribute("Mounted", nil)
 	if hum then
@@ -123,15 +191,7 @@ local function dismount(plr, smooth)
 		hum.WalkSpeed = Core.baseSpeed(plr)   -- ScaleTo ikut mengalikan WalkSpeed: setel ulang dari CombatCore
 	end
 	if spot then
-		local p = spot + Vector3.new(0, hrp.Size.Y / 2 + hum.HipHeight, 0)
-		remote:FireClient(plr, "dismount", CFrame.lookAt(p, p + fwd), HOP)
-		sound(hrp, "107073250463751", 0.6, 1.25)            -- desir lompatan
-		task.delay(HOP + LINGER, function()
-			if m.Parent then
-				puff(rp.Position)
-				m:Destroy()
-			end
-		end)
+		task.spawn(leave, m, {dir = fwd, rot0 = a.rot0, fwd0 = a.fwd0, foot = a.foot}, spd)
 	elseif m and m.Parent then
 		puff(m.RootPart.Position)
 		m:Destroy()
@@ -148,7 +208,11 @@ local function build(plr)
 	m:SetAttribute("PhysProfile", "Steed")               -- surai & ekor pakai fisika pegas (BeastHairPhysics)
 	CS:AddTag(m, "HairPhysics")
 	local rel = m:GetAttribute("SeatRel")
-	return m, CFrame.new(rel.Position * HORSE_K) * rel.Rotation, m:GetAttribute("Drop") * HORSE_K
+	-- pose diam: putaran RootPart, arah kepala, tinggi RootPart di atas telapak kuku (dipakai SteedPath.rootAt)
+	local rp = m.RootPart
+	local root, body, neck = rp:FindFirstChild("Root"), rp:FindFirstChild("Body", true), rp:FindFirstChild("Neck", true)
+	local rest = {rot0 = rp.CFrame.Rotation, fwd0 = flat(neck.WorldPosition - body.WorldPosition), foot = rp.Position.Y - root.WorldPosition.Y}
+	return m, CFrame.new(rel.Position * HORSE_K) * rel.Rotation, m:GetAttribute("Drop") * HORSE_K, rest
 end
 
 local function dress(plr, m)              -- armor sesuai pilihan terakhir (kuda harus sudah di Workspace)
@@ -168,8 +232,9 @@ local function swap(plr)
 	local a = active[plr]
 	local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	if not (a and hrp and a.model.Parent) or a.model:GetAttribute("Kuda") == Armor.horse(plr) then return end
-	local m, rel = build(plr)
+	local m, rel, _, rest = build(plr)
 	local rp = m.RootPart
+	a.rot0, a.fwd0, a.foot = rest.rot0, rest.fwd0, rest.foot
 	m:SetAttribute("Rider", plr.UserId)
 	a.model:Destroy()
 	a.model = m
@@ -190,7 +255,8 @@ local function mount(plr)
 	if plr:GetAttribute("Race") ~= "Mortal" then return end   -- kuda khusus ras Mortal
 	calling[plr] = true
 	hum.Sit = false
-	-- 1) memanggil: berhenti, angkat tangan, kilau emas & denting
+	local C = CFG.Call
+	-- 1) bersiul: berhenti, tangan ke mulut, kilau emas & denting
 	plr:SetAttribute("SteedCalling", true)
 	hum.WalkSpeed = 0
 	local hand = char:FindFirstChild("RightHand") or hrp
@@ -206,46 +272,70 @@ local function mount(plr)
 	local gl = Instance.new("PointLight")
 	gl.Color, gl.Range, gl.Brightness = Color3.fromRGB(255, 220, 150), 14, 2
 	gl.Parent = at
-	Debris:AddItem(at, CALL + 0.6)
-	task.delay(CALL, function() glint.Enabled = false end)
+	Debris:AddItem(at, C.Whistle + 0.6)
+	task.delay(C.Whistle, function() glint.Enabled = false end)
 	sound(hrp, "108306323478967", 1.1, 1.4)            -- denting panggilan
-	FX.charge(hrp, "Steed", CALL + 0.9, hrp.Position - Vector3.new(0, hrp.Size.Y / 2 + hum.HipHeight, 0))
-	task.wait(CALL)
+	FX.charge(hrp, "Steed", C.Whistle + 0.9, hrp.Position - Vector3.new(0, hrp.Size.Y / 2 + hum.HipHeight, 0))
+	task.wait(C.Whistle)
 	local function abort(m)
 		calling[plr] = nil
 		plr:SetAttribute("SteedCalling", nil)
+		act(plr, nil, nil, nil, nil)
 		if m then m:Destroy() end
 		if hum.Parent and hum.Health > 0 then hum.WalkSpeed = Core.baseSpeed(plr) end
 	end
 	if not (char.Parent and hum.Health > 0) then return abort() end
-	-- 2) kuda muncul di depan dari awan emas lalu menyongsong lurus ke arah pemain
-	local m, rel, drop = build(plr)
+	-- 2) tempat berhenti: di samping kiri kuda ada pemain. Pilihan pertama melintang di depan pemain (kuda datang dari
+	-- depan-kanan); kalau tempat atau jalannya terhalang: sejajar di kanan, di kiri, lalu di belakang pemain.
+	local m, rel, drop, rest = build(plr)
 	local rp = m.RootPart
-	local rootBone = rp:FindFirstChild("Root")
-	local body, neck = rp:FindFirstChild("Body", true), rp:FindFirstChild("Neck", true)
-	local footOff = rp.Position.Y - (rootBone and rootBone.WorldPosition.Y or rp.Position.Y)
-	local rot0 = rp.CFrame.Rotation
-	local fwd0 = flat(neck.WorldPosition - body.WorldPosition)
-	local function facing(d)   -- putaran RootPart supaya kepala kuda menghadap arah d
-		return CFrame.lookAt(Vector3.zero, flat(d)) * CFrame.lookAt(Vector3.zero, fwd0):Inverse() * rot0
-	end
-	local look = flat(hrp.CFrame.LookVector)
-	local dir = -look                                   -- arah lari kuda: menuju (lalu melewati) pemain
 	local ignore = {m}
 	for _, p in Players:GetPlayers() do if p.Character then table.insert(ignore, p.Character) end end
-	-- jarak datar titik pelana di depan pusat RootPart (sepanjang arah lari)
-	local seatAhead = facing(dir):VectorToWorldSpace(rel.Position):Dot(dir)
-	local meet = Vector3.new(hrp.Position.X, 0, hrp.Position.Z)          -- titik pertemuan: tempat pemain berdiri
-	local startXZ = meet - dir * (50.4 + seatAhead)   -- total panggil 2,0 dtk (= pedang = wujud iblis)
-	local y0 = groundY(startXZ, ignore, hrp.Position.Y - 3)
+	local hip = hum.HipHeight
+	local stand = hrp.Size.Y / 2 + hip
+	local here = Vector3.new(hrp.Position.X, 0, hrp.Position.Z)
+	local y0 = groundY(hrp.Position - Vector3.new(0, 20, 0), ignore, hrp.Position.Y - stand)
+	local look = flat(hrp.CFrame.LookVector)
+	local right = look:Cross(Vector3.yAxis).Unit
+	local function seatAt(dir) return Path.rootAt(rest.rot0, rest.fwd0, rest.foot, Vector3.zero, dir) * rel end
+	local cv, dir, yEnd
+	for _, scale in {1, 0.6} do
+		for _, d in {-right, look, -look, right} do
+			local toHorse = d:Cross(Vector3.yAxis).Unit                         -- arah dari pemain ke kuda (sisi kiri kuda = pemain)
+			local s0 = seatAt(d).Position
+			local stop = here + toHorse * C.Stand - Vector3.new(s0.X, 0, s0.Z)   -- pelana tepat di depan pemain
+			local from = stop - d * C.Side * scale + toHorse * C.Forward * scale
+			local c = Path.curve(from, from + (d * 0.35 - toHorse * 0.65).Unit * 13 * scale, stop - d * 16 * scale, stop)
+			local rev = Path.curve(stop, c.p[3], c.p[2], from)                -- diperiksa dari pemain ke luar
+			local far = pathGround(rev, y0, ignore)
+			if far and not workspace:Raycast(Vector3.new(stop.X, y0 + 4, stop.Z), d * 7, wallRP) then
+				cv, dir, yEnd = c, d, groundY(Vector3.new(stop.X, y0 - 18, stop.Z), ignore, y0)
+				break
+			end
+		end
+		if cv then break end
+	end
+	if not cv then      -- tempat sempit: kuda muncul dekat dan hanya melangkah maju
+		dir, yEnd = -right, y0
+		local s0 = seatAt(dir).Position
+		local stop = here + look * C.Stand - Vector3.new(s0.X, 0, s0.Z)
+		local from = stop - dir * 9
+		cv = Path.curve(from, from + dir * 3, stop - dir * 3, stop)
+	end
+	local run = math.min(C.Run, math.sqrt(2 * C.Brake * cv.L * 0.8))
+	local travel = Path.time(cv.L, run, 0, C.Brake)
+	local first, d0 = Path.at(cv, 0)
+	local yStart = groundY(Vector3.new(first.X, y0, first.Z), ignore, y0)
 	rp.Anchored = true
-	rp.CFrame = CFrame.new(startXZ.X, y0 + footOff, startXZ.Z) * facing(dir)
 	m:SetAttribute("Summoner", plr.UserId)
-	m:SetAttribute("AnimSpeed", RUN)
+	m:SetAttribute("AnimSpeed", 0)
 	m.Parent = workspace
+	rp.CFrame = Path.rootAt(rest.rot0, rest.fwd0, rest.foot, Vector3.new(first.X, yStart, first.Z), d0)
+	local t0 = now()
+	Path.write(m, cv, run, 0, C.Brake, t0)
 	dress(plr, m)
 	puff(rp.Position)
-	FX.impact(rp.Position, "Steed", 16, Vector3.new(rp.Position.X, y0, rp.Position.Z))
+	FX.impact(rp.Position, "Steed", 16, Vector3.new(first.X, yStart, first.Z))
 	local trail = Instance.new("ParticleEmitter")
 	trail.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	trail.Color = ColorSequence.new(Color3.fromRGB(255, 230, 160))
@@ -253,68 +343,54 @@ local function mount(plr)
 	trail.Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0)})
 	trail.Lifetime, trail.Speed, trail.SpreadAngle = NumberRange.new(0.5, 1), NumberRange.new(1, 3), Vector2.new(60, 60)
 	trail.Parent = rp
-	sound(rp, "1845133529", 0.7, 1.6)                  -- derap gemuruh
-	local pos = startXZ
-	local function place()
-		local gy = groundY(pos, ignore, y0)
-		rp.CFrame = CFrame.new(pos.X, gy + footOff, pos.Z) * facing(dir)
-	end
-	-- lari sampai pelana tinggal RUN*LEAP dari pemain, lalu pemain melompat; kuda terus berlari selama lompatan
-	local scale0, hip = char:GetScale(), hum.HipHeight
-	local leapt = false
-	local t0 = os.clock()
-	local tLeap
-	while true do
-		local dt = RunService.Heartbeat:Wait()
-		if not (char.Parent and hum.Health > 0 and m.Parent) then
-			if leapt then
-				pcall(function() char:ScaleTo(scale0) end)
-				hum.HipHeight = hip
-			end
-			return abort(m)
+	task.delay(travel * 0.6, function() trail.Enabled = false end)
+	-- 3) naik: waktunya sudah pasti, jadi dikirim di awal; semua client memulainya di detik yang sama
+	local stop = cv.p[4]
+	local final = Path.rootAt(rest.rot0, rest.fwd0, rest.foot, Vector3.new(stop.X, yEnd, stop.Z), dir)
+	local seat = (final * rel).Position + Vector3.new(0, SIT * RIDER_K, 0)
+	local dur = CFG.Mount.Time
+	local tUp = t0 + travel - C.Overlap
+	act(plr, "Mount", tUp, dur, -1)
+	remote:FireClient(plr, "Mount", Path.seatFrame(Vector3.new(seat.X, yEnd, seat.Z), dir), y0 - yEnd + stand, seat.Y - yEnd, tUp, dur, -1)
+	local landed, rustle = false, false
+	while now() < tUp + dur do
+		RunService.Heartbeat:Wait()
+		if not (char.Parent and hum.Health > 0 and m.Parent) then return abort(m) end
+		if not landed and now() >= t0 + travel then
+			landed = true
+			rp.CFrame = final                             -- posisi akhir yang sama dengan hitungan client
 		end
-		pos += dir * RUN * dt
-		place()
-		local seatXZ = pos + dir * seatAhead
-		local togo = (meet - seatXZ):Dot(dir)
-		if not leapt and (togo <= RUN * LEAP or os.clock() - t0 > 3) then
-			leapt = true
-			tLeap = os.clock()
-			-- 3) lompat: karakter diperbesar, HipHeight menunggang, terbang melengkung ke titik pelana yang akan dicapai kuda
-			pcall(function() char:ScaleTo(scale0 * RIDER_K) end)
-			hum.HipHeight = drop + SIT * RIDER_K - hrp.Size.Y / 2
-			local futureXZ = pos + dir * math.max(0, togo)
-			local gy = groundY(futureXZ + dir * seatAhead, ignore, y0)
-			local futureRP = CFrame.new(futureXZ.X, gy + footOff, futureXZ.Z) * facing(dir)
-			remote:FireClient(plr, "leap", futureRP * rel * CFrame.new(0, SIT * RIDER_K, 0), LEAP)
-			sound(hrp, "107073250463751", 0.9, 1.1)            -- desir lompatan
+		if not rustle and now() >= tUp + dur * 0.2 then
+			rustle = true
+			sound(hrp, "107073250463751", 0.45, 1.05)        -- desir melompat naik
 		end
-		if leapt and os.clock() - tLeap >= LEAP then break end
 	end
 	calling[plr] = nil
 	plr:SetAttribute("SteedCalling", nil)
-	trail.Enabled = false
-	-- 4) mendarat di pelana sambil kuda masih berlari: las, lepas anchor, bawa momentum lari
-	hrp.CFrame = rp.CFrame * rel * CFrame.new(0, SIT * RIDER_K, 0)
+	-- 4) duduk di pelana: las, lepas anchor
+	local scale0 = char:GetScale()
+	if RIDER_K ~= 1 then pcall(function() char:ScaleTo(scale0 * RIDER_K) end) end
+	hum.HipHeight = drop + SIT * RIDER_K - hrp.Size.Y / 2
+	rp.CFrame = final
+	hrp.CFrame = final * rel * CFrame.new(0, SIT * RIDER_K, 0)
 	rp.Anchored = false
 	weldRider(hrp, rp)
-	hrp.AssemblyLinearVelocity = dir * RUN * 0.8
+	hrp.AssemblyLinearVelocity = Vector3.zero
 	m:SetAttribute("Rider", plr.UserId)          -- Rider dulu, baru Summoner dihapus (client tidak kehilangan rig animasi)
 	m:SetAttribute("AnimSpeed", nil)
 	m:SetAttribute("Summoner", nil)
+	Path.clear(m)
 	plr:SetAttribute("Mounted", true)
-	hum.WalkSpeed = Core.baseSpeed(plr)       -- ScaleTo penunggang ikut mengalikan WalkSpeed: setel langsung
-	active[plr] = {model = m, hip = hip, scale = scale0}
-	puff(rp.Position)
-	FX.impact(hrp.Position, "Steed", 28, Vector3.new(rp.Position.X, groundY(rp.Position, ignore, y0), rp.Position.Z))
+	hum.WalkSpeed = Core.baseSpeed(plr)
+	active[plr] = {model = m, hip = hip, scale = scale0, rot0 = rest.rot0, fwd0 = rest.fwd0, foot = rest.foot}
 	swap(plr)                                 -- pemain sempat memilih kuda lain selama kuda ini berlari datang
 end
 
-remote.OnServerEvent:Connect(function(plr)
+remote.OnServerEvent:Connect(function(plr, still)      -- still = true: kuda sudah direm sampai berhenti (hanya memilih gaya turun)
 	if calling[plr] then return end
 	if last[plr] and os.clock() - last[plr] < COOLDOWN then return end
 	last[plr] = os.clock()
-	if active[plr] then dismount(plr, true) else mount(plr) end
+	if active[plr] then dismount(plr, true, still == true) else mount(plr) end
 end)
 
 local function added(plr)
@@ -324,6 +400,7 @@ local function added(plr)
 		active[plr], calling[plr] = nil, nil
 		plr:SetAttribute("Mounted", nil)
 		plr:SetAttribute("SteedCalling", nil)
+		act(plr, nil, nil, nil, nil)
 		if a and a.model then a.model:Destroy() end
 	end)
 end

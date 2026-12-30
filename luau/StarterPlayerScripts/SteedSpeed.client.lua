@@ -11,6 +11,7 @@ local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local CFG = require(RS:WaitForChild("SteedConfig"))
+local GameSettings = UserSettings():GetService("UserGameSettings")
 local player = Players.LocalPlayer
 
 local hum, conn
@@ -18,6 +19,11 @@ local serverMax, written
 local cur, holdT = 0, 0
 local accNow = 0   -- percepatan saat ini (naik/turun bertahap, lihat Speed.Jerk)
 local coastDir   -- arah meluncur (nil = tidak meluncur)
+local heading    -- arah jalan kuda sekarang (menyusul arah tombol sedikit demi sedikit)
+local offTurn = 0   -- selisih arah tombol dengan arah kuda (rad)
+local turnV = 0     -- laju putar sekarang (rad/detik), naik & turun bertahap
+local HST = Enum.HumanoidStateType
+local GROUND_STATES = {[HST.Running] = true, [HST.RunningNoPhysics] = true, [HST.Landed] = true, [HST.Jumping] = true, [HST.Freefall] = true}
 
 -- input mentah (supaya bisa membedakan tombol ditekan dengan arah meluncur kita sendiri):
 -- 1) PlayerModule baru (StarterPlayer.PlayerModule, sistem Input Action): player.InputContexts.CharacterContext.MoveAction
@@ -95,11 +101,47 @@ local function rampTime(v, sprint, maxS)
 	return t
 end
 
--- meluncur: arah gerak ditimpa SETELAH modul kontrol bawaan menulis input kosong
-RunService:BindToRenderStep("SteedCoast", Enum.RenderPriority.Input.Value + 1, function()
-	if coastDir and hum and hum.Parent and player:GetAttribute("Mounted") then
-		hum:Move(coastDir, false)
+-- arah gerak ditimpa SETELAH modul kontrol bawaan menulis inputnya:
+-- meluncur = lurus ke arah hadap kuda; tombol ditekan = arah kuda berputar menyusul arah tombol dengan laju terbatas, jadi
+-- kuda berbelok membentuk busur seperti kuda asli (makin kencang makin lebar), tidak berbalik di tempat.
+RunService:BindToRenderStep("SteedCoast", Enum.RenderPriority.Input.Value + 1, function(dt)
+	local root = hum and hum.Parent and hum.RootPart
+	if not (root and player:GetAttribute("Mounted")) then
+		heading, offTurn, turnV = nil, 0, 0
+		return
 	end
+	if coastDir then
+		heading, offTurn, turnV = coastDir, 0, 0
+		hum:Move(coastDir, false)
+		return
+	end
+	local want = hum.MoveDirection
+	want = Vector3.new(want.X, 0, want.Z)
+	if want.Magnitude < 0.05 then
+		heading, offTurn, turnV = nil, 0, 0
+		return
+	end
+	local lv = root.CFrame.LookVector
+	local from = heading or Vector3.new(lv.X, 0, lv.Z)
+	if from.Magnitude < 0.05 then from = want end
+	local a = math.atan2(from:Cross(want).Y, from:Dot(want))
+	local S = CFG.Speed
+	local k = math.clamp(cur / 68, 0, 1)
+	local lim = S.TurnSlow + (S.TurnFast - S.TurnSlow) * k
+	offTurn = math.abs(a)
+	-- mulai berbelok pelan lalu makin cepat, dan melunak menjelang arah tujuan
+	local goal = math.clamp(a * S.TurnEase, -lim, lim)
+	turnV += math.clamp(goal - turnV, -S.TurnJerk * dt, S.TurnJerk * dt)
+	local d = turnV * dt
+	if math.abs(d) > math.abs(a) and d * a >= 0 then d, turnV = a, 0 end
+	heading = (CFrame.Angles(0, d, 0) * from).Unit
+	-- badan kuda selalu menghadap arah larinya (Humanoid sendiri telat ~20 derajat: kuda tampak berlari menyamping).
+	-- Tidak dipakai saat skill mengunci arah (AutoRotate mati), kamera shift-lock, atau berenang/memanjat (badan ikut miring).
+	if hum.AutoRotate and GROUND_STATES[hum:GetState()] and GameSettings.RotationType ~= Enum.RotationType.CameraRelative and not root.Anchored
+		and math.abs(math.atan2(lv:Cross(heading).Y, lv:Dot(heading))) > 0.004 then
+		root.CFrame = CFrame.lookAlong(root.Position, heading)
+	end
+	hum:Move(heading * math.min(want.Magnitude, 1), false)
 end)
 
 RunService.Heartbeat:Connect(function(dt)
@@ -116,6 +158,9 @@ RunService.Heartbeat:Connect(function(dt)
 	local maxS = serverMax or hum.WalkSpeed
 	local raw = inputVector()
 	local mv = raw and raw.Magnitude or hum.MoveDirection.Magnitude
+	if player:GetAttribute("SteedHalt") then      -- mau turun: tombol gerak diabaikan, kuda direm sambil tetap lurus
+		raw, mv = raw or Vector3.zero, 0
+	end
 	local sprint = player:GetAttribute("Sprinting") == true
 	local target
 	if mv < 0.05 then
@@ -140,6 +185,7 @@ RunService.Heartbeat:Connect(function(dt)
 		if slow then holdT = math.min(holdT, S.RampWalk) end   -- lepas Ctrl: naik lagi dari walk
 		local test = workspace:GetAttribute("SteedTestSpeed")
 		if type(test) == "number" then target = test end
+		target *= 1 - S.TurnDrag * math.clamp((offTurn - 0.6) / 2, 0, 1)      -- berbalik arah: melambat dulu
 	end
 	target = math.min(target, maxS)
 	if target > cur then

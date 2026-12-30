@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CFG = require(RS:WaitForChild("SteedConfig"))
+local Path = require(RS:WaitForChild("SteedPath"))   -- lintasan kuda yang datang / pergi sendiri
 local FX = require(RS:WaitForChild("SteedFX"))   -- derap, debu, awan, aura (Tahap 4)
 local player = Players.LocalPlayer
 
@@ -42,8 +43,7 @@ local function rr(t) return rng:NextNumber(t[1], t[2]) end
 local function damp(cur, target, speed, dt) return cur + (target - cur) * (1 - exp(-speed * dt)) end
 
 -- pose lompat: dua pose kunci di sekitar fase s (0 = tolakan, 1 = mendarat) dan campuran halus di antaranya
-local function jumpKeys(s)
-	local K = CFG.Jump.Keys
+local function jumpKeys(s, K)
 	if s <= K[1].At then return K[1], K[1], 0 end
 	for i = 1, #K - 1 do
 		local a, b = K[i], K[i + 1]
@@ -172,7 +172,7 @@ local function setup(m)
 	seatRP.FilterType = Enum.RaycastFilterType.Include
 	seatRP.FilterDescendantsInstances = saddle
 	rigs[m] = {
-		m = m, rp = rp, root = root, B = B, AX = AX,
+		m = m, rp = rp, root = root, B = B, AX = AX, rot0 = rp.CFrame.Rotation, fwd0 = fwdW, foot = rp.Position.Y - gy,
 		fwdL = rp.CFrame:VectorToObjectSpace(fwdW), rootLat = root.WorldCFrame:VectorToObjectSpace(rightW).Unit,
 		rootUp = root.WorldCFrame:VectorToObjectSpace(Vector3.yAxis).Unit,
 		rootRest = rp.CFrame:ToObjectSpace(root.WorldCFrame), bodyRest = rp.CFrame:ToObjectSpace(B.Body.WorldCFrame),
@@ -236,7 +236,10 @@ local function watch(m)
 	if m:GetAttribute("Rider") or m:GetAttribute("Summoner") then pending[m] = true end
 end
 for _, m in workspace:GetChildren() do watch(m) end
-workspace.ChildAdded:Connect(function(c) task.delay(0.2, watch, c) end)
+workspace.ChildAdded:Connect(function(c)
+	task.defer(watch, c)         -- kuda yang dipanggil langsung berlari begitu muncul
+	task.delay(0.3, watch, c)
+end)
 task.spawn(function()   -- StreamingEnabled: tulang bisa datang belakangan, coba lagi berkala
 	while true do
 		for m in pending do
@@ -253,12 +256,58 @@ task.spawn(function()   -- StreamingEnabled: tulang bisa datang belakangan, coba
 	end
 end)
 
--- ================================================================ pose satu kaki (satu gaya jalan)
+-- ================================================================ kurva ayunan kaki (SteedConfig: SwingF / SwingH)
+-- Tiap kolom pose kunci dijadikan kurva halus lalu disimpan sebagai CN + 1 contoh supaya murah dihitung tiap frame.
+-- Kemiringan ujung kolom ayunan menyamai kecepatan kaki menapak: kaki tidak berhenti mendadak saat terangkat (masih
+-- terbawa ke belakang) dan sudah bergerak ke belakang secepat tanah saat menapak, seperti kuda asli.
+local CN = 48
+local CURVES = {}
+local function sampled(rows, col, edge)
+	local n = #rows
+	local tan = {}
+	for i = 1, n do
+		if i == 1 or i == n then
+			tan[i] = edge
+		else
+			local a, b, c = rows[i - 1], rows[i], rows[i + 1]
+			local d0 = (b[col] - a[col]) / (b[1] - a[1])
+			local d1 = (c[col] - b[col]) / (c[1] - b[1])
+			tan[i] = (d0 * (c[1] - b[1]) + d1 * (b[1] - a[1])) / (c[1] - a[1])
+		end
+	end
+	local out, i = {}, 1
+	for k = 0, CN do
+		local v = k / CN
+		while i < n - 1 and v > rows[i + 1][1] do i += 1 end
+		local a, b = rows[i], rows[i + 1]
+		local h = b[1] - a[1]
+		local t = clamp((v - a[1]) / h, 0, 1)
+		local t2 = t * t
+		local t3 = t2 * t
+		out[k + 1] = (2 * t3 - 3 * t2 + 1) * a[col] + (t3 - 2 * t2 + t) * h * tan[i] + (3 * t2 - 2 * t3) * b[col] + (t3 - t2) * h * tan[i + 1]
+	end
+	return out
+end
+for _, g in GAITS do
+	local gp = CFG.Gaits[g]
+	CURVES[g] = {}
+	for _, k in {"F", "H"} do
+		local cols = {}
+		for c = 1, 5 do
+			cols[c] = sampled(gp["Swing" .. k], c + 1, c == 1 and -(1 - gp.Duty) / gp.Duty or 0)
+			if c > 1 then for i, x in cols[c] do cols[c][i] = math.rad(x) end end
+		end
+		CURVES[g][k] = cols
+	end
+end
+
+-- ================================================================ pose satu kaki
 -- p = fase kaki 0..1 (0 = kuku menapak). r = lengan ayun efektif kaki itu (stud).
 -- Menapak: kuku bergerak ke belakang relatif badan secara LINEAR sejauh jarak tempuh badan (Duty x Stride),
 --          sudut kaki = asin(x / r) -> kuku diam di tanah, tidak meluncur.
--- Mengayun: sendi tengah menekuk (kurva easing), fetlock & kuku melipat, lalu kaki menjulur lurus ke depan sebelum menapak.
-local function legPose(gp, p, r, stride, scale)
+-- Mengayun: pose kunci di SteedConfig (campuran gaya jalan menurut bobotnya).
+-- Hasil: ayunan, siku/stifle, lutut/hock, fetlock, kuku, menapak, "mengalah", datar, kontak
+local function legPose(gp, W, moveW, k, p, r, stride, scale)
 	local D = gp.Duty
 	local S = D * stride
 	local x0 = S * gp.Reach
@@ -270,52 +319,45 @@ local function legPose(gp, p, r, stride, scale)
 		-- naik-turun & mengangguk terlalu banyak; gaya lari menambah pegas (badan paling rendah di tengah menapak).
 		-- give = berapa stud kuku diangkat dengan memendekkan kaki.
 		local riseRef = r * (1 - min(cos(aF), cos(aB)))
-		local give = (gp.Give or CFG.Body.StanceGive or 0) * max(0, riseRef - r * (1 - cos(th)))
-			+ (gp.Spring or 0) * scale * sin(math.pi * u)
+		local give = gp.Give * max(0, riseRef - r * (1 - cos(th))) + gp.Spring * scale * sin(math.pi * u)
 		-- bobot kontak untuk penyelesai kuku: naik pelan di awal menapak & turun pelan di akhir (badan tidak tersentak
 		-- saat kaki berganti)
 		local cr = CFG.Body.ContactRamp or 0
 		local contact = cr > 0 and min(smoother(u / cr), smoother((1 - u) / cr)) or 1
 		-- breakover: di akhir menapak tumit kuku terangkat duluan (kuku pelan-pelan ikut sudut kaki), seperti kuda asli,
 		-- jadi saat kaki terangkat kuku tidak berputar mendadak
-		local bo = gp.BreakOver or CFG.Body.BreakOver or 0
+		local bo = gp.BreakOver
 		local flat = 1
 		if bo > 0 and u > 1 - bo then
 			local q = (u - (1 - bo)) / bo
 			flat = 1 - q * q * (3 - 2 * q)
 		end
-		return th, 0, gp.Load * sin(math.pi * u), 0, 1, give, flat, contact
+		return th, 0, 0, gp.Load * sin(math.pi * u), 0, 1, give, flat, contact
 	end
 	local v = (p - D) / (1 - D)
-	local swing
-	local sm = gp.SwingMatch or 0
-	if sm > 0 then
-		-- ujung ayunan menyamai kecepatan kaki menapak (Hermite): kaki tidak berhenti mendadak saat terangkat, dan sudah
-		-- bergerak ke belakang secepat tanah saat menapak (seperti kuda asli), jadi tidak patah-patah
-		local k = sm * (1 - D) / D
-		local function rate(x)   -- d(sudut)/d(bagian menapak) di posisi kuku x
-			local c = clamp(x / r, -0.9, 0.9)
-			return -(S / r) / math.sqrt(max(1 - c * c, 0.19))
+	local x = v * CN
+	local i = min(math.floor(x), CN - 1)
+	local f = x - i
+	local sw, prox, mid, fet, toe = 0, 0, 0, 0, 0
+	for _, g in GAITS do
+		local w = W[g] / moveW
+		if w > 0.001 then
+			local c = CURVES[g][k]
+			sw += w * (c[1][i + 1] + (c[1][i + 2] - c[1][i + 1]) * f)
+			prox += w * (c[2][i + 1] + (c[2][i + 2] - c[2][i + 1]) * f)
+			mid += w * (c[3][i + 1] + (c[3][i + 2] - c[3][i + 1]) * f)
+			fet += w * (c[4][i + 1] + (c[4][i + 2] - c[4][i + 1]) * f)
+			toe += w * (c[5][i + 1] + (c[5][i + 2] - c[5][i + 1]) * f)
 		end
-		local m0, m1 = rate(x0 - S) * k, rate(x0) * k
-		local v2 = v * v
-		local v3 = v2 * v
-		swing = (2 * v3 - 3 * v2 + 1) * aB + (v3 - 2 * v2 + v) * m0 + (3 * v2 - 2 * v3) * aF + (v3 - v2) * m1
-	else
-		swing = aB + (aF - aB) * smoother(v)
 	end
-	local flex = sin(math.pi * clamp(v / 0.86, 0, 1)) ^ 1.25
-	local fet = -gp.Fetlock * sin(math.pi * clamp((v - 0.04) / 0.8, 0, 1))
-	local toe = -gp.Toe * sin(math.pi * clamp((v - 0.12) / 0.74, 0, 1))
-	-- kuku sudah mendatar lagi sebelum menapak (dulu langsung nyala/mati saat menapak/terangkat -> kuku menjentik
-	-- 20-30 derajat dalam satu frame)
-	local pl = gp.PreLand or CFG.Body.PreLand or 0
+	-- kuku sudah mendatar lagi sebelum menapak (supaya tidak menjentik dalam satu frame)
+	local pl = gp.PreLand
 	local flat = 0
 	if pl > 0 and v > 1 - pl then
 		local q = (v - (1 - pl)) / pl
 		flat = q * q * (3 - 2 * q)
 	end
-	return swing, flex, fet, toe, 0, 0, flat, 0
+	return aB + (aF - aB) * sw, prox, mid, -fet, -toe, 0, 0, flat, 0
 end
 
 -- panjang langkah nyata (stud): sedikit memanjang kalau lebih cepat dari kecepatan acuan gaya jalan itu
@@ -386,7 +428,7 @@ end
 
 -- pose keempat kaki untuk fase badan ph. usePen = pakai tekukan kaki dari penyelesai kuku.
 -- parameter kaki yang dicampur saat berganti gaya jalan (lihat poseLegs)
-local MORPH = {"Duty", "Reach", "Carpus", "Elbow", "Hock", "Stifle", "Fetlock", "Toe", "Load", "Give", "Spring", "SwingMatch", "BreakOver", "PreLand"}
+local MORPH = {"Duty", "Reach", "Load", "Give", "Spring", "BreakOver", "PreLand", "Narrow"}
 local function morphDefault(f)
 	if f == "Give" then return CFG.Body.StanceGive or 0 end
 	if f == "BreakOver" then return CFG.Body.BreakOver or 0 end
@@ -394,7 +436,10 @@ local function morphDefault(f)
 	return 0
 end
 
-local function poseLegs(R, W, ph, strides, I, brace, usePen)
+-- tilt = {F, H}: kemiringan pangkal kaki depan / belakang akibat ayun badan & tulang belakang. Kaki mengayun ke arah
+-- kebalikannya, supaya sudut kaki dihitung terhadap TANAH (kuku tidak ikut
+-- meluncur saat badan mengangguk atau punggung meregang). hipRoll dibalas dengan cara yang sama di kaki belakang.
+local function poseLegs(R, W, ph, strides, I, brace, tilt, hipRoll, usePen)
 	local IC = CFG.Idle
 	-- Saat berganti gaya jalan yang dicampur adalah PARAMETER kaki (Duty, tekukan, panjang langkah, fase tiap kaki),
 	-- bukan pose dua gaya jalan. Jadi setiap kaki selalu punya satu pose utuh (menapak ATAU mengayun): tidak ada kaki
@@ -437,20 +482,23 @@ local function poseLegs(R, W, ph, strides, I, brace, usePen)
 				end
 			end
 			local p = (math.atan2(sy, sx) / TAU) % 1
-			local swing, flex, fet, toe, stance, give, flat, contact = legPose(G, p, R.reach[leg], stride, R.scale)
+			local swing, prox, mid, fet, toe, stance, give, flat, contact = legPose(G, W, moveW, k, p, R.reach[leg], stride, R.scale)
 			local w = moveW
 			fw += w * flat
 			cw += w * contact
 			up += w * give
+			-- depan: kurva = sudut lengan bawah, jadi siku yang menekuk ke depan dikurangkan dari bahu.
+			-- belakang: paha ikut maju setengah tekukan stifle, jadi kuku terangkat hampir lurus ke atas
+			swing += front and -prox or prox * 0.5
 			swing += R.neutral[leg]   -- siklus kaki berpusat di sudut netral kaki ini (lihat setup)
 			a1 += w * UPPER[k] * swing
 			a2 += w * (1 - UPPER[k]) * swing
 			if front then
-				a3 += w * G.Elbow * flex
-				a4 -= w * G.Carpus * flex
+				a3 += w * prox
+				a4 -= w * mid
 			else
-				a3 -= w * G.Stifle * flex
-				a4 += w * G.Hock * flex
+				a3 -= w * prox
+				a4 += w * mid
 			end
 			a5 += w * fet
 			a6 += w * toe
@@ -461,6 +509,7 @@ local function poseLegs(R, W, ph, strides, I, brace, usePen)
 		cw += W.Idle
 		R.stanceW[leg] = st
 		R.contactW[leg] = cw
+		a2 -= tilt[k] * (1 - R.jumpW)
 		-- mengerem: kaki depan menahan ke depan
 		if front then a2 += brace end
 		-- idle: satu kaki belakang diistirahatkan (hock menekuk, ujung kuku bertumpu)
@@ -487,29 +536,62 @@ local function poseLegs(R, W, ph, strides, I, brace, usePen)
 		if JW > 0 then
 			local ja = R.jumpLegs[k]
 			local reach = 0
-			if front then reach = ((leg == "FR") == (R.lead ~= -1)) and R.jumpReach or -0.3 * R.jumpReach end
+			if front and R.rearing then
+				reach = leg == "FR" and R.paw or -R.paw
+			elseif front then
+				reach = ((leg == "FR") == (R.lead ~= -1)) and R.jumpReach or -0.3 * R.jumpReach
+			end
 			a1 += (ja[1] - a1) * JW
 			a2 += (ja[2] + reach - a2) * JW
-			a3 += (ja[3] - a3) * JW
-			a4 += (ja[4] - a4) * JW
+			a3 += (ja[3] + (R.rearing and reach * 0.6 or 0) - a3) * JW
+			a4 += (ja[4] + (R.rearing and reach * 1.2 or 0) - a4) * JW
 			a5 += (ja[5] - a5) * JW
 			a6 += (ja[6] - a6) * JW
-			st *= 1 - JW
-			fw *= 1 - JW
-			cw *= 1 - JW
+			local up_ = (R.rearing and not front) and 0 or JW      -- berdiri: kaki belakang tetap menapak & kukunya datar
+			st *= 1 - up_
+			fw *= 1 - up_
+			cw *= 1 - up_
 			R.stanceW[leg] = st
 			R.contactW[leg] = cw
 		end
 		-- kuku tetap datar di tanah selama menapak (bobot halus: mendatar sebelum menapak, menekuk pelan setelah terangkat)
-		a6 += -(a1 + a2 + a3 + a4 + a5) * fw * (1 - rest)
+		a6 += -(a1 + a2 + a3 + a4 + a5 + tilt[k]) * fw * (1 - rest)
 		local names = PARTS[k]
-		rot(R, leg .. "_" .. names[1], a1, 0, 0)
-		rot(R, leg .. "_" .. names[2], a2, 0, 0)
+		local inward = moveW > 0.001 and (leg:sub(2, 2) == "R" and 1 or -1) * G.Narrow * moveW * (1 - JW) or 0
+		rot(R, leg .. "_" .. names[1], a1, 0, front and 0 or -hipRoll)
+		rot(R, leg .. "_" .. names[2], a2, 0, inward)
 		rot(R, leg .. "_" .. names[3], a3, 0, 0)
 		rot(R, leg .. "_" .. names[4], a4, 0, 0)
 		rot(R, leg .. "_" .. names[5], a5, 0, 0)
 		rot(R, leg .. "_" .. names[6], a6, 0, 0)
 	end
+end
+
+-- ================================================================ kuda berjalan sendiri (lintasan dari server, lihat SteedPath)
+local function follow(m, R, dt, ex)
+	local t0 = m:GetAttribute("PathT0")
+	if not t0 or m:GetAttribute("Rider") then
+		-- pemain baru saja duduk di kuda yang datang: kuda berdiri di dua kaki belakang (SteedConfig.Rear)
+		if R.path and m:GetAttribute("Rider") and CFG.Rear and CFG.Rear.Enabled then R.rearT, R.rearFade = 0, 1 end
+		R.path, R.pathSpd, R.pathYaw = nil, nil, nil
+		return
+	end
+	if not R.path or R.path.t0 ~= t0 then
+		R.path = Path.read(m)
+		if not R.path then return end
+		R.pathY, R.pathDir = nil, nil
+	end
+	local cv = R.path
+	local s, v = Path.speed(cv.L, cv.v0, cv.v1, cv.acc, workspace:GetServerTimeNow() - t0)
+	local pos, dir = Path.at(cv, s)
+	rayP.FilterDescendantsInstances = ex
+	local y = R.pathY or R.rp.Position.Y - R.foot
+	local hit = castDown(Vector3.new(pos.X, y + 5, pos.Z), 16)
+	if hit then y = R.pathY and damp(y, hit.Position.Y, 14, dt) or hit.Position.Y end
+	local yaw = 0
+	if R.pathDir and dt > 0 then yaw = asin(clamp(R.pathDir:Cross(dir).Y, -1, 1)) / dt end
+	R.pathY, R.pathDir, R.pathSpd, R.pathYaw = y, dir, v, yaw
+	R.rp.CFrame = Path.rootAt(R.rot0, R.fwd0, R.foot, Vector3.new(pos.X, y, pos.Z), dir)
 end
 
 local function step(m, R, dt, full, chars, dist)
@@ -524,6 +606,8 @@ local function step(m, R, dt, full, chars, dist)
 		fzP = tonumber(fzP)
 		if fzG == "Jump" and fzP and CFG.Jump then
 			fzJump, fzG, fzP = clamp(fzP, 0, 1), "Gallop", 0
+		elseif fzG == "Rear" and fzP and CFG.Rear then
+			R.rearT, R.rearFade, fzG = clamp(fzP, 0.001, 0.999) * CFG.Rear.Time, 1, "Idle"
 		elseif not (fzG and CFG.Gaits[fzG] and fzP) then
 			fzG = nil
 		end
@@ -532,18 +616,23 @@ local function step(m, R, dt, full, chars, dist)
 	if fzG then
 		for n in R.W do R.W[n], R.Wv[n] = (n == fzG) and 1 or 0, 0 end
 		R.gait, R.phase, R.spd, R.prevSpd, R.acc = fzG, fzP % 1, 0, 0, 0
-		R.shift[fzG] = 0
+		if fzG ~= "Idle" then R.shift[fzG] = 0 end
 		R.lead = fzL == "L" and -1 or 1
 		R.leadW = fzL == "L" and 1 or 0
 	else
 		-- kecepatan, percepatan, laju belok
 		local v = rp.AssemblyLinearVelocity
-		local raw = m:GetAttribute("AnimSpeed") or Vector3.new(v.X, 0, v.Z).Magnitude
-		R.spd = damp(R.spd, raw, 10, dt)
+		local raw = R.pathSpd or m:GetAttribute("AnimSpeed") or Vector3.new(v.X, 0, v.Z).Magnitude
+		R.spd = R.pathSpd or damp(R.spd, raw, 10, dt)
 		local acc = (R.spd - R.prevSpd) / max(dt, 1 / 240)
 		R.prevSpd = R.spd
 		R.acc = damp(R.acc, clamp(acc, -80, 80), 5, dt)
-		yawRate = m:GetAttribute("AnimSpeed") and 0 or rp.AssemblyAngularVelocity.Y
+		-- laju belok diukur dari arah hadap kuda (bukan AssemblyAngularVelocity: 0 kalau arah ditulis langsung oleh SteedSpeed)
+		local fw = rp.CFrame:VectorToWorldSpace(R.fwdL)
+		local yv = R.prevFw and dt > 0 and clamp(math.atan2(R.prevFw:Cross(fw).Y, R.prevFw:Dot(fw)) / dt, -6, 6) or 0
+		R.prevFw = fw
+		R.yawV = damp(R.yawV or 0, yv, 14, dt)
+		yawRate = R.pathYaw or m:GetAttribute("AnimSpeed") and 0 or R.yawV
 		-- kaki pemimpin canter/gallop ikut arah belok (belok kiri = pemimpin kiri). Dipilih saat mulai canter; saat sudah
 		-- canter/gallop, berganti di udara kalau berbelok ke arah lain cukup lama (campuran singkat).
 		local turnTo = (yawRate > BC.LeadTurn and -1) or (yawRate < -BC.LeadTurn and 1) or nil
@@ -658,8 +747,35 @@ local function step(m, R, dt, full, chars, dist)
 		Jm.w, Jm.air = 0, false
 	end
 	R.jumpW = Jm.w
-	if Jm.w > 0 then
-		local a, b, u = jumpKeys(Jm.s)
+	-- ===== berdiri di dua kaki belakang (setelah pemain naik): memakai jalur pose yang sama dengan lompat, tetapi kaki
+	-- belakang tetap menapak. Langsung dihentikan kalau pemain mulai jalan atau melompat.
+	local RE = CFG.Rear
+	local keys, ks = JC.Keys, Jm.s
+	R.rearing = false
+	if R.rearT then
+		if not (fz and fzG == "Idle") then
+			R.rearT += dt
+			if Jm.air or R.spd > 1.5 or m:GetAttribute("Summoner") then R.rearFade = max(0, R.rearFade - dt / RE.Cancel) end
+		end
+		if R.rearT >= RE.Time or R.rearFade <= 0 then
+			R.rearT = nil
+		else
+			local p0 = R.rearPrev or 0
+			local p = R.rearT / RE.Time
+			if p0 < RE.Land and p >= RE.Land and dist and dist <= CFG.FX.Distance then       -- kaki depan turun: derap & debu
+				for _, leg in PAIRS.F do
+					if R.hits[leg] then FX.land(m, R, leg, R.hits[leg]) end
+				end
+			end
+			R.rearPrev = p
+			R.rearing, keys, ks = true, RE.Keys, p
+			R.jumpW = smoother(R.rearT / 0.12) * smoother((RE.Time - R.rearT) / 0.15) * R.rearFade
+		end
+	else
+		R.rearPrev = 0
+	end
+	if R.jumpW > 0 then
+		local a, b, u = jumpKeys(ks, keys)
 		local function L(f) return (a[f] or 0) + ((b[f] or 0) - (a[f] or 0)) * u end
 		local JP = R.jumpPose
 		JP.Pitch, JP.Neck = math.rad(L("Pitch")), math.rad(L("Neck"))
@@ -669,7 +785,9 @@ local function step(m, R, dt, full, chars, dist)
 			for i = 1, 6 do arr[i] = math.rad(a[k][i] + (b[k][i] - a[k][i]) * u) end
 		end
 		-- kaki depan pemimpin menjulur lebih jauh saat turun (kaki depan satunya menapak duluan)
-		R.jumpReach = math.rad(JC.LeadReach or 0) * smoother((Jm.s - 0.55) / 0.45)
+		R.jumpReach = R.rearing and 0 or math.rad(JC.LeadReach or 0) * smoother((Jm.s - 0.55) / 0.45)
+		-- berdiri: kedua kaki depan menggapai bergantian
+		R.paw = R.rearing and math.rad(RE.Paw) * sin(TAU * RE.PawTimes * ks) * sin(math.pi * ks) or 0
 	end
 	-- fase siklus: frekuensi = kecepatan / panjang langkah (dicampur menurut bobot gaya jalan) -> kuku tidak meluncur
 	local strides = {}
@@ -740,7 +858,7 @@ local function step(m, R, dt, full, chars, dist)
 	end
 	-- ===== gerak badan per gaya jalan
 	local ph = R.phase
-	local bob, roll, bpitch, nod, spine, neckDown = 0, 0, 0, 0, 0, 0
+	local bob, roll, bpitch, nod, spine, neckDown, hipRoll, hipYaw = 0, 0, 0, 0, 0, 0, 0, 0
 	for _, g in GAITS do
 		local w = W[g]
 		if w > 0.001 then
@@ -753,6 +871,8 @@ local function step(m, R, dt, full, chars, dist)
 			nod += w * gp.HeadNod * sin(TAU * (gp.HeadN * q - gp.HeadShift))
 			spine += w * gp.Spine * sin(TAU * (q - (gp.SpineShift or gp.PitchShift)))
 			neckDown += w * (gp.NeckDown or 0)
+			hipRoll += w * (gp.HipRoll or 0) * sin(TAU * (q - (gp.HipRollShift or 0)))
+			hipYaw += w * (gp.HipYaw or 0) * sin(TAU * (q - (gp.HipYawShift or 0)))
 		end
 	end
 	-- napas saat diam
@@ -790,7 +910,7 @@ local function step(m, R, dt, full, chars, dist)
 	if JW > 0 then
 		local g = 1 - JW
 		bob, roll, bpitch, nod, spine, neckDown = bob * g, roll * g, bpitch * g, nod * g, spine * g, neckDown * g
-		headUp, brace = headUp * g, brace * g
+		headUp, brace, hipRoll, hipYaw = headUp * g, brace * g, hipRoll * g, hipYaw * g
 		local JP = R.jumpPose
 		bpitch += JW * JP.Pitch
 		neckDown += JW * JP.Neck
@@ -804,7 +924,7 @@ local function step(m, R, dt, full, chars, dist)
 	end
 	R.bob, R.bodyPitch, R.roll = bob, bpitch, roll
 	-- ===== lereng: badan mengikuti kemiringan tanah (raycast depan & belakang)
-	if full and (R.jump.air or R.jumpW > 0.5) then
+	if full and (R.jump.air or R.jumpW > 0.5 and not R.rearing) then
 		R.pitch = damp(R.pitch, 0, BC.SlopeSpeed, dt)   -- melayang: tidak mengikuti tanah di bawah
 	elseif full then
 		rayP.FilterDescendantsInstances = chars
@@ -819,14 +939,17 @@ local function step(m, R, dt, full, chars, dist)
 	end
 	-- ===== badan, tulang belakang, leher, kepala
 	rot(R, "Body", bpitch, 0, roll, R.AX.Body[2] * bob)
-	rot(R, "Chest", -spine * 0.5, 0, 0)
+	-- belok: tulang belakang ikut melengkung mengikuti busur belokan, bukan badan kaku yang berputar
+	local bend = R.headYaw * (BC.TurnBend or 0) * (1 - idleW) * (1 - JW)
+	rot(R, "Chest", -spine * 0.5, bend, 0)
 	local hipDrop = (I.rest.HL - I.rest.HR) * IC.RestHipDrop
-	rot(R, "Hips", spine * 0.5, 0, -hipDrop)
+	rot(R, "Hips", spine * 0.5, hipYaw - bend, hipRoll - hipDrop)
+	local tilt = {F = bpitch - spine * 0.5, H = bpitch + spine * 0.5}
 	-- leher: imbangi ayun badan, angguk per langkah, memanjang ke depan saat lari kencang (kepala tetap agak datar)
 	-- (saat lompat leher lebih ikut badan, jadi kepala ikut naik saat tolakan)
-	local neckPitch = -bpitch * (0.85 - 0.35 * JW) + nod * 0.45 + I.headP * idleW * (1 - JW) + headUp - neckDown
+	local neckPitch = -bpitch * (0.85 - 0.35 * JW) + nod + I.headP * idleW * (1 - JW) + headUp - neckDown
 	for _, nk in NECK do
-		local extra = nk[1] == "Head" and (nod * 0.55 + neckDown * 0.75) or 0
+		local extra = nk[1] == "Head" and (neckDown * 0.6 - nod * 0.5) or 0
 		rot(R, nk[1], neckPitch * nk[2] + extra, (R.headYaw + I.headY * idleW) * nk[3], -roll * 0.25 * nk[2])
 	end
 	-- telinga: kedutan acak (+ tertarik ke belakang saat lari kencang)
@@ -850,10 +973,10 @@ local function step(m, R, dt, full, chars, dist)
 	-- Langkah 2: badan depan & belakang diturunkan/dinaikkan supaya kuku yang menapak menyentuh tanah, kaki menapak
 	--            yang tanahnya lebih tinggi menekuk; lalu pose akhir dipasang. Semua di frame yang sama (tanpa jeda).
 	local fit = BC.GroundFit or 1
-	local solve = full and fit > 0 and R.jumpW < 0.5   -- melayang: kaki tidak dicocokkan ke tanah
+	local solve = full and fit > 0 and (R.jumpW < 0.5 or R.rearing)   -- melayang: kaki tidak dicocokkan ke tanah
 	if solve then
 		R.root.Transform = CFrame.fromAxisAngle(R.rootLat, -R.pitch)
-		poseLegs(R, W, ph, strides, I, brace, false)
+		poseLegs(R, W, ph, strides, I, brace, tilt, hipRoll, false)
 		rayP.FilterDescendantsInstances = chars
 		local e0 = {}
 		for _, leg in LEGS do
@@ -866,6 +989,8 @@ local function step(m, R, dt, full, chars, dist)
 		-- kuku yang baru menapak / hampir terangkat dihitung lebih ringan (bobot kontak halus), jadi saat kaki berganti
 		-- tinggi badan berubah mulus, tidak melompat ke kuku lain dalam satu frame
 		local soft = (BC.ContactSoft or 0) * R.scale
+		local down = (R.rearing and CFG.Rear.Down or BC.LiftDown) * R.scale              -- berdiri: pinggul turun jauh, kuku belakang tetap menapak
+		if R.rearing then R.lift.F = damp(R.lift.F, R.lift.H, 20 * R.jumpW, dt) end      -- badan depan ikut poros pinggul
 		for pair, legs in PAIRS do
 			local float, any = -math.huge, false
 			for _, leg in legs do
@@ -876,9 +1001,12 @@ local function step(m, R, dt, full, chars, dist)
 				end
 			end
 			if any then
-				R.lift[pair] += (clamp(-float, -BC.LiftDown * R.scale, BC.IKMax * R.scale) * fit - R.lift[pair]) * kL
+				R.lift[pair] += (clamp(-float, -down, BC.IKMax * R.scale) * fit - R.lift[pair]) * kL
 			else
 				R.lift[pair] = damp(R.lift[pair], 0, 2, dt)   -- melayang (gallop): kembali pelan ke tinggi normal
+			end
+			if R.rearing and pair == "F" and e0.FL and e0.FR then      -- berdiri: kuku depan tidak boleh menembus tanah
+				R.lift.F = max(R.lift.F, min(-min(e0.FL, e0.FR), BC.IKMax * R.scale))
 			end
 			for _, leg in legs do
 				local tgt = 0
@@ -890,13 +1018,15 @@ local function step(m, R, dt, full, chars, dist)
 			end
 		end
 	else
-		for pair in R.lift do R.lift[pair] = damp(R.lift[pair], 0, 3, dt) end
+		-- berdiri di dua kaki dilihat dari jauh (tanpa hitungan kuku): pinggul turun kira-kira sebanyak hasil hitungan dekat
+		local drop = R.rearing and -(0.6 + 1.2 * max(0, R.jumpPose.Pitch)) * R.jumpW or 0
+		for pair in R.lift do R.lift[pair] = damp(R.lift[pair], drop, R.rearing and 20 or 3, dt) end
 		for _, leg in LEGS do R.pen[leg] = damp(R.pen[leg], 0, 5, dt) end
 	end
 	R.liftAvg = (R.lift.F + R.lift.H) * 0.5
 	R.liftPitch = math.atan2(R.lift.F - R.lift.H, 2 * R.half)
 	R.root.Transform = CFrame.new(R.rootUp * R.liftAvg) * CFrame.fromAxisAngle(R.rootLat, R.liftPitch - R.pitch)
-	poseLegs(R, W, ph, strides, I, brace, true)
+	poseLegs(R, W, ph, strides, I, brace, tilt, hipRoll, true)
 	-- ===== kuku menapak -> derap & debu, dipicu FASE KAKI (bobot menapak naik melewati 0.5), bukan timer
 	local moving = 1 - (W.Idle or 0)
 	for _, leg in LEGS do
@@ -941,15 +1071,15 @@ local function riderFollow(m, R, dt)
 	local pg = (R.rp.CFrame * R.rootRest).Position
 	local pb = (R.rp.CFrame * R.bodyRest).Position
 	local Xw = CFrame.new(pg + Vector3.new(0, R.liftAvg, 0)) * CFrame.fromAxisAngle(right, R.liftPitch - R.pitch) * CFrame.new(-pg)
-		* CFrame.new(pb) * CFrame.fromAxisAngle(right, R.bodyPitch) * CFrame.fromAxisAngle(f, R.roll) * CFrame.new(-pb)
-		* CFrame.new(0, R.bob, 0)
+		* CFrame.new(pb + Vector3.new(0, R.bob, 0)) * CFrame.fromAxisAngle(right, R.bodyPitch) * CFrame.fromAxisAngle(f, R.roll) * CFrame.new(-pb)
 	local hc = hrp.CFrame
 	local lt = rc:FindFirstChild("LowerTorso")
-	if lt then   -- tinggi duduk: panggul menempel permukaan pelana
+	if lt and (R.jumpW or 0) < 0.3 then   -- tinggi duduk: panggul menempel permukaan pelana (badan kuda miring jauh: jangan diukur ulang)
 		local bottom = lt.Position - Vector3.new(0, lt.Size.Y * 0.5, 0)
 		local hit = workspace:Raycast(bottom + Vector3.new(0, 1.2, 0), Vector3.new(0, -9, 0), R.seatRP)
 		if hit and hit.Normal.Y > 0.55 then
-			R.seat = clamp(R.seat + ((hit.Position.Y + 0.1) - bottom.Y) * 0.35, -4, 3)
+			-- riderRise dikurangi dulu: kalau tidak, gerak berdiri di sanggurdi (trot naik-turun, gallop) terhapus lagi di sini
+			R.seat = clamp(R.seat + ((hit.Position.Y + 0.1) - (bottom.Y - (R.riderRise or 0))) * 0.35, -4, 3)
 		end
 	end
 	-- kaki penunggang meredam pantulan (Absorb per gaya jalan): gerak naik-turun cepat badan kuda hanya diteruskan sebagian
@@ -970,6 +1100,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local cam = workspace.CurrentCamera
 	local camPos = cam and cam.CFrame.Position or Vector3.zero
 	local chars
+	for m in pending do      -- kuda baru: siap di frame yang sama
+		if m.Parent and setup(m) then pending[m] = nil end
+	end
 	for m, R in rigs do
 		if not m.Parent or not (m:GetAttribute("Rider") or m:GetAttribute("Summoner")) or not R.rp.Parent then
 			release(m, R)
@@ -981,6 +1114,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		local ex = table.clone(chars)
 		table.insert(ex, m)
+		follow(m, R, dt, ex)
 		local d = (R.rp.Position - camPos).Magnitude
 		local L = CFG.LOD
 		R.accDt += dt
@@ -1036,7 +1170,7 @@ RunService.PreSimulation:Connect(function()
 			local JW, JP = R.jumpW or 0, R.jumpPose
 			R.riderRise = (mix("Rise") + post) * (1 - JW) + JW * JP.Rise
 			R.riderAbsorb = mix("Absorb") * (1 - JW)
-			local yaw = R.rp.AssemblyAngularVelocity.Y
+			local yaw = R.yawV or 0
 			R.steer = (R.steer or 0) + (clamp(yaw / 2.2, -1, 1) - (R.steer or 0)) * 0.15
 			local st = R.steer
 			-- condong (walk tegak, trot sedikit, gallop condong ke depan) + ikut ayun badan kuda

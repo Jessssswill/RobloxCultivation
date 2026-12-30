@@ -19,11 +19,12 @@ local function shake(dur, amp, rising)
 end
 for _, a in {"SteedCalling", "SwordCalling"} do
 	plr:GetAttributeChangedSignal(a):Connect(function()
-		if plr:GetAttribute(a) then shake(1.6, 0.7, true) end
+		if plr:GetAttribute(a) then shake(1.6, a == "SteedCalling" and 0.25 or 0.7, true) end
 	end)
 end
 for _, a in {"Mounted", "SwordRiding"} do
 	plr:GetAttributeChangedSignal(a):Connect(function()
-		if plr:GetAttribute(a) then shake(0.6, 1.8, false) end
+		-- kuda: hanya hentakan kecil saat duduk di pelana (naiknya sekarang gerakan biasa, bukan mendarat dari udara)
+		if plr:GetAttribute(a) then shake(a == "Mounted" and 0.25 or 0.6, a == "Mounted" and 0.35 or 1.8, false) end
 	end)
 end

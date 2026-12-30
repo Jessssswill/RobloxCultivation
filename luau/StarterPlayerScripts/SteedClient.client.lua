@@ -8,8 +8,31 @@ local player = Players.LocalPlayer
 local remote = RS:WaitForChild("QiRemotes"):WaitForChild("Steed")
 local armorRemote = RS:WaitForChild("QiRemotes"):WaitForChild("SteedArmor", 20)
 local CFG = require(RS:WaitForChild("SteedConfig"))
+local Path = require(RS:WaitForChild("SteedPath"))
 
-local function toggle() remote:FireServer() end
+-- turun dari kuda yang sedang berlari: kuda direm dulu sampai hampir berhenti (SteedSpeed membaca SteedHalt), baru turun
+local halting = false
+local function toggle()
+	if halting then return end
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if player:GetAttribute("Mounted") and hrp then
+		halting = true
+		player:SetAttribute("SteedHalt", true)
+		local t0 = os.clock()
+		while player:GetAttribute("Mounted") and hrp.Parent and os.clock() - t0 < CFG.Speed.HaltMax
+			and (hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > 3 do
+			RunService.Heartbeat:Wait()
+		end
+		-- true = kuda sudah berhenti di layar pemain (kecepatan yang dibaca server telat sedikit)
+		if player:GetAttribute("Mounted") then remote:FireServer((hrp.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude <= 3) end
+		task.delay(0.5, function()
+			player:SetAttribute("SteedHalt", nil)
+			halting = false
+		end)
+	else
+		remote:FireServer()
+	end
+end
 -- armor: pakai/lepas lewat server (divalidasi di SteedArmor)
 local function toggleArmor()
 	if armorRemote and player:GetAttribute("Mounted") then armorRemote:FireServer("toggle") end
@@ -79,73 +102,123 @@ player.CharacterAdded:Connect(function() sitTrack = nil task.wait(0.5) updateSit
 
 -- animasi kuda, goyang & pose penunggang: lihat StarterPlayerScripts.SteedAnimator (Tahap 2, nilai di ReplicatedStorage.SteedConfig)
 
--- ===== naik & turun kuda: lompatan melengkung (dikirim server). Naik: kaki membuka menuju pose duduk.
--- Turun: lompat ke samping kuda, kaki merapat kembali ke pose berdiri.
-local hopPose   -- {t0, dur, from, to}: campuran pose duduk (1) <-> berdiri (0) selama lompatan
-local function hop(target, dur, arc, poseFrom, poseTo)
+-- ===== memanggil, naik, turun (pose kunci: SteedConfig.Mount / Dismount)
+-- Semua client menganimasikan sendi SEMUA pemain dari atribut SteedAct + SteedActT0 (jam server). Hanya pemain itu
+-- sendiri yang memindahkan HumanoidRootPart-nya; pemain lain menerimanya lewat replikasi biasa.
+local acts = {}          -- [player] = {keys, t0, dur, side}
+local function readAct(pl)
+	local kind, t0, dur = pl:GetAttribute("SteedAct"), pl:GetAttribute("SteedActT0"), pl:GetAttribute("SteedActDur")
+	local set = kind and CFG[kind]
+	acts[pl] = set and t0 and dur and {keys = set.Keys, t0 = t0, dur = dur, side = pl:GetAttribute("SteedActSide") or -1} or nil
+end
+local function follow(pl)
+	pl:GetAttributeChangedSignal("SteedActT0"):Connect(function() readAct(pl) end)
+	readAct(pl)
+end
+Players.PlayerAdded:Connect(follow)
+for _, pl in Players:GetPlayers() do follow(pl) end
+Players.PlayerRemoving:Connect(function(pl) acts[pl] = nil end)
+
+local moving = 0
+remote.OnClientEvent:Connect(function(kind, frame, yStand, ySeat, t0, dur, side)
+	local set = CFG[kind]
 	local char = player.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart")
-	if not hrp then return end
-	local start = hrp.CFrame
-	local t0 = os.clock()
-	if CFG.Rider.LeapPose then hopPose = {t0 = t0, dur = dur, from = poseFrom, to = poseTo} end
-	while os.clock() - t0 < dur do
-		local a = (os.clock() - t0) / dur
-		local e = a * a * (3 - 2 * a)
-		local p = start.Position:Lerp(target.Position, e) + Vector3.new(0, arc * math.sin(math.pi * a), 0)
-		hrp.CFrame = CFrame.new(p) * start.Rotation:Lerp(target.Rotation, e)
-		hrp.AssemblyLinearVelocity = Vector3.zero
-		RunService.RenderStepped:Wait()
-	end
-	hrp.CFrame = target
-	hrp.AssemblyLinearVelocity = Vector3.zero
-	hopPose = nil
-end
-remote.OnClientEvent:Connect(function(kind, target, dur)
-	if kind == "leap" then
-		hop(target, dur, 5, 0, 1)
-	elseif kind == "dismount" then
-		hop(target, dur, 2.5, 1, 0)
+	if not (set and hrp) then return end
+	moving += 1
+	local id = moving
+	while workspace:GetServerTimeNow() < t0 do RunService.PreSimulation:Wait() end
+	-- turun: mulai dari saat pesan diterima, supaya awal gerakannya tidak terpotong jeda jaringan
+	if kind == "Dismount" then t0 = workspace:GetServerTimeNow() end
+	local first = Path.body(frame, Path.pose(set.Keys, 0), yStand, ySeat, side)
+	local gap = hrp.CFrame.Position - first.Position         -- pemain tidak selalu tepat di titik awal: selisihnya memudar
+	local turn = first.Rotation:Inverse() * hrp.CFrame.Rotation
+	while id == moving and hrp.Parent do
+		local t = (workspace:GetServerTimeNow() - t0) / dur
+		local fade = 1 - math.clamp(t / 0.35, 0, 1)
+		fade = fade * fade * (3 - 2 * fade)
+		local cf = Path.body(frame, Path.pose(set.Keys, t), yStand, ySeat, side)
+		hrp.CFrame = CFrame.new(gap * fade) * cf * CFrame.identity:Lerp(turn, fade)
+		hrp.AssemblyLinearVelocity, hrp.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+		if t >= 1 or (kind == "Mount" and player:GetAttribute("Mounted")) then break end
+		RunService.PreSimulation:Wait()
 	end
 end)
--- sendi untuk pose memanggil kuda & pose lompat
-local CALL_JOINTS = {RightShoulder = "RightUpperArm", RightElbow = "RightLowerArm", LeftShoulder = "LeftUpperArm",
+
+local JOINTS = {RightShoulder = "RightUpperArm", RightElbow = "RightLowerArm", LeftShoulder = "LeftUpperArm",
 	LeftElbow = "LeftLowerArm", LeftHip = "LeftUpperLeg", RightHip = "RightUpperLeg", LeftKnee = "LeftLowerLeg",
-	RightKnee = "RightLowerLeg", LeftAnkle = "LeftFoot", RightAnkle = "RightFoot"}
+	RightKnee = "RightLowerLeg", LeftAnkle = "LeftFoot", RightAnkle = "RightFoot", Waist = "UpperTorso", Neck = "Head"}
 local function joint(ch, n)
-	local part = ch:FindFirstChild(CALL_JOINTS[n])
+	local part = ch:FindFirstChild(JOINTS[n])
 	local j = part and part:FindFirstChild(n)
 	if j and (j:IsA("Motor6D") or j:IsA("AnimationConstraint")) then return j end
 end
-local A_ = CFrame.Angles
+-- k = bobot pose (1 = penuh); sisanya animasi bawaan yang sudah ditulis lebih dulu di frame ini
+local function put(ch, n, cf, k)
+	local j = joint(ch, n)
+	if j then j.Transform = k >= 1 and cf or j.Transform:Lerp(cf, k) end
+end
+local rad = math.rad
+local function A_(x, y, z) return CFrame.Angles(rad(x), rad(y), rad(z)) end
+local function ease(x)
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+local function bodyPose(ch, q, side, k)
+	local L, R = "Left", "Right"
+	if side == 1 then L, R = R, L end                        -- naik / turun dari kanan: kiri-kanan ditukar
+	local m = L == "Left" and 1 or -1
+	put(ch, L .. "Hip", A_(q.LHX, 0, -m * q.LHZ), k)
+	put(ch, R .. "Hip", A_(q.RHX, 0, m * q.RHZ), k)
+	put(ch, L .. "Knee", A_(-q.LK, 0, m * q.LKZ), k)
+	put(ch, R .. "Knee", A_(-q.RK, 0, -m * q.RKZ), k)
+	put(ch, L .. "Ankle", A_(q.LA, 0, 0), k)
+	put(ch, R .. "Ankle", A_(q.RA, 0, 0), k)
+	put(ch, L .. "Shoulder", A_(q.LSX, 0, m * q.LSZ), k)
+	put(ch, R .. "Shoulder", A_(q.RSX, 0, -m * q.RSZ), k)
+	put(ch, L .. "Elbow", A_(q.LE, 0, 0), k)
+	put(ch, R .. "Elbow", A_(q.RE, 0, 0), k)
+	put(ch, "Waist", A_(-q.W, 0, 0), k)
+	put(ch, "Neck", A_(q.W * 0.5, 0, 0), k)
+end
+local callT = {}         -- [player] = saat mulai memanggil (os.clock)
 RunService.PreSimulation:Connect(function()
-	-- pose selama lompat naik/turun (ditulis setelah animator bawaan supaya menimpanya)
-	local hp = hopPose
-	local ch0 = player.Character
-	if hp and ch0 then
-		local a = math.clamp((os.clock() - hp.t0) / hp.dur, 0, 1)
-		local k = hp.from + (hp.to - hp.from) * (a * a * (3 - 2 * a))
-		local H, K, An = CFG.Rider.Hip, CFG.Rider.Knee, CFG.Rider.Ankle
-		local tuck = math.sin(math.pi * a) * 0.35   -- lutut ditekuk lebih di puncak lompatan
-		local pose = {
-			LeftHip = A_(H[1] * k + tuck, -H[2] * k, -H[3] * k), RightHip = A_(H[1] * k + tuck, H[2] * k, H[3] * k),
-			LeftKnee = A_(K[1] * k - tuck, 0, K[3] * k), RightKnee = A_(K[1] * k - tuck, 0, -K[3] * k),
-			LeftAnkle = A_(An[1] * k, 0, An[3] * k), RightAnkle = A_(An[1] * k, 0, -An[3] * k),
-			LeftShoulder = A_(0.8 * k + 0.4 * (1 - k), 0, 0.9 * k), RightShoulder = A_(0.8 * k + 0.4 * (1 - k), 0, -0.9 * k),
-			LeftElbow = A_(0.55 * k, 0, 0), RightElbow = A_(0.55 * k, 0, 0),
-		}
-		for n, cf in pose do
-			local j = joint(ch0, n)
-			if j then j.Transform = cf end
-		end
-	end
+	local now = workspace:GetServerTimeNow()
 	for _, pl in Players:GetPlayers() do
 		local ch = pl.Character
-		if ch and pl:GetAttribute("SteedCalling") and not pl:GetAttribute("Mounted") then
-			local s = joint(ch, "RightShoulder")
-			if s then s.Transform = A_(2.7, 0, -0.2) end
-			local e = joint(ch, "RightElbow")
-			if e then e.Transform = A_(0.35, 0, 0) end
+		local act = acts[pl]
+		if ch and act and now >= act.t0 and not pl:GetAttribute("Mounted") then
+			local t = (now - act.t0) / act.dur
+			if t < 1.25 then      -- sedikit lebih lama: menahan pose duduk sampai SteedAnimator mengambil alih
+				local k = act.keys == CFG.Dismount.Keys and 1 - ease((t - 0.88) / 0.12) or ease(t / 0.12)
+				if k > 0 then bodyPose(ch, Path.pose(act.keys, t), act.side, k) end
+			end
+		end
+		if ch and pl:GetAttribute("SteedCalling") then
+			callT[pl] = callT[pl] or os.clock()
+			local t = os.clock() - callT[pl]
+			if not (act and now >= act.t0) then
+				-- bersiul: tangan kanan ke mulut, dada sedikit mengembang, lalu turun lagi dan menunggu kuda datang
+				local W = CFG.Call.Whistle
+				local k = ease(t / 0.22) * (1 - ease((t - W) / 0.35))
+				if k > 0 then
+					put(ch, "RightShoulder", A_(74, 0, -34), k)
+					put(ch, "RightElbow", A_(122, 0, 0), k)
+					put(ch, "Waist", A_(5 * ease(t / 0.3), 0, 0), k)
+					put(ch, "Neck", A_(8, 0, 0), k)
+				end
+				-- mata mengikuti kuda yang datang
+				local m = workspace:FindFirstChild("Steed_" .. pl.Name)
+				local head, rp = ch:FindFirstChild("Head"), m and m:FindFirstChild("RootPart")
+				local hrp = ch:FindFirstChild("HumanoidRootPart")
+				if head and rp and hrp and t > W then
+					local d = hrp.CFrame:PointToObjectSpace(rp.Position)
+					local yaw = math.clamp(math.deg(math.atan2(-d.X, -d.Z)), -65, 65)
+					put(ch, "Neck", A_(0, yaw, 0), ease((t - W) / 0.3))
+				end
+			end
+		else
+			callT[pl] = nil
 		end
 	end
 end)
