@@ -9,9 +9,9 @@ local Debris = game:GetService("Debris")
 local CS = game:GetService("CollectionService")
 local Core = require(script.Parent:WaitForChild("CombatCore"))
 local FX = require(script.Parent:WaitForChild("MountFX"))   -- efek panggil setara wujud iblis
-local Armor = require(script.Parent:WaitForChild("SteedArmor"))   -- armor kuda (Tahap 5): pilihan terakhir pemain
+local Armor = require(script.Parent:WaitForChild("SteedArmor"))   -- pilihan kuda & armor pemain
 local remote = RS:WaitForChild("QiRemotes"):WaitForChild("Steed")
-local TEMPLATE = game:GetService("ServerStorage"):WaitForChild("Mounts"):WaitForChild("CelestialSteed")
+local HORSES = RS:WaitForChild("SteedHorses")          -- Model tiap kuda; daftarnya di SteedConfig.Horses
 local SIT = 1.4           -- pusat HumanoidRootPart di atas titik pelana (studs, skala penunggang 1)
 local HORSE_K = 0.576     -- kuda diperkecil supaya proporsinya seperti kuda & orang sungguhan (gumba setinggi bahu orang)
 local RIDER_K = 1.0       -- penunggang TIDAK diperbesar lagi (Will 2026-11-12: dulu 1.25 + kuda 0.72, bangunan jadi terlihat kecil)
@@ -138,6 +138,49 @@ local function dismount(plr, smooth)
 	end
 end
 
+-- kloning kuda pilihan pemain (belum di Workspace): model, posisi pelana relatif RootPart, tinggi pelana dari tanah
+local function build(plr)
+	local id = Armor.horse(plr)
+	local m = HORSES[id]:Clone()
+	m:ScaleTo(m:GetScale() * HORSE_K)
+	m.Name = "Steed_" .. plr.Name
+	m:SetAttribute("Kuda", id)
+	m:SetAttribute("PhysProfile", "Steed")               -- surai & ekor pakai fisika pegas (BeastHairPhysics)
+	CS:AddTag(m, "HairPhysics")
+	local rel = m:GetAttribute("SeatRel")
+	return m, CFrame.new(rel.Position * HORSE_K) * rel.Rotation, m:GetAttribute("Drop") * HORSE_K
+end
+
+local function dress(plr, m)              -- armor sesuai pilihan terakhir (kuda harus sudah di Workspace)
+	local set = Armor.equipped(plr)
+	if set and Armor.owns(plr, set) then Armor.apply(m, set) end
+end
+
+local function weldRider(hrp, rp)
+	local w = Instance.new("WeldConstraint")
+	w.Name = "RiderWeld"
+	w.Part0, w.Part1 = hrp, rp
+	w.Parent = rp
+end
+
+-- tukar kuda yang sedang dinaiki kalau pemain memilih kuda lain di menu
+local function swap(plr)
+	local a = active[plr]
+	local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not (a and hrp and a.model.Parent) or a.model:GetAttribute("Kuda") == Armor.horse(plr) then return end
+	local m, rel = build(plr)
+	local rp = m.RootPart
+	m:SetAttribute("Rider", plr.UserId)
+	a.model:Destroy()
+	a.model = m
+	m.Parent = workspace
+	-- posisi dipasang SESUDAH masuk Workspace: di luar Workspace las belum aktif, jadi bagian lain tidak ikut pindah
+	rp.CFrame = hrp.CFrame * CFrame.new(0, -SIT * RIDER_K, 0) * rel:Inverse()
+	weldRider(hrp, rp)
+	dress(plr, m)
+	puff(rp.Position)
+end
+
 local function mount(plr)
 	local char = plr.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -176,8 +219,7 @@ local function mount(plr)
 	end
 	if not (char.Parent and hum.Health > 0) then return abort() end
 	-- 2) kuda muncul di depan dari awan emas lalu menyongsong lurus ke arah pemain
-	local m = TEMPLATE:Clone()
-	m:ScaleTo(m:GetScale() * HORSE_K)
+	local m, rel, drop = build(plr)
 	local rp = m.RootPart
 	local rootBone = rp:FindFirstChild("Root")
 	local body, neck = rp:FindFirstChild("Body", true), rp:FindFirstChild("Neck", true)
@@ -191,8 +233,6 @@ local function mount(plr)
 	local dir = -look                                   -- arah lari kuda: menuju (lalu melewati) pemain
 	local ignore = {m}
 	for _, p in Players:GetPlayers() do if p.Character then table.insert(ignore, p.Character) end end
-	local rel, drop = m:GetAttribute("SeatRel"), m:GetAttribute("Drop") * HORSE_K
-	rel = CFrame.new(rel.Position * HORSE_K) * rel.Rotation
 	-- jarak datar titik pelana di depan pusat RootPart (sepanjang arah lari)
 	local seatAhead = facing(dir):VectorToWorldSpace(rel.Position):Dot(dir)
 	local meet = Vector3.new(hrp.Position.X, 0, hrp.Position.Z)          -- titik pertemuan: tempat pemain berdiri
@@ -200,14 +240,10 @@ local function mount(plr)
 	local y0 = groundY(startXZ, ignore, hrp.Position.Y - 3)
 	rp.Anchored = true
 	rp.CFrame = CFrame.new(startXZ.X, y0 + footOff, startXZ.Z) * facing(dir)
-	m.Name = "Steed_" .. plr.Name
 	m:SetAttribute("Summoner", plr.UserId)
 	m:SetAttribute("AnimSpeed", RUN)
-	m:SetAttribute("PhysProfile", "Steed")               -- surai & ekor pakai fisika pegas (BeastHairPhysics)
-	CS:AddTag(m, "HairPhysics")
 	m.Parent = workspace
-	local armorSet = Armor.equipped(plr)              -- pakai armor sesuai pilihan terakhir (DataStore)
-	if armorSet and Armor.owns(plr, armorSet) then Armor.apply(m, armorSet) end
+	dress(plr, m)
 	puff(rp.Position)
 	FX.impact(rp.Position, "Steed", 16, Vector3.new(rp.Position.X, y0, rp.Position.Z))
 	local trail = Instance.new("ParticleEmitter")
@@ -261,10 +297,7 @@ local function mount(plr)
 	-- 4) mendarat di pelana sambil kuda masih berlari: las, lepas anchor, bawa momentum lari
 	hrp.CFrame = rp.CFrame * rel * CFrame.new(0, SIT * RIDER_K, 0)
 	rp.Anchored = false
-	local w = Instance.new("WeldConstraint")
-	w.Name = "RiderWeld"
-	w.Part0, w.Part1 = hrp, rp
-	w.Parent = rp
+	weldRider(hrp, rp)
 	hrp.AssemblyLinearVelocity = dir * RUN * 0.8
 	m:SetAttribute("Rider", plr.UserId)          -- Rider dulu, baru Summoner dihapus (client tidak kehilangan rig animasi)
 	m:SetAttribute("AnimSpeed", nil)
@@ -274,6 +307,7 @@ local function mount(plr)
 	active[plr] = {model = m, hip = hip, scale = scale0}
 	puff(rp.Position)
 	FX.impact(hrp.Position, "Steed", 28, Vector3.new(rp.Position.X, groundY(rp.Position, ignore, y0), rp.Position.Z))
+	swap(plr)                                 -- pemain sempat memilih kuda lain selama kuda ini berlari datang
 end
 
 remote.OnServerEvent:Connect(function(plr)
@@ -283,7 +317,8 @@ remote.OnServerEvent:Connect(function(plr)
 	if active[plr] then dismount(plr, true) else mount(plr) end
 end)
 
-Players.PlayerAdded:Connect(function(plr)
+local function added(plr)
+	plr:GetAttributeChangedSignal("SteedHorse"):Connect(function() swap(plr) end)
 	plr.CharacterRemoving:Connect(function()
 		local a = active[plr]
 		active[plr], calling[plr] = nil, nil
@@ -291,7 +326,9 @@ Players.PlayerAdded:Connect(function(plr)
 		plr:SetAttribute("SteedCalling", nil)
 		if a and a.model then a.model:Destroy() end
 	end)
-end)
+end
+Players.PlayerAdded:Connect(added)
+for _, p in Players:GetPlayers() do added(p) end
 Players.PlayerRemoving:Connect(function(plr)
 	local a = active[plr]
 	if a and a.model then a.model:Destroy() end

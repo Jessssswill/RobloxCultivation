@@ -1,5 +1,5 @@
 -- SteedArmorServer (Script, ServerScriptService): jembatan RemoteEvent QiRemotes.SteedArmor -> modul SteedArmor.
--- Muat pilihan armor saat pemain masuk, simpan berkala (10 dtk bila ada perubahan), saat keluar, dan saat server tutup.
+-- Muat pilihan kuda & armor saat pemain masuk, simpan berkala (10 dtk bila ada perubahan), saat keluar, dan saat server tutup.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Armor = require(script.Parent:WaitForChild("SteedArmor"))
@@ -12,14 +12,14 @@ if not remote then
 	remote.Parent = remotes
 end
 
-remote.OnServerEvent:Connect(function(plr, action, setName)
-	Armor.request(plr, action, setName)
+remote.OnServerEvent:Connect(function(plr, action, horseId, setName)
+	Armor.request(plr, action, horseId, setName)
 end)
 
 local function added(plr)
 	task.spawn(function()
-		local d = Armor.load(plr)
-		if plr.Parent then plr:SetAttribute("SteedArmor", d.equipped or nil) end
+		Armor.load(plr)
+		if plr.Parent then Armor.sync(plr) else Armor.forget(plr) end
 	end)
 end
 Players.PlayerAdded:Connect(added)

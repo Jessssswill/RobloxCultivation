@@ -354,6 +354,10 @@
 					"$path": "luau/StarterPlayerScripts/SteedClient.client.lua",
 					"$ignoreUnknownInstances": true
 				},
+				"SteedMenu": {
+					"$path": "luau/StarterPlayerScripts/SteedMenu.client.lua",
+					"$ignoreUnknownInstances": true
+				},
 				"LavaFX": {
 					"$path": "luau/StarterPlayerScripts/LavaFX.client.lua",
 					"$ignoreUnknownInstances": true

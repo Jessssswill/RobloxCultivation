@@ -248,22 +248,36 @@ C.Jump = {
 	},
 }
 
+-- ================================================================ PILIHAN KUDA (server & client)
+-- Id = nama Model di ReplicatedStorage.SteedHorses. Semua kuda memakai nama tulang yang sama, jadi animasinya bersama.
+-- Pemain memilih lewat menu (StarterPlayerScripts.SteedMenu); pilihannya disimpan oleh SteedArmor.
+C.Horses = {
+	Default = "KudaEmas",
+	MenuKey = Enum.KeyCode.N,             -- PC: buka/tutup menu kuda
+	List = {
+		{Id = "KudaEmas", Name = "Golden Steed"},
+		{Id = "KudaNagaTinta", Name = "Ink Dragon"},
+		{Id = "KudaGiokBunga", Name = "Jade Blossom"},
+	},
+}
+
 -- ================================================================ ARMOR KUDA (server & client)
--- Set armor = Model di ReplicatedStorage.SteedArmorSets (MeshPart yang di-skin ke tulang kuda yang sama, jadi ikut
--- setiap gerakan). Atribut set: Default = true -> dimiliki semua pemain; DisplayName = nama tampilan.
--- Atribut tiap MeshPart: Slot = nama Attachment titik pasang di tulang kuda (HeadArmorAttachment, NeckArmorAttachment1-3,
--- ChestArmorAttachment, FlankArmorAttachment, RumpArmorAttachment). Set baru: buat Model baru di folder itu.
+-- Model armor ada di ReplicatedStorage.SteedArmorSets dengan nama "<Id set>_<Id kuda>" (misal SisikNaga_KudaEmas), karena
+-- tiap armor dibentuk pas ke badan tiap kuda. MeshPart-nya di-skin ke tulang kuda yang sama, jadi ikut setiap gerakan.
 C.Armor = {
 	DataStore = "SteedArmor_v1",          -- DataStore pilihan & kepemilikan armor (terpisah dari data utama game)
-	Set = "GiokLangit",                   -- set yang dipasang tombol armor
+	Default = "Mingguang",                -- set yang dipasang tombol armor kalau pemain belum pernah memilih
+	Sets = {                              -- Free = true: dimiliki semua pemain; tanpa Free: harus lewat SteedArmor.grant
+		{Id = "Mingguang", Name = "Radiant Mirror", Free = true},
+		{Id = "SisikNaga", Name = "Dragon Scale", Free = true},
+		{Id = "PhoenixAwan", Name = "Cloud Phoenix", Free = true},
+	},
 	Cooldown = 1.0,                       -- detik jeda antar pakai/lepas (anti spam)
 	Key = Enum.KeyCode.J,                 -- PC: pakai/lepas (G/B/F/Q/R/Z/X/C/V/H/U/M sudah dipakai jurus & meditasi di QiClient)
 	SoundOn = {9116685061, 0.7, 1.15},    -- {id, volume, nada}: denting logam saat dipakai (Pro Sound Effects)
 	SoundOff = {9116672675, 0.7, 1.0},    -- logam dilepas (Pro Sound Effects)
 	Chime = {108306323478967, 0.45, 1.7}, -- denting qi
 	Fx = {Count = 30, Color = Color3.fromRGB(190, 240, 210), Color2 = Color3.fromRGB(255, 226, 150), Light = 3, Time = 0.6},
-	JadeTint = Color3.fromRGB(226, 242, 232),  -- warna pelat giok (dikalikan ke tekstur); 255,255,255 = putih murni (menyatu dengan bulu putih)
-	GemTint = Color3.fromRGB(140, 210, 170),   -- cakram giok di dahi (di dalam cincin emas)
 	Stats = false,                       -- murni kosmetik (pilihan Will); tidak menyentuh CombatCore
 }
 

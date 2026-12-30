@@ -1,18 +1,25 @@
--- SteedArmor (ModuleScript, ServerScriptService): pasang & lepas armor Kuda Langit di SERVER, dengan validasi,
+-- SteedArmor (ModuleScript, ServerScriptService): pilihan kuda + pasang & lepas armornya di SERVER, dengan validasi,
 -- efek (kilau qi + suara logam), dan simpanan per pemain (DataStore "SteedArmor_v1", terpisah dari data utama game).
--- Dipakai oleh: SteedArmorServer (RemoteEvent QiRemotes.SteedArmor, muat/simpan data) dan SteedServer (memasang armor
--- pilihan terakhir saat kuda dipanggil). Angka di ReplicatedStorage.SteedConfig (bagian Armor).
--- Set armor = Model di ReplicatedStorage.SteedArmorSets; MeshPart di dalamnya di-skin ke tulang kuda yang sama, jadi
--- setelah dipindah ke model kuda (dilas ke RootPart kuda) ia ikut setiap gerak animasi.
+-- Dipakai oleh: SteedArmorServer (RemoteEvent QiRemotes.SteedArmor, muat/simpan data) dan SteedServer (memunculkan kuda
+-- pilihan + armor pilihan terakhir). Daftar kuda, armor, dan angka di ReplicatedStorage.SteedConfig (Horses, Armor).
+-- Set armor = Model "<set>_<kuda>" di ReplicatedStorage.SteedArmorSets; MeshPart di dalamnya di-skin ke tulang kuda yang
+-- sama, jadi setelah dipindah ke model kuda (dilas ke RootPart kuda) ia ikut setiap gerak animasi.
+-- Atribut pemain untuk client: SteedHorse = kuda pilihan, SteedArmor = armor yang dipakai (nil = polos).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local DSS = game:GetService("DataStoreService")
 local Debris = game:GetService("Debris")
-local CFG = require(RS:WaitForChild("SteedConfig")).Armor
+local STEED = require(RS:WaitForChild("SteedConfig"))
+local CFG, HORSES = STEED.Armor, STEED.Horses
 local SETS = RS:WaitForChild("SteedArmorSets")
 
+local setById, horseById = {}, {}
+for _, v in CFG.Sets do setById[v.Id] = v end
+for _, v in HORSES.List do horseById[v.Id] = v end
+
 local M = {}
-local data = {}    -- [player] = {owned = {[set] = true}, equipped = "set" | false, loaded = bool}
+-- [player] = {owned = {[set] = true}, equipped = "set" | false, armor = set terakhir dipilih, horse = kuda, loaded = bool}
+local data = {}
 local dirty, last = {}, {}
 local store
 do
@@ -26,7 +33,7 @@ end
 
 -- ================================================================ data pemain
 function M.load(plr)
-	local d = {owned = {}, equipped = false, loaded = store == nil}
+	local d = {owned = {}, equipped = false, armor = CFG.Default, horse = HORSES.Default, loaded = store == nil}
 	data[plr] = d
 	if store then
 		for attempt = 1, 3 do
@@ -38,7 +45,10 @@ function M.load(plr)
 							if b == true and type(k) == "string" then d.owned[k] = true end
 						end
 					end
-					if type(v.equipped) == "string" then d.equipped = v.equipped end
+					-- set yang sudah tidak ada (GiokLangit, khusus kuda lama) diganti set bawaan
+					if type(v.equipped) == "string" then d.equipped = setById[v.equipped] and v.equipped or CFG.Default end
+					if setById[v.armor] then d.armor = v.armor elseif d.equipped then d.armor = d.equipped end
+					if horseById[v.horse] then d.horse = v.horse end
 				end
 				d.loaded = true
 				break
@@ -55,9 +65,9 @@ function M.save(plr)
 	local d = data[plr]
 	if not (store and d and d.loaded and dirty[plr]) then return end
 	dirty[plr] = nil
-	local payload = {owned = d.owned, equipped = d.equipped or nil, v = 1}
+	local payload = {owned = d.owned, equipped = d.equipped or nil, armor = d.armor, horse = d.horse, v = 2}
 	local ok, err = pcall(function()
-		store:UpdateAsync(key(plr), function() return payload end)
+		store:UpdateAsync(key(plr), function() return payload, {plr.UserId} end)
 	end)
 	if not ok then
 		dirty[plr] = true
@@ -74,18 +84,32 @@ function M.equipped(plr)
 	return d and d.equipped or nil
 end
 
--- pemain memiliki set ini? (set Default dimiliki semua; set lain lewat M.grant, misal dari toko/hadiah nanti)
+-- kuda pilihan pemain (nama Model di ReplicatedStorage.SteedHorses)
+function M.horse(plr)
+	local d = data[plr]
+	return d and d.horse or HORSES.Default
+end
+
+-- salin pilihan ke atribut pemain (dibaca menu, teks tombol, dan SteedServer)
+function M.sync(plr)
+	local d = data[plr]
+	if not d then return end
+	plr:SetAttribute("SteedArmor", d.equipped or nil)
+	plr:SetAttribute("SteedHorse", d.horse)
+end
+
+-- pemain memiliki set ini? (set Free dimiliki semua; set lain lewat M.grant, misal dari toko/hadiah nanti)
 function M.owns(plr, setName)
-	local set = typeof(setName) == "string" and SETS:FindFirstChild(setName)
-	if not (set and set:IsA("Model")) then return false end
-	if set:GetAttribute("Default") then return true end
+	local set = typeof(setName) == "string" and setById[setName]
+	if not set then return false end
+	if set.Free then return true end
 	local d = data[plr]
 	return d ~= nil and d.owned[setName] == true
 end
 
 function M.grant(plr, setName)
 	local d = data[plr]
-	if d and SETS:FindFirstChild(setName) then
+	if d and setById[setName] then
 		d.owned[setName] = true
 		dirty[plr] = true
 	end
@@ -107,13 +131,15 @@ function M.remove(horse)
 	for _, p in horse:GetChildren() do
 		if p:IsA("BasePart") and p:GetAttribute("SteedArmor") then p:Destroy() end
 	end
+	local tassels = horse:FindFirstChild("Tassels")
+	if tassels then tassels.Transparency = 0 end
 	horse:SetAttribute("ArmorSet", nil)
 end
 
 -- kloning set, samakan skala & posisi dengan kuda, pindahkan MeshPart-nya ke model kuda dan las ke RootPart kuda.
 -- Kuda harus sudah di Workspace (WeldConstraint yang dibuat di luar Workspace tidak menyimpan posisi).
 function M.apply(horse, setName)
-	local set = SETS:FindFirstChild(setName)
+	local set = SETS:FindFirstChild(setName .. "_" .. tostring(horse:GetAttribute("Kuda")))
 	local hrp = horse:FindFirstChild("RootPart")
 	if not (set and hrp and horse:IsDescendantOf(workspace)) then return false end
 	M.remove(horse)
@@ -126,9 +152,6 @@ function M.apply(horse, setName)
 			p.Anchored = false
 			p.Massless, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
 			p:SetAttribute("SteedArmor", setName)
-			local sa = p:FindFirstChildOfClass("SurfaceAppearance")
-			local tint = sa and (p.Name == "ChanfronGem" and CFG.GemTint or CFG.JadeTint)
-			if tint then pcall(function() sa.Color = tint end) end
 			p.Parent = horse
 			local w = Instance.new("WeldConstraint")
 			w.Name = "ArmorWeld"
@@ -137,6 +160,8 @@ function M.apply(horse, setName)
 		end
 	end
 	c:Destroy()
+	local tassels = horse:FindFirstChild("Tassels")   -- jumbai dada bawaan kuda menembus armor saat berlari
+	if tassels then tassels.Transparency = 1 end
 	horse:SetAttribute("ArmorSet", setName)
 	return true
 end
@@ -187,36 +212,39 @@ function M.fx(horse, wearing)
 end
 
 -- ================================================================ permintaan dari client (sudah divalidasi di sini)
--- action: "toggle" | "equip" | "remove";  setName: nama set (opsional untuk toggle)
-function M.request(plr, action, setName)
-	if typeof(action) ~= "string" then return end
+-- pakai set ini (false = lepas) dan ingat pilihannya; kalau kudanya sedang ada, langsung dipasang di kuda itu
+local function wear(plr, d, setName)
+	local horse = M.horseOf(plr)
+	if horse and horse:GetAttribute("ArmorSet") ~= (setName or nil) then
+		if setName then M.apply(horse, setName) else M.remove(horse) end
+		M.fx(horse, setName ~= false)
+	end
+	d.equipped = setName
+	if setName then d.armor = setName end
+	dirty[plr] = true
+end
+
+-- "toggle"                  : tombol armor, hanya saat kudanya ada
+-- "choose", kuda, set|false : tombol Choose di menu, boleh kapan saja
+function M.request(plr, action, horseId, setName)
+	local d = data[plr]
+	if not d then return end
 	local now = os.clock()
 	if last[plr] and now - last[plr] < CFG.Cooldown then return end
 	last[plr] = now
-	local d = data[plr]
-	if not d then return end
-	local horse = M.horseOf(plr)          -- harus pemilik kuda yang sedang dinaiki/dipanggil
-	if not horse then return end
 	if action == "toggle" then
-		action = horse:GetAttribute("ArmorSet") and "remove" or "equip"
+		local horse = M.horseOf(plr)
+		if not horse then return end
+		local want = not horse:GetAttribute("ArmorSet") and d.armor
+		if want and not M.owns(plr, want) then return end
+		wear(plr, d, want)
+	elseif action == "choose" then
+		if typeof(horseId) ~= "string" or not horseById[horseId] then return end
+		if setName ~= false and not M.owns(plr, setName) then return end
+		d.horse = horseId
+		wear(plr, d, setName)
 	end
-	if action == "equip" then
-		setName = typeof(setName) == "string" and setName or CFG.Set
-		if not M.owns(plr, setName) then return end   -- harus memiliki armor tersebut
-		if M.apply(horse, setName) then
-			M.fx(horse, true)
-			d.equipped = setName
-			dirty[plr] = true
-		end
-	elseif action == "remove" then
-		if horse:GetAttribute("ArmorSet") then
-			M.fx(horse, false)
-			M.remove(horse)
-			d.equipped = false
-			dirty[plr] = true
-		end
-	end
-	plr:SetAttribute("SteedArmor", d.equipped or nil)   -- untuk teks tombol di client
+	M.sync(plr)      -- SteedServer menukar kuda yang sedang dinaiki kalau SteedHorse berubah
 end
 
 return M
