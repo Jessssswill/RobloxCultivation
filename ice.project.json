@@ -61,6 +61,12 @@
 				"swordAura": {
 					"$path": "out/client/swordAura"
 				},
+				"BeastPlayer": {
+					"$path": "out/client/beastPlayer.client.luau"
+				},
+				"beast": {
+					"$path": "out/client/beast"
+				},
 				"WeaponLife": {
 					"$path": "luau/StarterPlayerScripts/WeaponLife.client.lua",
 					"$ignoreUnknownInstances": true
@@ -77,6 +83,9 @@
 			"IceLotusServer": {
 				"$path": "luau/ServerScriptService/IceLotusServer.server.lua",
 				"$ignoreUnknownInstances": true
+			},
+			"Beast": {
+				"$path": "out/server/beast"
 			}
 		}
 	}
