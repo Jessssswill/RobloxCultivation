@@ -42,7 +42,16 @@ Server mutusin gerak dan kena, terus nulis atribut `Act`, `ActFor`, `ActN`, `Aim
 - Skill V ke kawanan: semua mati termasuk yang lagi lompat, nggak ada efek yang nyangkut.
 - 85 fps di tengah kawanan. Pose makan 14 mikrodetik per serigala per frame.
 
-**Belum dites:** dua pemain, HP asli, parry pakai pencetan F yang pas (yang dites cuma atribut `ParryUntil`, atribut yang sama yang dinyalain F), pedang selain pedang es.
+**Belum dites:** dua pemain, HP asli, pedang selain pedang es. (Tombol F udah dites 31 Des, lihat bawah.)
+
+## Tes parry pakai tombol F (Play sendirian, 31 Des 2026, place versi 941)
+
+Karakter berdiri diam di tengah 4 serigala, F ditekan tiap sekitar 0,7 detik lewat alat Studio (jalur tombol asli: F -> remote -> server), 44 detik.
+
+- 48 pencetan, 41 serangan, 12 parry (6 terkaman, 6 gigitan). Semua F yang masuk 0,35 detik sebelum kena jadi parry, yang di luar itu nggak ada satu pun. Nggak ada error dari kode serigala.
+- Kebanyakan terkaman berangkat dari jarak 9-11 stud dan kena cuma 0,14-0,19 detik sesudah lompat. Jadi kalau pemain nunggu lompatnya baru pencet, udah telat.
+- **Tanda buat mencet F itu mata nyala** (arah terkunci, 0,22 detik sebelum lompat). Dari situ ke kena sekitar 0,36-0,41 detik buat terkaman dekat. Pencet pas garis merah baru muncul = kecepetan.
+- Hitungan, belum dites: reaksi 0,25-0,3 detik + ping 0,1 detik ke atas (HP) udah mepet atau telat. Kalau will ngerasa parry kesusahan, naikin `TUNE.lock` di `brain.ts` dari 0,22 ke sekitar 0,3.
 
 ## Penanda serangan melayang (dibenerin 27 Des)
 
@@ -63,7 +72,7 @@ Dites di Play 28 Des (satu pemain, PC): semua pose serangan, kawanan nyerang di 
 
 Diubah pas tes: jejak cakar dilebarin dan jadi cyan (tadinya kelihatan kayak titik-titik), jejak mata merah dipendekin (nongol di belakang badan), nyala tanda qi ikut pudar pas serigalanya tembus pandang di depan kamera.
 
-**Belum dites:** HP beneran, dua pemain, tangkis pakai F yang ditekan tangan sendiri, pedang selain pedang es. **Kurangnya:** badannya 10 stud, jadi kalau dua ekor nerkam ke titik yang sama badannya bisa saling nembus sebentar.
+**Belum dites:** HP beneran, dua pemain, pedang selain pedang es. **Kurangnya:** badannya 10 stud, jadi kalau dua ekor nerkam ke titik yang sama badannya bisa saling nembus sebentar.
 
 - 12.784 segitiga, 29 tulang, tekstur 1024 (warna, normal, cahaya). Kiri-kanan dicerminin biar hemat tekstur.
 - Beda dari v1: tanda api di dahi, tiga goresan qi di paha, rumbai telinga, kerutan geram, kaos kaki gelap, cakar melengkung, lapisan bulu halus, lubang di bulu dada ketutup.
