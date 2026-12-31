@@ -411,7 +411,7 @@ Will ngizinin upload + pasang set ini di place tes. 1 model + 8 gambar, semuanya
 | Dupa | `asapDupa()`: tiga batang ngebul tipis, ujungnya membara |
 | Garis formasi | `Neon`. Warnanya harus (62, 191, 110) biar di layar jadi hijau giok, soalnya Neon ngangkat biru kuat |
 | Arena gelap total pas malam | Dikasih cahaya bulan tipis |
-| Gambar batu di jembatan parit ketarik nyamping, kayak serat kayu | **Udah dibenerin di Blender, belum di-upload.** `balok()` di `game.py` nganggep batunya selalu manjang ke arah y. Yang berubah cuma `Plaza_Kanal__batu`. Model `Lanyun_Plaza` di Roblox masih yang lama, upload ulangnya butuh izin will. Gambar: `gambar/plaza_jembatan_sebelum_sesudah.jpg` |
+| Gambar batu di jembatan parit ketarik nyamping, kayak serat kayu | Beres, model `Lanyun_Plaza` di-upload ulang dan gantiin yang lama di place tes (izin will, 31 Des). `balok()` di `game.py` dulu nganggep batunya selalu manjang ke arah y. Yang berubah cuma `Plaza_Kanal__batu`. Model versi pertama (101589391388762) nggak dipakai lagi. Gambar: `gambar/plaza_jembatan_sebelum_sesudah.jpg` |
 | Ujung utara plaza | Pijakan polos `BalaiSementara` di `TanahTes`, sampai teras balai utama jadi |
 
 | Dilihat dari | Draw call | Segitiga |
