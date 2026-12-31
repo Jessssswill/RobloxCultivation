@@ -2,7 +2,7 @@
 
 Musuh pertama = serigala hutan (`SpiritWolf`), dipilih will 24 Des 2026. **Arah sekarang (will, 27 Des 2026):** reaksi kena pukul cukup standar game Roblox karena serigala cuma buat farming. Yang digarap serangannya, biar interaktif dan nggak ngebosenin. Rencana lama (empat reaksi per tebasan, nunggu klip donghua) batal.
 
-**Status 27 Des 2026: usulan di-OK will, udah dibangun, dites di Play, disave di Studio (versi 810).** Belum dimainin will. Langkah 4 selesai kalau will bilang lawan kawanan bikin dia harus gerak dan nggak bosen habis 10 ekor.
+**Status 27 Des 2026: usulan di-OK will, udah dibangun, dites di Play, disave di Studio (versi 810).** **Di-OK will 31 Des 2026, langkah 4 selesai.**
 
 ## Cara kerjanya
 
@@ -59,7 +59,7 @@ Karakter berdiri diam di tengah 4 serigala, F ditekan tiap sekitar 0,7 detik lew
 
 ## Model baru (diminta will 27 Des 2026)
 
-**Status: KEPASANG di serigala hutan dan disave 28 Des 2026 (place versi 819).** Serigala balok lama udah diganti di `ServerStorage.Monsters.SpiritWolf`; HP, damage, otak, dan kotak tabrakannya nggak berubah. Will belum nyoba sendiri.
+**Status: KEPASANG di serigala hutan dan disave 28 Des 2026 (place versi 819).** Serigala balok lama udah diganti di `ServerStorage.Monsters.SpiritWolf`; HP, damage, otak, dan kotak tabrakannya nggak berubah. Di-OK will 31 Des.
 
 | Aset (akun will, semua lolos moderasi) | ID |
 |---|---|
