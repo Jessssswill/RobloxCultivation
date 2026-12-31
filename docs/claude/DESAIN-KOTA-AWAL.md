@@ -1,7 +1,7 @@
 # Kota Lanyun (kota awal): desain rev 0, catatan detailing, dan bug map
 
 Dibuat 27 Des 2026. Pembaca: will, dan temen yang pegang map begitu balik liburan.
-Status: **rev 0 di-OK will 28 Des 2026, pesannya: "intinya detailingnya aja diperhatiin".** Versi ringan gerbang + pasar + pelataran depan udah kepasang di place tes, tangga besar baru jadi di Blender (31 Des, bagian 6). Map asli belum diubah.
+Status: **rev 0 di-OK will 28 Des 2026, pesannya: "intinya detailingnya aja diperhatiin".** Versi ringan gerbang + pasar + pelataran depan + tangga besar udah kepasang di place tes (tangga: 31 Des, bagian 6). Map asli belum diubah.
 
 Yang dimaksud "kota awal" di sini = hub Lanyun (`Workspace.AzureSectHub`), karena `SpawnLocation` ada di situ (1989, 1, -392). Kota Hongcheng nggak disentuh.
 
@@ -297,7 +297,7 @@ Rumput di gambar `pelataran_*.jpg` cuma pengganti dari Blender. Buat map asli: t
 | Pinus lebih gelap dan kebiruan dari Blender, dari jauh kebaca kayak daun lebar | Baru ditolong pakai pewarna hangat. Beresnya butuh tekstur `daun_hijau` yang lebih terang di upload berikutnya |
 | Pagar dan batu tepi jadi tembus pandang pas kamera skill | Itu kerjaan `SkillCameraGuard` (aturan kamera skill), bukan bug. Tapi pagarnya satu mesh, jadi yang pudar sekeliling pulau. Kalau pelataran bakal dipakai berantem, pagarnya perlu dipecah |
 
-**Tangga besar + tembok teras (31 Des, folder `game_v4/`, baru di Blender)**
+**Tangga besar + tembok teras (31 Des, folder `game_v4/`, kepasang di place tes)**
 
 Idenya: satu naga giok nanjak bareng pemain. Ekornya keluar dari ukiran ombak di kaki tangga, badannya nembus cincin giok di bordes, kepalanya nunggu di ujung atas dan nengok ke bawah, ke orang yang lagi naik. Dari jembatan terakhir di pasar, cincin bordes, cincin plaza, dan Cincin Langit sejajar jadi tiga lapis. Kodenya di `tangga.py`, tekstur barunya `tangga()` dan `jeram()` di `tekstur.py`.
 
@@ -331,14 +331,40 @@ Angkanya: seluruh gerbang + pasar + pelataran + tangga 540.239 segitiga (sebelum
 
 Gambar: `gambar/tangga_*.jpg`. Plaza, balai, cincin besar, tebing, orang, dan semak daun lebar di gambar itu masih versi detail rev 0.
 
-Belum: Studio (lantai miring tak terlihat biar jalannya mulus, air yang jalan, buih dan kabut air terjun), HP, dan sambungan parit ke kanal plaza (nunggu plaza versi game).
+**Di Studio (31 Des).** Will bilang "udah cocok" waktu ditanya boleh upload + pasang di place tes. 1 model (`Lanyun_Tangga`) + 4 gambar (`tangga` warna/normal/kasar, `jeram`), semuanya lolos moderasi, nomornya di `aset_id.json`. 555 mesh kepasang, meleset paling jauh 0,007 stud dari Blender. Izin ini cuma buat place tes.
+
+| Diukur di Play, laptop will, kualitas 21, jendela 1542x718 | Draw call (+ bayangan) | Segitiga (+ bayangan) |
+|---|---|---|
+| Titik mulai | 160 (+16) | 498 ribu (+25 ribu) |
+| Ujung pasar ke tangga | 113 (+24) | 211 ribu (+37 ribu) |
+| Kaki tangga | 93 (+24) | 121 ribu (+37 ribu) |
+| Kolam teratai | 48 | 44 ribu |
+| Puncak tangga ke gerbang | 122 (+24) | 484 ribu (+37 ribu) |
+| Dari atas | 134 (+16) | 337 ribu (+25 ribu) |
+
+Tekstur 62 MB, partikel sekitar 210. Angka ini diambil sebelum tiga lampu giok/naga dipasang. **Semua angka di tabel ini sementara, dan waktu GPU + FPS belum keukur**: jendela Studio-nya di belakang jendela lain (will lagi pakai laptopnya), padahal ngukur yang bener harus di depan. HP belum dites. Titik mulai naik dari 84 ke 160 draw call karena tangga kelihatan lewat lubang gerbang; kelihatannya masih aman, tapi ini tempat pertama yang dipangkas kalau HP berat.
+
+Tes jalan lolos: naik dan turun dua sisi, mepet pagar dalam dan luar (nggak pernah melayang), pagar + tembok + sisi tangga nahan karakter, kecebur parit dan kolam bisa lompat keluar. 18.320 titik lantai nggak ada yang bolong.
+
+| Yang dibikin / ketemu di Studio | Status |
+|---|---|
+| Anak tangga | Tabrakannya lantai miring tak terlihat, jadi jalan dan kameranya nggak kegeruduk tiap anak |
+| Air diam | Beres: `arus()` di `Pasang.lua` geser gambar `jeram` di atas Beam. Air terjun jatuh, dua parit di lereng **nanjak**, plus butiran cahaya yang ikut naik, percikan, kabut, riak |
+| Pita Beam berdiri tegak (ujungnya kayak cakar) | Beres. Lebar Beam ngikutin sumbu **Y** attachment, bukan menghadap ke Y |
+| Palang di dasar parit kebaca kayak panah jalan | Beres: lembar airnya digeser 0,17 stud, palangnya kerendam |
+| Malam: kolam gelap total, naganya tenggelam | Beres: cahaya giok dari mata air, lampu hangat di kepala naga, lampu giok di cincin bordes. Siang hampir mati |
+| Plaza belum ada | Diganti balok polos `PlazaSementara` di `TanahTes`, cuma buat place tes |
+
+Gambar: `gambar/studio_tangga_*.jpg`, airnya gerak di `gambar/studio_tangga_air.mp4`.
+
+Belum: HP, waktu GPU, sambungan parit ke kanal plaza (nunggu plaza versi game), dan di map asli tanah di bawah kolam + kaki parit harus digali sampai -1.
 
 Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
 
 ## 7. Urutan masuk Studio
 
 1. Map lama nggak dihapus. Hub baru dibangun di place terpisah dulu, biar map temen aman.
-2. Versi game: gerbang + pasar udah kepasang di place tes, pelataran depan juga, tangga besar udah jadi di Blender (bagian 6). Sisanya nyusul dengan cara yang sama: plaza, balai, Cincin Langit, kuil tebing. Seluruh kota versi detail 6,8 juta segitiga, jadi yang belum diringanin **belum** siap masuk game.
+2. Versi game: gerbang + pasar udah kepasang di place tes, pelataran depan juga, tangga besar juga (bagian 6). Sisanya nyusul dengan cara yang sama: plaza, balai, Cincin Langit, kuil tebing. Seluruh kota versi detail 6,8 juta segitiga, jadi yang belum diringanin **belum** siap masuk game.
 3. **Upload mesh dan tekstur butuh izin will.**
 4. Pasang gerbang + pasar dulu, ukur, baru plaza dan balai. Batasnya 800 ribu segitiga dan 600 draw call dari titik mulai.
 5. Pindahin NPC, portal, spawn, dan toko ke tinggi lantai yang baru. Script yang nyari `AzureSectHub` harus dicek: `SuarLanyun`, `LanyunMist`, `TownNPCs`, `DevFastTravel`.

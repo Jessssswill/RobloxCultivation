@@ -19,6 +19,8 @@ Place pakai Avatar Joint Upgrade: karakter dan rig dari CreateHumanoidModelFromD
 
 ## Tekstur Beam
 - Tekstur X jalan MELINTANG lebar beam, Y sepanjang beam. Gambar coretan horizontal jadi miring. Cuma tekstur bulat/simetris yang bener di beam.
+- `FaceCamera = false`: lebar Beam ngikutin sumbu **Y** attachment, arah lengkungnya sumbu X. Buat pita yang rebahan di lantai, Y harus nyamping, bukan ke atas (31 Des, dicoba langsung).
+- Air jalan (parit, air terjun): Beam `TextureMode.Stretch`, `CurveSize` = sepertiga panjang biar gambarnya rata, putaran per detik disamain di semua potongan biar sambungannya nggak lompat. Contoh: `arus()` di `tools/asset-scripts/KotaLanyun/studio/Pasang.lua`.
 - TextureSpeed default 1 (geser terus). Set 0 buat yang diam; SetTextureOffset(0) reset.
 - Gambar sepanjang jalur: part tipis + SurfaceGui Top-face, satu gambar ngebentang seluruh jalur, tiap kartu nunjukin irisannya. SurfaceGui satu sisi, kartu vertikal butuh kembaran. Mapping: CFrame.fromMatrix(center, dir:Cross(n), n). SurfaceGui AlwaysOnTop nggak kegambar di cutscene Ink Brush.
 
@@ -55,3 +57,8 @@ Popup palsu "Roblox Studio Disconnected / Recovery required, Error 0x89AF2" nyur
 - `Stats.SceneDrawcallCount` di Edit dengan jendela nggak fokus angkanya ngaco. Ukur di Play dengan jendela di depan.
 - Titik hitam satu-dua piksel yang berbaris lurus = celah antar segitiga (kain dua sisi yang belakangnya digeser per muka) atau piksel pinggir petak atlas yang bake-nya nyerempet tepi. Bukan kompresi. Contoh perbaikannya `VN` dan `isi_tepi()` di `tools/asset-scripts/KotaLanyun/game.py`.
 - Hiasan yang nempel di tembok wajib dicek dari depan: muka cincin gerbang pernah masuk 1,2 stud ke dalam tembok dan nggak ada yang sadar.
+
+## Kerja tanpa ngambil fokus jendela (31 Des 2026)
+- Jendela Studio di belakang: `screen_capture` tetap dapet gambar, tapi partikel nggak jalan karena Studio cuma ngegambar satu bingkai. `video_capture` di Play maksa ngegambar terus, jadi partikel dan Beam kelihatan gerak. Bingkainya diambil pakai Blender headless (laptop ini nggak punya ffmpeg).
+- Ganti isi ModuleScript di file `.rbxl` yang lagi ketutup: `tools/asset-scripts/KotaLanyun/studio/rbx_sumber.py`. Cadangin dulu filenya.
+- Plugin Rojo bisa nyambung sendiri ke place mana pun yang kebuka selama ada `rojo serve`. Place tes kota jadi kebawa skrip pedang dan serigala.
