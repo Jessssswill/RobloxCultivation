@@ -5,12 +5,13 @@ local rad = math.rad
 local C = {}
 
 -- ================================================================ KECEPATAN MENUNGGANG
--- Kuda dipercepat bertahap: walk -> trot -> canter. Tahan Shift = gallop (kecepatan maksimum dari server,
+-- Tanpa Shift: walk -> trot (berderap santai, sedikit di atas orang berjalan 17 supaya enak di dalam desa).
+-- Tahan Shift: lanjut canter -> gallop (kecepatan maksimum dari server,
 -- CombatCore.baseSpeed: menunggang 57, menunggang + Shift 68). Kecepatan tidak pernah melebihi nilai server.
 C.Speed = {
-	Walk = 6.5,          -- jalan (stud/detik); sesuai kaki kuda ini, kira-kira 1,8 m/detik kuda asli
-	Trot = 21,           -- derap
-	Canter = 36,         -- canter: batas atas kalau Shift tidak ditahan
+	Walk = 10,           -- jalan santai (stud/detik)
+	Trot = 20,           -- derap: batas atas kalau Shift tidak ditahan
+	Canter = 36,         -- canter: dilewati menuju gallop saat Shift ditahan
 	RampWalk = 0.5,      -- detik bertahan di walk setelah mulai bergerak
 	RampTrot = 1.2,      -- detik (sejak mulai bergerak) sampai trot
 	RampCanter = 2.0,    -- detik sampai canter
@@ -22,7 +23,7 @@ C.Speed = {
 	BrakeRelease = 55,   -- tombol gerak dilepas: kuda tidak berhenti mendadak, meluncur lurus sambil mengerem sebesar ini
 	CoastMin = 3,        -- di bawah kecepatan ini kuda langsung berhenti saat tombol dilepas
 	SlowStick = 0.55,    -- joystick HP ditekan kurang dari ini = jalan pelan saja
-	WalkKey = Enum.KeyCode.LeftControl,   -- PC: tahan untuk jalan pelan
+	WalkKey = Enum.KeyCode.CapsLock,      -- PC: tekan sekali = jalan santai, tekan lagi (atau Shift) = kembali berderap
 	TurnSlow = 5.0,      -- laju belok paling cepat saat pelan (rad/detik): kuda berbelok membentuk busur, tidak berputar di tempat
 	TurnFast = 2.9,      -- laju belok saat gallop penuh: makin kencang makin lebar beloknya
 	TurnEase = 7, TurnJerk = 18,   -- belokan mulai pelan lalu makin cepat (rad/detik^2), melunak menjelang arah tujuan
@@ -33,7 +34,7 @@ C.Speed = {
 -- ================================================================ PERGANTIAN GAYA JALAN (berdasar kecepatan nyata kuda)
 C.Gait = {
 	IdleBelow = 0.6,     -- di bawah ini kuda diam (idle)
-	WalkToTrot = 11,     -- batas walk/trot (stud/detik)
+	WalkToTrot = 13,     -- batas walk/trot (stud/detik)
 	TrotToCanter = 28,   -- batas trot/canter
 	CanterToGallop = 46, -- batas canter/gallop
 	Hysteresis = 2,      -- jarak supaya tidak bolak-balik di sekitar batas

@@ -1,6 +1,6 @@
 -- SteedSpeed: kecepatan menunggang naik bertahap supaya walk, trot, canter, gallop benar-benar terlihat.
--- Mulai walk -> trot -> canter dalam ~2 detik; tahan Shift = gallop (kecepatan maksimum server);
--- tahan Ctrl (PC) atau joystick HP ditekan sedikit = jalan pelan. Tombol T, WASD/joystick, Shift tidak berubah.
+-- Mulai walk -> trot (berderap santai); tahan Shift = canter -> gallop (kecepatan maksimum server);
+-- Caps Lock ditekan sekali (PC) atau joystick HP ditekan sedikit = jalan santai. Caps Lock lagi atau Shift = kembali.
 -- Tombol gerak dilepas: kuda tidak berhenti mendadak, tetapi meluncur lurus sambil mengerem (gallop -> canter -> trot ->
 -- walk -> diam). Ditekan lagi saat meluncur: kecepatan lanjut dari kecepatan saat itu.
 -- Skrip ini hanya MENURUNKAN WalkSpeed lokal di bawah nilai server (CombatCore.baseSpeed), tidak pernah melebihinya.
@@ -22,6 +22,7 @@ local coastDir   -- arah meluncur (nil = tidak meluncur)
 local heading    -- arah jalan kuda sekarang (menyusul arah tombol sedikit demi sedikit)
 local offTurn = 0   -- selisih arah tombol dengan arah kuda (rad)
 local turnV = 0     -- laju putar sekarang (rad/detik), naik & turun bertahap
+local walkMode = false   -- jalan santai dipilih dengan Speed.WalkKey
 local HST = Enum.HumanoidStateType
 local GROUND_STATES = {[HST.Running] = true, [HST.RunningNoPhysics] = true, [HST.Landed] = true, [HST.Jumping] = true, [HST.Freefall] = true}
 
@@ -82,12 +83,17 @@ end
 if player.Character then task.spawn(bind, player.Character) end
 player.CharacterAdded:Connect(bind)
 
+UIS.InputBegan:Connect(function(input, gp)
+	if gp or input.KeyCode ~= CFG.Speed.WalkKey or UIS:GetFocusedTextBox() then return end
+	if player:GetAttribute("Mounted") then walkMode = not walkMode end
+end)
+
 local function ramp(t, sprint, maxS)
 	local S = CFG.Speed
 	if t < S.RampWalk then return S.Walk end
 	if t < S.RampTrot then return S.Walk + (S.Trot - S.Walk) * (t - S.RampWalk) / (S.RampTrot - S.RampWalk) end
+	if not sprint then return math.min(S.Trot, maxS) end
 	if t < S.RampCanter then return S.Trot + (S.Canter - S.Trot) * (t - S.RampTrot) / (S.RampCanter - S.RampTrot) end
-	if not sprint then return math.min(S.Canter, maxS) end
 	if t < S.RampGallop then return S.Canter + (maxS - S.Canter) * (t - S.RampCanter) / (S.RampGallop - S.RampCanter) end
 	return maxS
 end
@@ -151,7 +157,7 @@ RunService.Heartbeat:Connect(function(dt)
 			written = nil
 			if serverMax then hum.WalkSpeed = serverMax end
 		end
-		cur, holdT, coastDir, accNow = 0, 0, nil, 0
+		cur, holdT, coastDir, accNow, walkMode = 0, 0, nil, 0, false
 		return
 	end
 	local S = CFG.Speed
@@ -162,6 +168,7 @@ RunService.Heartbeat:Connect(function(dt)
 		raw, mv = raw or Vector3.zero, 0
 	end
 	local sprint = player:GetAttribute("Sprinting") == true
+	if sprint then walkMode = false end      -- Shift selalu menang: langsung lari lagi
 	local target
 	if mv < 0.05 then
 		target, holdT = 0, 0
@@ -180,9 +187,9 @@ RunService.Heartbeat:Connect(function(dt)
 		if coastDir or (holdT == 0 and cur > S.Walk) then holdT = rampTime(cur, sprint, maxS) end   -- lanjut dari kecepatan saat ini
 		coastDir = nil
 		holdT += dt
-		local slow = UIS:IsKeyDown(S.WalkKey) or (mv < S.SlowStick and UIS.TouchEnabled)
+		local slow = walkMode or (mv < S.SlowStick and UIS.TouchEnabled)
 		target = slow and S.Walk or ramp(holdT, sprint, maxS)
-		if slow then holdT = math.min(holdT, S.RampWalk) end   -- lepas Ctrl: naik lagi dari walk
+		if slow then holdT = math.min(holdT, S.RampWalk) end   -- keluar dari jalan santai: naik lagi dari walk
 		local test = workspace:GetAttribute("SteedTestSpeed")
 		if type(test) == "number" then target = test end
 		target *= 1 - S.TurnDrag * math.clamp((offTurn - 0.6) / 2, 0, 1)      -- berbalik arah: melambat dulu
