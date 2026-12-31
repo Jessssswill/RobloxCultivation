@@ -297,3 +297,83 @@ def daun_hijau(n=1024, seed=81):
     k = al > 0
     for a, b in ((0, n), (n, W)): f = col[:, a:b][k[:, a:b]].mean(0); col[:, a:b][~k[:, a:b]] = f
     return col, al
+
+
+# ------------------------------------------------ tangga besar: anak tangga, tembok susun, kelopak, lereng naga, sisik, teratai
+TB = dict(undak=(.05, 2.25), susun=(2.35, 5.95), kelopak=(6.05, 7.25), ombak=(7.35, 11.55), lereng=(11.65, 17.85), sisik=(7.35, 10.55))      # baris (v)
+TS = dict(ombak=(0., 7.8, 7.35, 11.55), lereng=(0., 7.8, 11.65, 17.85), sisik=(7.94, 18., 7.35, 10.55), kundak=(8.1, 12.5, 10.65, 12.85), daun=(12.7, 15.3, 10.65, 13.25), bunga=(15.5, 16.7, 10.65, 12.25), biji=(16.9, 17.9, 10.65, 11.65), kulit=(8.1, 12.5, 13., 17.4), karang=(12.7, 17.9, 13.4, 17.9))      # potongan (u0, u1, v0, v1)
+INJAK, HIDUNG = 1.30, 1.38      # di baris undak: 0..INJAK muka injak, ..HIDUNG serong, sisanya muka tegak
+SISIK = 2.6                     # di baris sisik: 0..SISIK sisik (perut ke punggung), 2.7..3.2 pelat perut
+
+
+def tangga(n=2048, seed=91):
+    s = n / PB; F = np.float32; Y, X = np.mgrid[0:n, 0:n].astype(F) / F(s); rng = np.random.default_rng(seed); N, W, M, B, G = pnoise(n, 7, 6, seed), pnoise(n, 3, 3, seed + 1), pnoise(n, 46, 4, seed + 2), pnoise(n, 210, 2, seed + 3), pnoise(n, 26, 4, seed + 4); Z = lambda: np.zeros((n, n), F)
+    def garis_(g_, s_, L_, w_): [coret(g_, s_, [(a_[::2], b_[::2])], w_) for a_, b_ in L_]
+    rel, tint, aus, nat, lum, halus = Z(), np.ones((n, n), F), Z(), Z(), Z(), Z(); t = np.clip(.42 + .17 * N + .15 * W, 0, 1); gomp = .10 * ss(1.0, 2.4, G + .35 * M); acak = .017 * M + .008 * B; col = mixc((.60, .56, .475), (.47, .44, .385), t).astype(F); rough = (.80 + .05 * N).astype(F); bebas = Z()      # bebas = 1: warnanya diatur sendiri, aus batu nggak ikut
+    def tepi(sl, d, lebar=.07, dalam=.07): q = d - gomp[sl] * .8 - acak[sl]; rel[sl] += (ss(0, lebar, q) - 1) * dalam; aus[sl] = np.maximum(aus[sl], ss(.15, .03, d + acak[sl] * 2.5) * (.3 + .6 * ss(-.9, .7, G[sl] + .4 * M[sl])))
+    def baris(k): a, b = TB[k]; return np.s_[round(a * s):round(b * s)], a, b
+    def pot(k): x0, x1, v0, v1 = TS[k]; q = (slice(round(v0 * s), round(v1 * s)), slice(round(x0 * s), min(n, round(x1 * s)))); return q, X[q] - F(x0), Y[q] - F(v0), x1 - x0, v1 - v0
+    def balok_(sl, xs, v0, v1, v):      # sebaris batu, sambungan tegaknya di xs
+        xs = list(xs) + [PB + xs[0]]; x = (X[sl] - xs[0]) % PB + xs[0]; m_ = (v >= v0) & (v < v1); d = np.min([np.abs(x - q) for q in xs], 0) - .02; e = np.minimum(d, np.minimum(v - v0, v1 - v))
+        for i in range(len(xs) - 1): tint[sl] *= np.where(m_ & (x >= xs[i]) & (x < xs[i + 1]), rng.uniform(.84, 1.10), 1)
+        return m_, d, e
+    # anak tangga: muka injak aus di tengah, hidungnya rompal, kaki muka tegaknya gelap
+    sl, a, b = baris("undak"); v = Y[sl] - a; m_, d, e = balok_(sl, (.0, 4.1, 7.6, 11.9, 15.2), 0, 2.2, v); tepi(sl, np.minimum(d, np.abs(v - (INJAK + HIDUNG) / 2) + .02), .08, .085); nat[sl] = ss(.035, .008, d + acak[sl] * .4); halus[sl] = ss(.15, .7, v) * ss(HIDUNG, 1.0, v) * ss(-.6, 1., W[sl]); tint[sl] *= 1 - .34 * ss(.20, .0, v + .05 * N[sl]) - .30 * ss(1.85, 2.2, v + .05 * N[sl]); lum[sl] = ss(.16, .0, v + .05 * G[sl]) * ss(.1, 1.2, W[sl] + .5 * G[sl]) * .7
+    rel[sl] -= ss(.028, .010, np.abs(v - 1.50)) * .05 + ss(.028, .010, np.abs(v - 1.05)) * .035
+    # tembok susun: dua lapis batu 1,8, nyambung ke atas juga
+    sl, a, b = baris("susun"); v = Y[sl] - a
+    for j, xs in enumerate(((.4, 3.6, 6.1, 9.8, 12.9, 15.6), (1.9, 4.9, 8.2, 11.1, 14.4, 17.3))): m_, d, e = balok_(sl, xs, j * 1.8, j * 1.8 + 1.8, v); q = e - gomp[sl] * .4 - acak[sl] * .7; rel[sl] += np.where(m_, (ss(0, .10, q) - 1) * .10, 0); aus[sl] = np.where(m_, np.maximum(aus[sl], ss(.20, .05, e + acak[sl] * 2.5) * .5), aus[sl]); nat[sl] = np.where(m_, np.maximum(nat[sl], ss(.030, .004, e + acak[sl] * .4) * .72), nat[sl]); lum[sl] = np.where(m_, ss(.22, .02, e + .04 * G[sl]) * ss(.6, 1.8, W[sl] + .5 * G[sl]) * .6, lum[sl])
+    # kelopak teratai telungkup, 16 lembar
+    sl, a, b = baris("kelopak"); v = Y[sl] - a; H = b - a; p = PB / 16
+    for j, (g_, v1) in enumerate(((.5, 1.08), (0., .98))):
+        x = ((X[sl] / p + g_) % 1 - .5) * 2; bts = .10 + (v1 - .10) * 1. * (1 - np.abs(x) ** 2.6 * .9); m_ = (v > H - bts - .02) if j else (v > H - bts - .02); d = v - (H - bts); q = ss(0, .05, d); rel[sl] = np.where(m_, .05 * j + .075 * q * (1 - .55 * x * x) - .02, rel[sl]); aus[sl] = np.where(m_, ss(.10, .02, d) * .9 + .35 * ss(.10, .0, np.abs(x)), aus[sl]); tint[sl] = np.where(m_, 1 - .26 * ss(.55, 1., v / H) - (.16 * ss(.7, 1., np.abs(x))), tint[sl] * .72)
+    tepi(sl, H - v, .05, .05)
+    # lereng naga: batu gelap. ombak di dasar, awan di atasnya (nyambung ke atas)
+    gl = [mixc((.185, .225, .24), (.115, .148, .165), t[pot(k)[0]]) for k in ("ombak", "lereng")]
+    q, x, v, w, H = pot("ombak"); R = w / 8 * .98; hg = np.zeros_like(x); gr = np.zeros_like(x); top = np.full_like(x, -1)
+    for j in range(6):      # baris depan (bawah) nutupin yang belakang
+        y0 = 2.55 - .52 * (5 - j) + 0.; cx = (np.floor(x / (w / 8) + .5 * (j % 2)) + .5 - .5 * (j % 2)) * (w / 8); d = np.hypot(x - cx, v - y0) / R; m_ = (d < 1) & (v > y0 - .55); L_ = np.max([ss(.085, .03, np.abs(d - k)) for k in (.93, .68, .43, .16)], 0); hg = np.where(m_ & (j >= 0), .02 + .012 * (5 - j) + .05 * L_, hg) if j == 0 else np.where(m_, .02 + .05 * L_, hg); gr = np.where(m_, L_, gr); top = np.where(m_, 1, top)
+    g = Z(); x0, _, v0, _ = TS["ombak"]; L = []
+    for cx, cy, r, e in ((.9, 3.25, .42, 1), (2.15, 3.05, .30, 1), (6.9, 3.25, .42, -1), (5.65, 3.05, .30, -1), (.35, 3.0, .2, -1), (7.45, 3.0, .2, 1)): L.append(ikal(x0 + cx, v0 + cy, r, e, ekor=1.5, naik=.5))      # jambul ombak
+    for cx, cy, r in ((1.55, 3.72, .07), (2.55, 3.62, .05), (6.2, 3.72, .07), (5.2, 3.62, .05), (3.2, 3.9, .05), (4.7, 3.95, .06)): L.append(bulat(x0 + cx, v0 + cy, r))      # percikan
+    garis_(g, s, L, .075); g = g[q]; gunung = np.zeros_like(x)
+    for cx, h_, l_ in ((3.9, 3.7, .95), (3.05, 3.0, .75), (4.75, 3.0, .75)): d = h_ - np.abs(x - cx) / l_ * 2.1 - v + .10 * np.sin(v * 9 + cx * 5); m_ = d > 0; gunung = np.where(m_, 1, gunung); hg = np.where(m_, .10 + .05 * ss(0, .1, d) + .04 * np.cos(d * 14) * ss(.05, .3, d), hg); gr = np.where(m_, np.maximum(ss(.12, .02, d), ss(.3, .9, np.cos(d * 14)) * .55), gr)      # tiga puncak karang di tengah ombak
+    rel[q] = hg + g * .07; pk = np.maximum(gr * .75, g); col[q] = gl[0] * (1 - .55 * pk[..., None]) + np.array((.47, .52, .50)) * .55 * pk[..., None]; bebas[q] = 1; tepi(q, np.minimum(x, w - x), .05, .05)
+    q, x, v, w, H = pot("lereng"); hc = int(round((H + 6) * s)); g = np.zeros((hc, n), F); gum = np.zeros_like(x); L = []
+    for cx, cy, r, e in ((1.45, 1.1, .56, 1), (5.95, 2.5, .60, -1), (2.3, 4.25, .58, 1), (6.4, 5.35, .44, -1)):      # awan ruyi: tiga ikal bertumpuk + ekor panjang
+        A = [(cx, cy, r, e), (cx + e * r * 1.75, cy - r * .42, r * .72, -e), (cx - e * r * 1.45, cy - r * .55, r * .58, e)]
+        for dy in (-H, 0, H):
+            for a_, b_, r_, e_ in A:
+                y_ = b_ + dy + 3
+                if 1. < y_ < H + 5: L.append(ikal(a_, y_, r_, e_, ekor=1.0, naik=.3)); gum = np.maximum(gum, ss(1.32, 1.18, np.hypot(x - a_, v - b_ - dy) / r_))
+            y_ = cy + dy + 3
+            if 1.4 < y_ < H + 4.6: tt = np.linspace(0, 1, 40); L += [(cx + e * r * (2.2 + 3.0 * tt), y_ - r * (1.15 + k_) - .12 * np.sin(tt * 5)) for k_ in (0., .45)]
+    garis_(g, s, [(np.clip(a_, .12, w - .12), b_) for a_, b_ in L], .062); g = g[round(3 * s):round(3 * s) + x.shape[0], :x.shape[1]]; gum = gum * ss(.02, .10, np.minimum(x, w - x)); rel[q] = .045 * gum + .06 * g; pk = np.maximum(.30 * gum, g); col[q] = gl[1] * (1 - .55 * pk[..., None]) + np.array((.47, .52, .50)) * .55 * pk[..., None]; bebas[q] = 1
+    # sisik naga: giok. u ke arah kepala, v 0 tepi perut, SISIK punggung. Sisik yang lebih dekat kepala nutupin yang di belakangnya
+    q, x, v, w, H = pot("sisik"); sa, sb_ = .625, .65; R = .47; dk = np.full_like(x, 9); idx = np.zeros_like(x)
+    k0 = np.ceil(x / sa)
+    for i in range(-1, 4):      # dari ekor ke kepala, yang belakangan menang
+        k = k0 + i; o = .5 * (k % 2); m = np.round(v / sb_ - o); uc, vc = k * sa, (m + o) * sb_; d = np.hypot((x - uc) / 1.62, v - vc) / R; h_ = (d < 1) & (x <= uc + .12); dk = np.where(h_, d, dk); idx = np.where(h_, (k % 16) * 7 + m, idx)
+    ada = dk < 1; tn = .80 + .34 * ((np.sin(idx * 12.9898) * 43758.5453) % 1); g1 = mixc((.085, .285, .225), (.20, .44, .345), np.clip(.5 + .22 * N[q] + .2 * W[q], 0, 1)) * tn[..., None]; bb = ss(.72, .95, dk) * ada; g1 = g1 * (1 - .62 * bb[..., None]) + np.array((.55, .74, .60)) * .62 * bb[..., None]; urat = ss(.09, .0, np.abs(v - np.round(v / sb_ * 2) / 2 * sb_)) * 0
+    hs = np.where(ada, .03 + .075 * dk ** 1.6, 0); g1 *= (.62 + .38 * ss(.05, .55, dk))[..., None]; g1 = np.where(ada[..., None], g1, np.array((.05, .15, .12)))
+    pr = v > 2.65; f = (x / .5) % 1; hp = .07 * np.sqrt(np.clip(1 - (2 * f - 1) ** 2, 0, 1)); gp = mixc((.50, .58, .44), (.66, .70, .56), np.clip(.5 + .25 * N[q], 0, 1)) * (.55 + .45 * ss(0, .25, np.minimum(f, 1 - f)))[..., None]; rel[q] = np.where(pr, hp, hs); col[q] = np.where(pr[..., None], gp, g1); bebas[q] = 1; rough[q] = .34 + .05 * N[q] + .25 * (~ada & ~pr)
+    # karpet anak tangga: gelap, cincin + awan di muka injak, awan di muka tegak
+    q, x, v, w, H = pot("kundak"); x0, _, v0, _ = TS["kundak"]; e = np.minimum(x, w - x); gk = ss(.30, .33, e); c2 = mixc((.19, .225, .235), (.13, .16, .175), t[q]); col[q] = col[q] * (1 - gk[..., None]) + c2 * gk[..., None]; tepi(q, np.minimum(e, np.abs(v - (INJAK + HIDUNG) / 2) + .02), .06, .07); rel[q] -= ss(.03, .012, np.abs(e - .315)) * .06; nat[q] = ss(.03, .008, e + acak[q] * .4); g = Z(); cx = x0 + w / 2
+    garis_(g, s, [bulat(cx, v0 + .66, .40), bulat(cx, v0 + .66, .16), bulat(cx, v0 + 1.80, .20), bulat(cx, v0 + 1.80, .07)] + [ikal(cx + e_ * a_, v0 + b_, r, e_ * f_, ekor=1.6, naik=.6) for e_ in (-1, 1) for a_, b_, r, f_ in ((.92, .70, .28, 1), (1.45, .50, .18, 1), (.55, 1.80, .17, 1), (1.05, 1.78, .20, 1), (1.52, 1.82, .13, -1))], .045); g = g[q]; rel[q] += g * .06; pk = g * gk; col[q] = col[q] * (1 - .55 * pk[..., None]) + np.array((.45, .47, .45)) * .55 * pk[..., None]; tint[q] *= 1 - .30 * ss(.18, .0, v) - .28 * ss(1.85, 2.2, v); bebas[q] = gk
+    # daun teratai (bundar, urat dari tengah), kelopak bunga, bonggol biji
+    q, x, v, w, H = pot("daun"); d = np.hypot(x - w / 2, v - H / 2) / (w / 2); an = np.arctan2(v - H / 2, x - w / 2); ur = ss(.10, .02, np.abs(((an / math.tau * 14) % 1) - .5) * 2 * np.clip(d, .15, 1)) * ss(.95, .8, d); c = mixc((.085, .215, .085), (.20, .37, .13), np.clip(.35 + .5 * d + .16 * N[q], 0, 1)); c = c * (1 - .35 * ur[..., None]) + np.array((.42, .56, .24)) * .35 * ur[..., None]; k = ss(.88, .99, d); c = c * (1 - .5 * k[..., None]) + np.array((.40, .42, .16)) * .5 * k[..., None]; col[q] = c; rel[q] = .05 * ur + .10 * d ** 2; bebas[q] = 1; rough[q] = .42
+    q, x, v, w, H = pot("bunga"); f = v / H; c = mixc((.90, .84, .74), (.86, .36, .42), ss(.25, 1.0, f + .06 * N[q])); ur = ss(.35, .9, np.cos((x - w / 2) * (34 - 14 * f))) * .12; col[q] = c * (1 - ur)[..., None]; rel[q] = 0; bebas[q] = 1; rough[q] = .55
+    q, x, v, w, H = pot("biji"); col[q] = np.array((.80, .58, .16)) * (.8 + .2 * ss(.2, .8, np.cos(x * 19) * np.cos(v * 19)))[..., None]; rel[q] = 0; bebas[q] = 1
+    # kulit kepala naga: giok berkerut halus; karang basah
+    q, x, v, w, H = pot("kulit"); c = mixc((.115, .335, .265), (.27, .51, .40), np.clip(.5 + .24 * N[q] + .16 * W[q], 0, 1)); pa, pb = .30, .26; j_ = np.floor(v / pb); xx = (x / pa + .5 * (j_ % 2)) % 1 - .5; yy = v / pb - j_ - .5; dd = np.hypot(xx * 1.05, yy); kr = ss(.36, .60, dd + .05 * N[q]) * ss(-1.6, .4, W[q] + .5 * N[q]); col[q] = c * (1 - .34 * kr)[..., None] * (1 + .04 * M[q])[..., None]; rel[q] = -.035 * kr; bebas[q] = 1; rough[q] = .34 + .05 * N[q]
+    q, x, v, w, H = pot("karang"); c = mixc((.30, .31, .28), (.17, .185, .18), np.clip(.5 + .3 * N[q] + .15 * G[q], 0, 1)); lm = ss(.2, 1.4, W[q] + .5 * G[q]) * .7; col[q] = c * (1 - lm[..., None]) + np.array((.115, .17, .06)) * (1 + .25 * M[q])[..., None] * lm[..., None]; rel[q] = .05 * N[q] + .03 * G[q]; bebas[q] = 1; rough[q] = .48 + .2 * lm
+    # gabung
+    h = ((.40 * N + .20 * M + .10 * B) * F(s / 57) * (1 - .6 * bebas) + rel * F(s)).astype(F); col *= tint[..., None] * (1 + .022 * B + .024 * M)[..., None]; au = aus * (1 - .75 * bebas); col = col * (1 - .60 * au[..., None]) + np.array((.80, .755, .655), F) * (1 + .04 * M)[..., None] * .60 * au[..., None]; col = col * (1 - .18 * halus[..., None]) + np.array((.63, .60, .53), F) * .18 * halus[..., None]
+    col = rias(col, rel * F(s), s, .5, .26); retak = ss(.05, .0, np.abs(pnoise(n, 5, 5, seed + 40))) * ss(1.0, 1.7, pnoise(n, 4, 2, seed + 41)) * (1 - bebas); h -= retak * .03 * s; col *= (1 - .30 * retak)[..., None]; col *= (1 - .74 * nat)[..., None]; col = col * (1 - lum[..., None] * .75) + np.array((.125, .16, .06), F) * (1 + .25 * M)[..., None] * lum[..., None] * .75
+    return np.clip(col, 0, 1), normal(h, .85), np.clip(rough - .20 * halus - .10 * au + .10 * lum, .24, .95)
+
+
+def jeram(n=1024, seed=95):
+    """air jatuh: goresan busa tegak, nyambung dua arah. Balikannya warna linear + alpha."""
+    A, C, D = pnoise(n, 11, 4, seed, .14), pnoise(n, 30, 3, seed + 1, .10), pnoise(n, 5, 3, seed + 2, .5); g = pnoise(n, 4, 3, seed + 3, .3); A = geser(A, g * n * .012, 0); H_ = pnoise(n, 64, 2, seed + 4, .05); busa = np.clip(ss(-.4, 1.9, A + .55 * C + .45 * H_) + .30 * ss(.6, 1.9, D + .5 * C), 0, 1)
+    col = mixc((.30, .62, .60), (.93, .985, .97), busa); return col, np.clip(.30 + .62 * busa + .05 * D, .12, .96)

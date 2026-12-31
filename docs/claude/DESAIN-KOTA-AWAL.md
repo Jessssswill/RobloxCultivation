@@ -1,7 +1,7 @@
 # Kota Lanyun (kota awal): desain rev 0, catatan detailing, dan bug map
 
 Dibuat 27 Des 2026. Pembaca: will, dan temen yang pegang map begitu balik liburan.
-Status: **rev 0 di-OK will 28 Des 2026, pesannya: "intinya detailingnya aja diperhatiin".** Versi ringan buat game udah jadi buat gerbang + pasar (bagian 6), dan revisi 2 udah di-upload + kepasang di place tes. Map asli belum diubah.
+Status: **rev 0 di-OK will 28 Des 2026, pesannya: "intinya detailingnya aja diperhatiin".** Versi ringan gerbang + pasar + pelataran depan udah kepasang di place tes, tangga besar baru jadi di Blender (31 Des, bagian 6). Map asli belum diubah.
 
 Yang dimaksud "kota awal" di sini = hub Lanyun (`Workspace.AzureSectHub`), karena `SpawnLocation` ada di situ (1989, 1, -392). Kota Hongcheng nggak disentuh.
 
@@ -297,12 +297,48 @@ Rumput di gambar `pelataran_*.jpg` cuma pengganti dari Blender. Buat map asli: t
 | Pinus lebih gelap dan kebiruan dari Blender, dari jauh kebaca kayak daun lebar | Baru ditolong pakai pewarna hangat. Beresnya butuh tekstur `daun_hijau` yang lebih terang di upload berikutnya |
 | Pagar dan batu tepi jadi tembus pandang pas kamera skill | Itu kerjaan `SkillCameraGuard` (aturan kamera skill), bukan bug. Tapi pagarnya satu mesh, jadi yang pudar sekeliling pulau. Kalau pelataran bakal dipakai berantem, pagarnya perlu dipecah |
 
+**Tangga besar + tembok teras (31 Des, folder `game_v4/`, baru di Blender)**
+
+Idenya: satu naga giok nanjak bareng pemain. Ekornya keluar dari ukiran ombak di kaki tangga, badannya nembus cincin giok di bordes, kepalanya nunggu di ujung atas dan nengok ke bawah, ke orang yang lagi naik. Dari jembatan terakhir di pasar, cincin bordes, cincin plaza, dan Cincin Langit sejajar jadi tiga lapis. Kodenya di `tangga.py`, tekstur barunya `tangga()` dan `jeram()` di `tekstur.py`.
+
+| Bagian | Detailing |
+|---|---|
+| Anak tangga | 2 x 16 anak, naik 0,81 maju 1,28 stud. Hidungnya nonjol 0,1 dan diserong biar tiap anak punya garis bayangan. Karpet batu gelap berukir awan lebar 4,4 di tengah tiap jalur, nyambung sampai plaza |
+| Lereng tengah | Papan batu gelap: ombak dan tiga puncak karang di dasar, awan ruyi di atasnya. Dua parit di kiri kanan airnya **nanjak**, ada palang serong di dasarnya biar beriak. Kanal pasar pecah dua di kaki lereng |
+| Naga giok | Panjang badan 72 stud. Sisiknya dari tekstur dan ukurannya ikut mengecil ke ekor, perutnya pelat gading, sirip punggung emas, empat kaki bercakar, mata nyala. Mutiara yang biasanya dikejar naga diganti cincin giok, ciri khas Lanyun |
+| Pagar | Ikut miring sama tangganya, lubangnya tetap bentuk cincin. Ujung bawahnya batu genderang cincin giok, tiang pojoknya lebih besar |
+| Sisi tangga | Batu susun, pita awan ikut nanjak, papan awan + cincin giok di bawah bordes |
+| Tembok teras | Modul 16,1 stud: kaki kelopak teratai, tiang berukir awan, papan awan bercincin selang-seling, lis bertingkat, 14 pancuran kepala naga batu di bibir atas |
+| Rumah air (2) | Airnya keluar dari lubang cincin giok besar, jatuh dua lapis ke kolam. Atap teritis genteng dengan ujung naik |
+| Kolam teratai (2) | Bibir batu berukir, daun berkelompok (bukan disebar rata), 9 bunga termasuk kuncup, batu kali basah di bawah air terjun |
+
+Bug yang ketemu dan dibenerin di tahap ini:
+
+| Bug | Sekarang |
+|---|---|
+| Segitiga tembok nongol di atas bordes, kelihatan dari samping | Sisi tangga dipotong di garis hidung yang bener |
+| Celah 0,4 stud di atas papan cincin rumah air, tembus ke belakang tembok | Ditutup batu, kolong teritis dikasih tutup |
+| Tiang pagar dobel di pojok atas tangga | Tiang pagar teras dipasang terpisah, jadi nggak numpuk sama tiang tangga |
+| Ukiran awan dan kelopak di lis tembok kepotong tiap sambungan modul | Satu modul pas 6 papan awan dan 14 kelopak utuh |
+| Garis gelap tipis melintang di badan naga tiap 10 stud | Warna gambar sebelahnya bocor di sambungan tekstur sisik; sambungannya digeser dari pinggir gambar |
+| Emas di cincin besar belang per potong | Mesh baru ngambil bagian tengah contoh warna emas. Mesh lama nggak diubah |
+| Pinggir daun teratai bolong dilihat dari samping | Pinggirnya dibikin turun ke air |
+| Palang di parit air kebaca kayak panah putih dari jauh | Diganti batu basah gelap yang kerendam, jadi cuma kelihatan beriak |
+
+Angkanya: seluruh gerbang + pasar + pelataran + tangga 540.239 segitiga (sebelumnya 400.479), 115 mesh unik (72), 555 mesh terpasang (296), mesh terbesar 19.028. Set barunya sendiri 114 ribu segitiga di 43 mesh, yang terbesar badan + kepala naga 16.680. **Mesh lama nggak ada yang berubah**, jadi nanti cukup upload 1 model dan 4 gambar. Sisa anggaran ke 800 ribu tinggal 260 ribu buat plaza, balai, Cincin Langit, dan kuil tebing, jadi bagian itu harus lebih hemat, atau tangga dan bagian belakang jangan dimuat bareng.
+
+`cek_tangga.py` (sekitar 15 detik): 9.000 titik lantai nggak ada yang bolong, 70 ribu sinar nggak ada yang tembus ke bawah tangga atau ke belakang tembok, 0 barang saling nembus. Muka kebalik yang kelihatan: 13 dari 90 ribu sinar (kelopak bunga, mulut naga, dahan pinus). Permukaan nempel: 17 dari 90 ribu titik, hampir semuanya di dalam benda yang saling nyatu.
+
+Gambar: `gambar/tangga_*.jpg`. Plaza, balai, cincin besar, tebing, orang, dan semak daun lebar di gambar itu masih versi detail rev 0.
+
+Belum: Studio (lantai miring tak terlihat biar jalannya mulus, air yang jalan, buih dan kabut air terjun), HP, dan sambungan parit ke kanal plaza (nunggu plaza versi game).
+
 Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
 
 ## 7. Urutan masuk Studio
 
 1. Map lama nggak dihapus. Hub baru dibangun di place terpisah dulu, biar map temen aman.
-2. Versi game: gerbang + pasar udah kepasang di place tes, pelataran depan udah jadi di Blender (bagian 6). Sisanya nyusul dengan cara yang sama: tangga, plaza, balai, Cincin Langit, kuil tebing. Seluruh kota versi detail 6,8 juta segitiga, jadi yang belum diringanin **belum** siap masuk game.
+2. Versi game: gerbang + pasar udah kepasang di place tes, pelataran depan juga, tangga besar udah jadi di Blender (bagian 6). Sisanya nyusul dengan cara yang sama: plaza, balai, Cincin Langit, kuil tebing. Seluruh kota versi detail 6,8 juta segitiga, jadi yang belum diringanin **belum** siap masuk game.
 3. **Upload mesh dan tekstur butuh izin will.**
 4. Pasang gerbang + pasar dulu, ukur, baru plaza dan balai. Batasnya 800 ribu segitiga dan 600 draw call dari titik mulai.
 5. Pindahin NPC, portal, spawn, dan toko ke tinggi lantai yang baru. Script yang nyari `AzureSectHub` harus dicek: `SuarLanyun`, `LanyunMist`, `TownNPCs`, `DevFastTravel`.
@@ -320,6 +356,9 @@ Gambar referensi cuma buat acuan di laptop, nggak dipakai langsung dan nggak di-
 | Kota di tebing, tangga air | [18155204738718523](https://www.pinterest.com/pin/china-xianxia-lok-du--18155204738718523/), [839851030516150615](https://www.pinterest.com/pin/839851030516150615/) |
 | Tingkat stylized-nya | [Liyue 1](https://www.pinterest.com/pin/924786104748415846/), [Liyue 2](https://uk.pinterest.com/pin/genshin-impact-liyue-harbor--459156124522797230/), [Chinese Stylized Environment, Andreu Seara Mora](https://www.artstation.com/artwork/Wmw22D) |
 | Kuil nempel di tebing, dougong, kanal | Foto Kuil Xuankong, Foguang, dan Lijiang di Wikimedia Commons (sumber dan lisensi per foto di `referensi/wikimedia.json`) |
+| Lereng ukir naga di tengah tangga | [Batu naga awan Kota Terlarang](https://www.stdaily.com/web/English/2026-05/25/content_522063.html), [Balai Baohe](https://chinahighlights.com/beijing/forbidden-city/hall-of-preserving-harmony.htm), [Google Arts & Culture](https://artsandculture.google.com/story/FgWRko2bktQ0Vg) |
+| Pancuran kepala naga dan pagar teratai | Foto lama teras istana: [pancuran](https://hpcbristol.net/tag/gargoyles), [pagar](https://hpcbristol.net/tag/balusters) |
+| Naga di atas ombak | [Relief naga, Dayton Art Institute](https://www.daytonartinstitute.org/do-see/collection-highlights/reliefs-with-design-of-dragons-artists-unknown), [GVSU Digital Collections](https://digitalcollections.library.gvsu.edu/document/52580) |
 | Hitungan lengkung atap dan dougong | [Kajian atap lengkung, MDPI Buildings 2025](https://www.mdpi.com/2075-5309/15/14/2582), [Dougong, Wikipedia](https://en.wikipedia.org/wiki/Dougong) |
 
 Nggak diambil: bangunan ikonik Liyue, nama, dan komposisi gambar orang satu banding satu.
