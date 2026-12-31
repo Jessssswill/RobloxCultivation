@@ -67,6 +67,10 @@
 				"$path": "luau/ReplicatedStorage/SteedPath.lua",
 				"$ignoreUnknownInstances": true
 			},
+			"SteedReins": {
+				"$path": "luau/ReplicatedStorage/SteedReins.lua",
+				"$ignoreUnknownInstances": true
+			},
 			"InkM1Assets": {
 				"$className": "Folder",
 				"$ignoreUnknownInstances": true,

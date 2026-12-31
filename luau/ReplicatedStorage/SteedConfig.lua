@@ -173,6 +173,17 @@ C.LOD = {
 	Far = 420,                   -- jauh: diperbarui ~8x per detik; lebih jauh dari ini tidak dianimasikan
 }
 
+-- ================================================================ TALI KEKANG (ReplicatedStorage.SteedReins)
+C.Reins = {
+	Slack = {Idle = 0.020, Walk = 0.018, Trot = 0.010, Canter = 0.012, Gallop = 0.012},   -- kelebihan panjang tali (makin kecil makin kencang)
+	Gather = 3,          -- seberapa cepat penunggang menyesuaikan panjang tali (per detik)
+	TurnSlack = 0.025,   -- belok: sisi luar sekendur ini, sisi dalam kencang
+	Spring = 260, Damp = 11,   -- ayunan tali
+	Gap = 0.06,          -- jarak tali dari kulit leher (stud)
+	Loop = 0.35,         -- ujung bebas menggantung di antara kedua tangan (stud)
+	Grab = 7,            -- kecepatan tali berpindah dari gumba ke tangan & sebaliknya
+}
+
 -- ================================================================ PENUNGGANG
 C.Rider = {
 	Hip = {rad(25.8), 0, rad(77.3)},      -- pose duduk dasar {maju, putar, mengangkang}; kiri memakai tanda kebalikan sumbu Z

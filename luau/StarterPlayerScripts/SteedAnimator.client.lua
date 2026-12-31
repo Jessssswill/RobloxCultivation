@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local CFG = require(RS:WaitForChild("SteedConfig"))
 local Path = require(RS:WaitForChild("SteedPath"))   -- lintasan kuda yang datang / pergi sendiri
 local FX = require(RS:WaitForChild("SteedFX"))   -- derap, debu, awan, aura (Tahap 4)
+local Reins = require(RS:WaitForChild("SteedReins"))   -- tali kekang mengikuti tangan penunggang
 local player = Players.LocalPlayer
 
 local LEGS = {"FL", "FR", "HL", "HR"}
@@ -1131,6 +1132,10 @@ RunService.RenderStepped:Connect(function(dt)
 		elseif R.motor then   -- penunggang turun (kuda masih ada sebentar): kembalikan sendi akarnya
 			restoreRider(R)
 		end
+		if due and d <= L.Half then   -- paling akhir: kepala kuda & tangan penunggang sudah di posisi frame ini
+			local _, ch = riderOf(m)
+			Reins.update(m, R, d <= L.Full and dt or dt * 2, ch)
+		end
 	end
 end)
 
@@ -1173,6 +1178,7 @@ RunService.PreSimulation:Connect(function()
 			local yaw = R.yawV or 0
 			R.steer = (R.steer or 0) + (clamp(yaw / 2.2, -1, 1) - (R.steer or 0)) * 0.15
 			local st = R.steer
+			local tl, tr = max(0, st), max(0, -st)   -- belok kiri, belok kanan
 			-- condong (walk tegak, trot sedikit, gallop condong ke depan) + ikut ayun badan kuda
 			local lean = -(mix("Lean") + post * 0.2) + (R.bodyPitch or 0) * 0.9
 			local hands = 0.06 * Wk * sin(2 * ph + 0.4) + 0.08 * T * sin(2 * ph) + 0.16 * G * sin(ph + 1.2) + mix("Hands")
@@ -1192,14 +1198,15 @@ RunService.PreSimulation:Connect(function()
 				LeftHip = A_(H[1] + dH, -H[2], -H[3]), RightHip = A_(H[1] + dH, H[2], H[3]),
 				LeftKnee = A_(K[1] + dK, 0, K[3]), RightKnee = A_(K[1] + dK, 0, -K[3]),
 				LeftAnkle = A_(An[1] - dK * 0.5, 0, An[3]), RightAnkle = A_(An[1] - dK * 0.5, 0, -An[3]),
-				LeftShoulder = A_(0.8 + hands - 0.5 * max(0, -st) + 0.2 * max(0, st), 0, 0.9),
-				RightShoulder = A_(0.8 + hands - 0.5 * max(0, st) + 0.2 * max(0, -st), 0, -0.9),
-				LeftElbow = A_(0.55 + 0.6 * max(0, -st), 0, 0), RightElbow = A_(0.55 + 0.6 * max(0, st), 0, 0),
+				-- belok: tangan sisi dalam menarik kendali ke pinggang, tangan sisi luar maju memberi kelonggaran
+				LeftShoulder = A_(0.8 + hands - 0.8 * tl + 0.25 * tr, 0, 0.9 - 0.15 * (tl + tr)),
+				RightShoulder = A_(0.8 + hands - 0.8 * tr + 0.25 * tl, 0, -0.9 + 0.15 * (tl + tr)),
+				LeftElbow = A_(0.55 + 0.9 * tl - 0.15 * tr, 0, 0), RightElbow = A_(0.55 + 0.9 * tr - 0.15 * tl, 0, 0),
 				LeftWrist = A_(0.2, 0, 0), RightWrist = A_(0.2, 0, 0),
 			}
 			if ch:FindFirstChildOfClass("Tool") then   -- memegang senjata: tangan kanan pose menyerbu, tebasan tidak ditimpa
-				pose.LeftShoulder = A_(0.8 + hands - 0.4 * max(0, -st) + 0.15 * max(0, st), 0, 1.25)
-				pose.LeftElbow = A_(0.55 + 0.5 * max(0, -st), 0, 0)
+				pose.LeftShoulder = A_(0.8 + hands - 0.4 * tl + 0.15 * tr, 0, 1.25 - 0.25 * tl)
+				pose.LeftElbow = A_(0.55 + 0.5 * tl, 0, 0)
 				local hum_ = ch:FindFirstChildOfClass("Humanoid")
 				local anim_ = hum_ and hum_:FindFirstChildOfClass("Animator")
 				local attacking = false
