@@ -7,9 +7,10 @@ import sys, os, re, json, time; t0 = time.time(); sys.path.insert(0, os.path.dir
 import numpy as np, bpy
 from mathutils.bvhtree import BVHTree
 bpy.ops.wm.read_factory_settings(use_empty=True)
-import klib, kit, city, tekstur, pelataran, tangga
+import klib, kit, city, tekstur, pelataran, tangga, plaza
 from klib import *
-A = sys.argv[sys.argv.index("--") + 1:]; OUT = A[0]; RES = int(A[1]) if len(A) > 1 else 2048; RAKIT = "rakit" in A; os.makedirs(OUT, exist_ok=True); materials()
+A = sys.argv[sys.argv.index("--") + 1:]; OUT = A[0]; RES = int(A[1]) if len(A) > 1 else 2048; RAKIT = "rakit" in A; CUMA = tuple(filter(None, os.environ.get("CUMA", "").split(",")));      # CUMA=Plaza,Balai: rakit mesh berawalan itu saja, buat nyoba cepat
+os.makedirs(OUT, exist_ok=True); materials()
 log = lambda *a: print(f"[{time.time() - t0:.0f}s]", *a, flush=True)
 
 # ------------------------------------------------ 1. rekam semua pemasangan dari desain
@@ -448,7 +449,7 @@ def tekstur_ulang():      # dihitung 2x lipat terus diperkecil
     srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-6, None) ** (1 / 2.4) - .055); kecil = lambda a: a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2, *a.shape[2:]).mean((1, 3))
     def simpan(nm, a, al=None): a = a if a.ndim == 3 else np.repeat(a[..., None], 3, -1); H, W = a.shape[:2]; i = bpy.data.images.new(nm, W, H, alpha=al is not None); i.colorspace_settings.name = "Non-Color"; q = np.ones((H, W, 4), np.float32); q[..., :3] = np.clip(a, 0, 1); q[..., 3] = 1 if al is None else al; i.pixels.foreach_set(q.ravel()); i.filepath_raw = f"{OUT}/{nm}.png"; i.file_format = "PNG"; i.save(); bpy.data.images.remove(i)
     ada = lambda nm: os.path.exists(f"{OUT}/{nm}.png") and "tekstur" not in A
-    for nm in ("batu", "giok", "medali", "kipas", "kulit", "tangga"):      # kulit 512, sisanya 1024
+    for nm in ("batu", "giok", "medali", "kipas", "kulit", "tangga", "plaza", "pusar"):      # kulit 512, sisanya 1024
         if ada(nm + "_kasar"): continue
         for k, a in zip(("warna", "normal", "kasar", "logam"), getattr(tekstur, nm)()): a = kecil(a); simpan(f"{nm}_{k}", srgb(a) if k == "warna" else a)
         log("tekstur", nm)
@@ -458,18 +459,19 @@ if not RAKIT: panggang()
 tekstur_ulang()
 
 # ------------------------------------------------ 5. rakit
-SET = {"tile": "genteng_biru", "tile_s": "genteng_abu", "pave": "lantai", "pave_d": "lantai_tua", "water": "air", "batu": "batu", "giok": "giok", "giok_": "giok", "tirai": "tirai", "medali": "medali", "kipas": "kipas", "kulit": "kulit", "tangga": "tangga", "jeram": "jeram"}
-UVS = {"batu", "giok_", "medali", "kipas", "kulit", "tangga", "jeram"}      # bahan yang UV-nya udah ditulis pembuat modulnya
+SET = {"tile": "genteng_biru", "tile_s": "genteng_abu", "pave": "lantai", "pave_d": "lantai_tua", "water": "air", "batu": "batu", "giok": "giok", "giok_": "giok", "tirai": "tirai", "medali": "medali", "kipas": "kipas", "kulit": "kulit", "tangga": "tangga", "jeram": "jeram", "plaza": "plaza", "pusar": "pusar", "cahaya": "cahaya"}
+UVS = {"batu", "giok_", "medali", "kipas", "kulit", "tangga", "jeram", "plaza", "pusar"}      # bahan yang UV-nya udah ditulis pembuat modulnya
 for o in list(col.objects): bpy.data.objects.remove(o)
 def bahan(nm):
     m = bpy.data.materials.new("G_" + nm); m.use_nodes = True; nt = m.node_tree; p = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); N = nt.nodes.new
     if nm == "air": p.inputs["Base Color"].default_value = (.04, .19, .19, 1); p.inputs["Roughness"].default_value = .07; return m
     if nm == "tirai": p.inputs["Base Color"].default_value = (.55, .82, .80, 1); p.inputs["Roughness"].default_value = .12; p.inputs["Alpha"].default_value = .45; return m      # air jatuh, tembus pandang
+    if nm == "cahaya": p.inputs["Base Color"].default_value = (.30, .92, .76, 1); p.inputs["Emission Color"].default_value = (.24, .95, .74, 1); p.inputs["Emission Strength"].default_value = 1.7; return m      # garis formasi: di Studio jadi Neon
     def tx(k, data=True): t = N("ShaderNodeTexImage"); t.image = bpy.data.images.load(f"{OUT}/{nm}_{k}.png", check_existing=True); t.image.colorspace_settings.name = "Non-Color" if data else "sRGB"; return t
     if nm == "jeram": c = tx("warna", False); nt.links.new(c.outputs[0], p.inputs["Base Color"]); nt.links.new(c.outputs[1], p.inputs["Alpha"]); p.inputs["Roughness"].default_value = .18; return m      # air jatuh bergaris, tembus pandang
     c = tx("warna", False); nt.links.new(c.outputs[0], p.inputs["Base Color"]); nm_ = N("ShaderNodeNormalMap"); (nt.links.new(tx("normal").outputs[0], nm_.inputs[1]), nt.links.new(nm_.outputs[0], p.inputs["Normal"])) if nm != "daun_hijau" else None
     if not nm.startswith("daun"): nt.links.new(tx("kasar").outputs[0], p.inputs["Roughness"])
-    if nm in ("atlas", "medali"): nt.links.new(tx("logam").outputs[0], p.inputs["Metallic"])
+    if nm in ("atlas", "medali", "plaza", "pusar"): nt.links.new(tx("logam").outputs[0], p.inputs["Metallic"])
     if nm == "atlas":
         nt.links.new(c.outputs[0], p.inputs["Emission Color"]); mu = N("ShaderNodeMath"); mu.operation = "MULTIPLY"; mu.name = "NYALA"; mu.inputs[1].default_value = 5.; nt.links.new(tx("nyala").outputs[0], mu.inputs[0]); nt.links.new(mu.outputs[0], p.inputs["Emission Strength"])
     if nm.startswith("daun"):
@@ -519,11 +521,12 @@ def periksa(g, S):
         for i, f in enumerate(t[1]): us += t[2][q:q + len(f)] if not buang[o - k + i] else []; q += len(f)
         t[1][:] = [t[1][i] for i in sisa]; t[3][:] = [t[3][i] for i in sisa]; t[2][:] = us
 BH = {}; HASIL = {}
-HALUS = ("Naga", "Cincin_Bordes", "Rumah_Air", "Tangga", "Tembok_Teras", "Pancuran")      # emasnya jangan belang: tiap muka ambil bagian tengah contoh warna
+HALUS = ("Naga", "Cincin_Bordes", "Rumah_Air", "Tangga", "Tembok_Teras", "Pancuran", "Plaza")      # emasnya jangan belang: tiap muka ambil bagian tengah contoh warna
 KET = [Vector((math.cos(a) * math.sqrt(1 - z * z), math.sin(a) * math.sqrt(1 - z * z), z)) for a, z in ((i * 2.399963, (i + .5) / 14) for i in range(14))]
 
 
 def rakit(g, rec):
+    if CUMA and not g.startswith(CUMA): HASIL[g] = []; return
     S = {}; acak = random.Random(5)
     def tulis(st, vs, fs, uvs, dr): t = S.setdefault(st, ([], [], [], [])); t[3].append(dr); o = len(t[0]); t[0].extend(vs); [t[1].append(tuple(i + o for i in f)) for f in fs]; t[2].extend(uvs)
     sw = []
@@ -588,7 +591,7 @@ def pohon(nm="Pot_Ginkgo", s=.74):
             o = len(vs); vs += [T(0, 0, .9, 0, s) @ (c + u * a * L + w * b * L) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; fs.append((o, o + 1, o + 2, o + 3)); us += [(0, 0), (1, 0), (1, 1), (0, 1)]; n = (d * .8 + (c - mid).normalized() * .55 + Vector((rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), .25))).normalized(); no += [tuple(n)] * 4
     me = bpy.data.meshes.new(nm + "__daun_ginkgo"); me.from_pydata(vs, [], fs); me.uv_layers.new(name="UVMap").data.foreach_set("uv", np.array(us, np.float32).ravel()); me.materials.append(bahan("daun_ginkgo")); me.polygons.foreach_set("use_smooth", [True] * len(fs)); me.normals_split_custom_set_from_vertices(no); me.update(); HASIL[nm].append((me.name, tris(me)))
 pohon(); TEMPAT += [("Pot_Ginkgo", T(x, y, .3, x * 9 + y, sc_ / .74)) for x, y, sc_ in city.POHON]
-pelataran.bikin(globals()); tangga.bikin(globals())
+pelataran.bikin(globals()); tangga.bikin(globals()); plaza.bikin(globals())
 
 # ------------------------------------------------ 6. simpan + laporan
 bpy.data.libraries.write(f"{OUT}/game.blend", {bpy.data.meshes[n] for p in HASIL.values() for n, _ in p}, fake_user=True, compress=True)

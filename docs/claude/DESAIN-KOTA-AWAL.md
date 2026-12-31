@@ -1,7 +1,7 @@
 # Kota Lanyun (kota awal): desain rev 0, catatan detailing, dan bug map
 
 Dibuat 27 Des 2026. Pembaca: will, dan temen yang pegang map begitu balik liburan.
-Status: **rev 0 di-OK will 28 Des 2026, pesannya: "intinya detailingnya aja diperhatiin".** Versi ringan gerbang + pasar + pelataran depan + tangga besar udah kepasang di place tes (tangga: 31 Des, bagian 6). Map asli belum diubah.
+Status: **rev 0 di-OK will 28 Des 2026, pesannya: "intinya detailingnya aja diperhatiin".** Versi ringan gerbang + pasar + pelataran depan + tangga besar udah kepasang di place tes (tangga: 31 Des, bagian 6). Plaza udah jadi di Blender, nunggu will. Map asli belum diubah.
 
 Yang dimaksud "kota awal" di sini = hub Lanyun (`Workspace.AzureSectHub`), karena `SpawnLocation` ada di situ (1989, 1, -392). Kota Hongcheng nggak disentuh.
 
@@ -357,14 +357,56 @@ Tes jalan lolos: naik dan turun dua sisi, mepet pagar dalam dan luar (nggak pern
 
 Gambar: `gambar/studio_tangga_*.jpg`, airnya gerak di `gambar/studio_tangga_air.mp4`.
 
-Belum: HP, waktu GPU, sambungan parit ke kanal plaza (nunggu plaza versi game), dan di map asli tanah di bawah kolam + kaki parit harus digali sampai -1.
+Belum: HP, waktu GPU, dan di map asli tanah di bawah kolam + kaki parit harus digali sampai -1.
+
+**Plaza (31 Des, folder `game_v5/`, baru di Blender, belum di-upload)**
+
+Idenya: air dari tangga nggak berhenti di tepi. Dua paritnya masuk plaza lewat bawah ambang batu, jalan lurus nembus cincin kedua, pecah jadi parit bundar yang ngelilingin dupa, terus nyatu lagi ke arah balai. Jadi pemain tinggal ngikutin air. Kiri buat duel, kanan buat formasi, dua balai di ujungnya. Kodenya di `plaza.py`, tekstur barunya `plaza()` dan `pusar()` di `tekstur.py`, huruf prasasti dari `huruf.py`.
+
+| Bagian | Detailing |
+|---|---|
+| Cincin kedua | Butir giok dan lis emas di dua muka, ukiran awan di dinding dalam dan luar, berdiri di alas teratai dengan batu penjepit berbentuk awan dan ikal emas. Lubang jalannya 25 stud (rev 0: 23) |
+| Altar + dupa | Tiga undakan bundar, dupa perunggu yang tingginya hampir 15 stud sampai ujung batang dupanya: pita ukir dengan patina hijau, telinga cincin giok, kaki berikal, tiga batang dupa raksasa yang ujungnya nyala |
+| Arena duel (kiri) | Lantai ukir delapan lengan awan berputar ke giok di tengah, alas kelopak teratai, pagar bercincin, tangga di dua sisi, genderang, dua rak senjata, empat panji |
+| Lingkaran formasi (kanan) | Delapan trigram susunan Fuxi, garisnya nyala giok, delapan tugu berpuncak cincin. Nggak dipagar, jadi bisa dimasukin dari mana aja |
+| Balai Kitab 藏经阁 + Balai Seratus Tempaan 百炼阁 | Dua lantai, atap biru, papan nama emas, teras berpagar. Balai kitab dijaga dua prasasti 九环承天 / 一水归云 ("sembilan cincin menopang langit, satu air pulang ke awan"), balai obat dijaga dua tungku pil yang mulutnya nyala |
+| Lampu | 14 lampu batu: cincin giok yang nahan mutiara nyala, jadi beda dari lampion pasar |
+| Lantai | Ubin yang arah susunnya ganti tiap petak, pita awan gelap yang ngebagi plaza jadi petak, karpet ukir di sumbu yang nyambung dari tangga |
+| Sisanya | 6 ginkgo tua, 4 petak batu + pinus, 8 bangku, tembok samping dengan tiang cincin, 4 pilar pojok |
+
+Beda dari rev 0 (letak dan fungsinya tetap): parit digeser ke tengah biar nyambung sama parit tangga; arena dan formasi dikecilin dari jari-jari 30 jadi 26 dan balai mundur 5 stud, soalnya di rev 0 panggungnya nyenggol tangga balai.
+
+Bug yang ketemu dan dibenerin di tahap ini:
+
+| Bug | Sekarang |
+|---|---|
+| Arena duel nggak punya tangga, pemain harus lompat * | Tangga di timur dan barat, naik 0,75 per anak |
+| Lantai dua balai samping ngambang di atas genteng * | Berdiri di kotak kayu berlis |
+| Lampu berdiri pas di ujung jembatan belakang | Digeser ke luar jalur |
+| Lantai di bawah tangga balai utama kosong | Lantai diterusin sampai kaki teras |
+| Ujung pipi tangga kebuka, kelihatan dari atas panggung | Ditutup, sisi luarnya dikasih pita ukir |
+| Sisi kaso atap sebidang sama lengan dougong, rawan kedip | Atap digeser 0,03 stud |
+| Dasar dupa dan tungku bolong | Ditutup |
+| Garis setipis rambut (0,06 stud) di sela batu jembatan parit, tembus ke bawah. Bibir parit di bawahnya kebuang otomatis karena dianggap nggak kelihatan | Batunya dirapatin. Pengecek sekarang nyisir jembatan tiap 0,01 stud |
+| Celah 0,15 stud di sekeliling alas dupa | Lantai altar diterusin ke bawah alasnya |
+| Coretan huruf 天 meleber ke bingkai prasasti | Hurufnya dikecilin, `huruf.py` sekarang nolak huruf yang kena tepi |
+
+Tanda * = salah dari desain awal.
+
+Angkanya: seluruh gerbang sampai plaza 682.203 segitiga (sebelumnya 540.239), 183 mesh unik (115), 881 mesh terpasang (555). Plazanya sendiri 142 ribu, mesh terbesarnya 12.798. **Mesh lama nggak ada yang berubah**, jadi nanti cukup upload 1 model (`Lanyun_Plaza`) dan 8 gambar. **Sisa ke batas 800 ribu tinggal 118 ribu**, padahal balai utama, Cincin Langit, dan kuil tebing belum. Batas itu buat yang kelihatan dari titik mulai, jadi sebelum balai dikerjain harus diukur dulu di Studio seberapa banyak plaza yang ikut kegambar dari sana.
+
+`cek_plaza.py` (sekitar 20 detik): 36.798 titik lantai nggak ada yang bolong, 11 jalur kaki langkah tertingginya 0,80 stud, 60 ribu sinar nggak ada yang tembus ke bawah lantai, 0 barang saling nembus. Muka kebalik: 18 dari 90 ribu sinar, semuanya dari kamera yang nyelip di teritis atau papan nama. Permukaan nempel: 5 dari 110 ribu titik, kebanyakan di bawah teritis.
+
+Gambar: `gambar/plaza_*.jpg`. Balai utama, menara, Cincin Langit, tebing, dan orang di gambar itu masih versi detail rev 0.
+
+Belum: garis formasi dan mutiara lampu butuh `Neon` + `PointLight` di Studio, air parit bundar butuh arus, asap dupa butuh partikel.
 
 Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
 
 ## 7. Urutan masuk Studio
 
 1. Map lama nggak dihapus. Hub baru dibangun di place terpisah dulu, biar map temen aman.
-2. Versi game: gerbang + pasar udah kepasang di place tes, pelataran depan juga, tangga besar juga (bagian 6). Sisanya nyusul dengan cara yang sama: plaza, balai, Cincin Langit, kuil tebing. Seluruh kota versi detail 6,8 juta segitiga, jadi yang belum diringanin **belum** siap masuk game.
+2. Versi game: gerbang + pasar udah kepasang di place tes, pelataran depan juga, tangga besar juga (bagian 6). Plaza jadi di Blender. Sisanya nyusul dengan cara yang sama: balai, Cincin Langit, kuil tebing. Seluruh kota versi detail 6,8 juta segitiga, jadi yang belum diringanin **belum** siap masuk game.
 3. **Upload mesh dan tekstur butuh izin will.**
 4. Pasang gerbang + pasar dulu, ukur, baru plaza dan balai. Batasnya 800 ribu segitiga dan 600 draw call dari titik mulai.
 5. Pindahin NPC, portal, spawn, dan toko ke tinggi lantai yang baru. Script yang nyari `AzureSectHub` harus dicek: `SuarLanyun`, `LanyunMist`, `TownNPCs`, `DevFastTravel`.
