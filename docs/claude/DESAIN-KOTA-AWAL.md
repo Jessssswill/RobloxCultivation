@@ -353,13 +353,13 @@ Tes jalan lolos: naik dan turun dua sisi, mepet pagar dalam dan luar (nggak pern
 | Pita Beam berdiri tegak (ujungnya kayak cakar) | Beres. Lebar Beam ngikutin sumbu **Y** attachment, bukan menghadap ke Y |
 | Palang di dasar parit kebaca kayak panah jalan | Beres: lembar airnya digeser 0,17 stud, palangnya kerendam |
 | Malam: kolam gelap total, naganya tenggelam | Beres: cahaya giok dari mata air, lampu hangat di kepala naga, lampu giok di cincin bordes. Siang hampir mati |
-| Plaza belum ada | Diganti balok polos `PlazaSementara` di `TanahTes`, cuma buat place tes |
+| Plaza belum ada | Dulu diganti balok polos `PlazaSementara`; 31 Des sore udah diganti plaza beneran |
 
 Gambar: `gambar/studio_tangga_*.jpg`, airnya gerak di `gambar/studio_tangga_air.mp4`.
 
 Belum: HP, waktu GPU, dan di map asli tanah di bawah kolam + kaki parit harus digali sampai -1.
 
-**Plaza (31 Des, folder `game_v5/`, baru di Blender, belum di-upload)**
+**Plaza (31 Des, folder `game_v5/`, udah di-upload dan kepasang di place tes)**
 
 Idenya: air dari tangga nggak berhenti di tepi. Dua paritnya masuk plaza lewat bawah ambang batu, jalan lurus nembus cincin kedua, pecah jadi parit bundar yang ngelilingin dupa, terus nyatu lagi ke arah balai. Jadi pemain tinggal ngikutin air. Kiri buat duel, kanan buat formasi, dua balai di ujungnya. Kodenya di `plaza.py`, tekstur barunya `plaza()` dan `pusar()` di `tekstur.py`, huruf prasasti dari `huruf.py`.
 
@@ -399,14 +399,39 @@ Angkanya: seluruh gerbang sampai plaza 682.203 segitiga (sebelumnya 540.239), 18
 
 Gambar: `gambar/plaza_*.jpg`. Balai utama, menara, Cincin Langit, tebing, dan orang di gambar itu masih versi detail rev 0.
 
-Belum: garis formasi dan mutiara lampu butuh `Neon` + `PointLight` di Studio, air parit bundar butuh arus, asap dupa butuh partikel.
+### Di Studio (31 Des sore)
+
+Will ngizinin upload + pasang set ini di place tes. 1 model + 8 gambar, semuanya lolos moderasi, ID di `aset_id.json`. Kepasang 881 mesh, 682.203 segitiga, sama persis dengan Blender, letaknya meleset 0,001 stud.
+
+| Yang dibikin / ketemu di Studio | Status |
+|---|---|
+| Tabrakan | Dicocokin sama bentuk mesh di 6.897 titik (tiap 2,6 stud): nggak ada yang bolong. Delapan rute jalan lolos, langkah tertinggi 0,8 stud |
+| Kaki ngambang di tanah taman (0,4 stud), pot ginkgo (0,6), tangga balai; pagar arena ketinggian 0,8 | Beres, tabrakannya disamain sama mesh. Pot sekarang bundar, termasuk yang di pasar |
+| Air parit | `airPlaza()`: arusnya jalan dari tangga, pecah ngelilingin altar, nyatu lagi. Ada tetes yang naik |
+| Dupa | `asapDupa()`: tiga batang ngebul tipis, ujungnya membara |
+| Garis formasi | `Neon`. Warnanya harus (62, 191, 110) biar di layar jadi hijau giok, soalnya Neon ngangkat biru kuat |
+| Arena gelap total pas malam | Dikasih cahaya bulan tipis |
+| Gambar batu di jembatan parit ketarik nyamping, kayak serat kayu | **Udah dibenerin di Blender, belum di-upload.** `balok()` di `game.py` nganggep batunya selalu manjang ke arah y. Yang berubah cuma `Plaza_Kanal__batu`. Model `Lanyun_Plaza` di Roblox masih yang lama, upload ulangnya butuh izin will. Gambar: `gambar/plaza_jembatan_sebelum_sesudah.jpg` |
+| Ujung utara plaza | Pijakan polos `BalaiSementara` di `TanahTes`, sampai teras balai utama jadi |
+
+| Dilihat dari | Draw call | Segitiga |
+|---|---|---|
+| Titik mulai | 221 (sebelum plaza: 160) | 586 ribu (sebelum plaza: 498 ribu) |
+| Tengah pasar | 216 | 389 ribu |
+| Puncak tangga ke plaza | 89 | 129 ribu |
+| Sudut plaza, lihat semuanya | 212 | 578 ribu |
+| Altar ke gerbang | 139 | 476 ribu |
+
+Bayangan nggak kehitung di tabel ini (jendela Studio-nya di-minimize karena will lagi nyoba game), jadi angka aslinya lebih tinggi. **FPS, waktu GPU, dan HP belum keukur.** Dari titik mulai sisa sekitar 214 ribu segitiga ke batas 800 ribu, dan balai utama + Cincin Langit pasti kelihatan dari sana: dua-duanya harus punya versi ringan buat jarak jauh. Jalan pakai karakter beneran (Play) juga belum, baru dites pakai sinar dan kotak.
+
+Gambar: `gambar/studio_plaza_*.jpg`.
 
 Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
 
 ## 7. Urutan masuk Studio
 
 1. Map lama nggak dihapus. Hub baru dibangun di place terpisah dulu, biar map temen aman.
-2. Versi game: gerbang + pasar udah kepasang di place tes, pelataran depan juga, tangga besar juga (bagian 6). Plaza jadi di Blender. Sisanya nyusul dengan cara yang sama: balai, Cincin Langit, kuil tebing. Seluruh kota versi detail 6,8 juta segitiga, jadi yang belum diringanin **belum** siap masuk game.
+2. Versi game: gerbang + pasar udah kepasang di place tes, pelataran depan juga, tangga besar dan plaza juga (bagian 6). Sisanya nyusul dengan cara yang sama: balai, Cincin Langit, kuil tebing. Seluruh kota versi detail 6,8 juta segitiga, jadi yang belum diringanin **belum** siap masuk game.
 3. **Upload mesh dan tekstur butuh izin will.**
 4. Pasang gerbang + pasar dulu, ukur, baru plaza dan balai. Batasnya 800 ribu segitiga dan 600 draw call dari titik mulai.
 5. Pindahin NPC, portal, spawn, dan toko ke tinggi lantai yang baru. Script yang nyari `AzureSectHub` harus dicek: `SuarLanyun`, `LanyunMist`, `TownNPCs`, `DevFastTravel`.

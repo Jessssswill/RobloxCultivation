@@ -1,4 +1,4 @@
--- Masang versi game kota Lanyun (pelataran + gerbang + pasar + tangga besar) di Studio dari mesh hasil ekspor.py.
+-- Masang versi game kota Lanyun (pelataran + gerbang + pasar + tangga besar + plaza) di Studio dari mesh hasil ekspor.py.
 -- Dipakai lewat execute_luau / Command Bar di mode Edit: require(game.ServerStorage.LanyunAlat.Pasang)
 -- Urutan: kumpul(folder model yang baru masuk) -> tekstur(daftar id) -> pasang() -> cahaya("Lanyun")
 local P = {}
@@ -152,7 +152,7 @@ local K = {
 	Peti = { { 0, 1.15, 0, 2.6, 2.3, 2.6 } },
 	Guci = { { 0, 1.45, 0, 2.2, 2.9, 2.2 } },
 	Keranjang = { { 0, 0.8, 0, 2.2, 1.6, 2.2 } },
-	Pot_Ginkgo = { { 0, 0.75, 0, 5.6, 1.5, 5.6 }, { 0, 5, 0, 1.3, 9, 1.3 } },
+	Pot_Ginkgo = { { 0, 5, 0, 1.3, 9, 1.3 } },
 	Lantai_Pasar = {
 		{ 15.5, -0.7, -203.5, 23, 2, 259 }, { -15.5, -0.7, -203.5, 23, 2, 259 },
 		{ 3.55, -0.75, -203.5, 1.1, 3, 259 }, { -3.55, -0.75, -203.5, 1.1, 3, 259 },
@@ -194,11 +194,78 @@ K.Tembok_Teras_A = { { 0, 12.35, 1.6, 16.1, 27.3, 3.8 }, { 0, 27.5, 0.4, 16.1, 3
 K.Tembok_Teras_B = K.Tembok_Teras_A
 K.Rumah_Air = { { 0, 12.35, 1.6, 16.1, 27.3, 3.8 }, { 0, 27.5, 0.4, 16.1, 3.2, 0.9 }, { 0, 10.8, -1.65, 14.3, 24.2, 3.3 } }
 
+-- Plaza. Grup lantai, parit, altar, cincin, arena, formasi, balai: y lokal 0 = 25,7 di dunia, muka lantai di 0,3. z = y di plaza.py
+K.Plaza_Lantai = {
+	{ 0, -0.7, 38.5, 8.6, 2, 118 }, -- jalan tengah
+	{ 0, -0.7, 112.75, 313.7, 2, 30.5 }, -- sesudah paritnya habis
+	{ 0, -2.3, 38.5, 66, 2, 118 }, -- dasar parit
+}
+for _, sx in { -1, 1 } do
+	table.insert(K.Plaza_Lantai, { sx * 81.875, -0.7, 1.95, 149.95, 2, 44.9 })
+	table.insert(K.Plaza_Lantai, { sx * 81.875, -0.7, 92.55, 149.95, 2, 9.9 })
+	table.insert(K.Plaza_Lantai, { sx * 94.225, -0.7, 56, 125.25, 2, 63.2 })
+	for i = 0, 14 do -- sudut di luar parit melingkar: irisan tipis yang ujungnya selalu ngumpet di bawah bibir parit (jari-jari 31,6 sampai 32,7)
+		local d0, d1 = math.sqrt(31.6 ^ 2 * i / 15), math.sqrt(31.6 ^ 2 * (i + 1) / 15)
+		local x = math.max(6.9, math.sqrt(31.6 ^ 2 - d0 ^ 2))
+		if x < 31.55 then
+			for _, sz in { -1, 1 } do
+				table.insert(K.Plaza_Lantai, { sx * (x + 31.7) / 2, -0.7, 56 + sz * (d0 + d1) / 2, 31.7 - x, 2, d1 - d0 })
+			end
+		end
+	end
+end
+K.Plaza_Kanal = {}
+for _, sx in { -1, 1 } do
+	for _, b in {
+		{ 3.75, -0.275, 4.05, 1.1, 2.05, 49.1 }, { 3.75, -0.275, 90.45, 1.1, 2.05, 14.1 }, { 7.45, -0.275, 1.95, 1.1, 2.05, 44.9 }, { 7.45, -0.275, 92.55, 1.1, 2.05, 9.9 }, -- bibir lurus
+		{ 5.6, 0.36, 13.5, 5.5, 1, 6.3 }, { 5.6, 0.36, 92.45, 5.5, 1, 4.2 }, { 30.1, 0.36, 56, 5.9, 1, 10.5 }, -- jembatan batu
+		{ 5.6, 0.43, -19.95, 5.2, 1.14, 1.1 }, { 5.6, 0.43, 96.95, 5.2, 1.14, 1.1 }, -- ambang
+	} do
+		table.insert(K.Plaza_Kanal, { sx * b[1], b[2], b[3], b[4], b[5], b[6] })
+	end
+end
+K.Plaza_Cincin = {}
+for _, sx in { -19.6, 19.6 } do
+	for _, b in { { 1.2, 13.4, 2.8, 9.4 }, { 3.15, 9.6, 1.15, 6.4 }, { 4.85, 8, 2.3, 6.2 } } do
+		table.insert(K.Plaza_Cincin, { sx, b[1], 0, b[2], b[3], b[4] })
+	end
+end
+K.Balai_Samping = {
+	{ 0, 2.05, 0, 67.1, 4.5, 34.1 }, { 21.7, 5.7, -15.7, 21.9, 3, 0.8 }, { -21.7, 5.7, -15.7, 21.9, 3, 0.8 }, -- alas + pagar teras
+	{ 0, 10.3, 0, 56.2, 12, 24.4 }, { 0, 26, 0, 44, 19.4, 17 },
+}
+K.Plaza_Tiang_Formasi = { { 0, 0.2, 0, 2.1, 0.7, 2.1 }, { 0, 3.5, 0, 1.25, 6.4, 1.25 } }
+K.Plaza_Prasasti = { { 0, 0.4, 0, 5.2, 1, 2.8 }, { 0, 3.8, 0, 4, 5.8, 1.6 } }
+K.Plaza_Tungku = { { 0, 0.25, 0, 5.4, 0.7, 5.4 }, { 0, 4, 0, 4.2, 6.8, 4.2 } }
+K.Plaza_Lampu = { { 0, 0.3, 0, 2.6, 0.6, 2.6 }, { 0, 0.85, 0, 1.9, 0.5, 1.9 }, { 0, 3.6, 0, 1.1, 5.4, 1.1 } }
+K.Plaza_Genderang = { { 0, 3.6, 0, 5.6, 7.2, 4.6 } }
+K.Plaza_Rak = { { 0, 2.6, 0, 5.9, 5.2, 1.6 } }
+K.Plaza_Umbul = { { 0, 0.4, 0, 1.3, 0.8, 1.3 }, { 0, 7.5, 0, 0.5, 14, 0.5 } }
+K.Plaza_Bangku = { { 0, 0.735, 0, 6, 1.67, 1.7 } }
+K.Plaza_Taman = { 
+	{ 0, 0.35, 0, 26, 0.8, 14 }, { 13, 0.55, 0, 1, 1.1, 15 }, { -13, 0.55, 0, 1, 1.1, 15 }, { 0, 0.55, 7, 27, 1.1, 1 }, { 0, 0.55, -7, 27, 1.1, 1 }, -- tanah + bibir batunya
+	{ 4.5, 0.9, 1, 6, 1, 4.6 }, { -5.2, 2.2, 1.6, 2.8, 3.6, 2.8 }, { -7.4, 1.6, 0.2, 2, 2, 2 }, { -3.6, 1.4, 2.9, 1.8, 1.4, 1.8 },
+ }
+K.Plaza_Tembok = { { 0, 12.7, 0.5, 16.4, 27.4, 1.1 }, { 0, 27.3, 0.4, 16.4, 2.9, 0.9 }, { 0, 0, -0.5, 16.4, 2.8, 1.1 } }
+K.Plaza_Tembok_Ujung = { { 0, 12.7, 0.5, 6.4, 27.4, 1.1 }, { 0, 27.3, 0.4, 7.8, 2.9, 0.9 }, { 0, 0, -0.5, 6.4, 2.8, 1.1 } }
+K.Plaza_Pilar = { { 0, 14, 0, 4.7, 31, 4.7 }, { 0, 0.2, 0, 6, 3, 6 } }
+local SILINDER = { -- lantai bundar: {jari-jari, atas, bawah, z pusat}
+	Plaza_Lantai = { { 28.6, 0.3, -1.7, 56 } },
+	Pot_Ginkgo = { { 2.7, 1.17, 0, 0 } },
+	Plaza_Altar = { { 23.9, 1.1, -0.7, 0 }, { 22.5, 1.9, 0, 0 }, { 21.1, 2.7, 0, 0 } },
+	Plaza_Dupa = { { 8.1, 2.3, -0.3, 0 }, { 5.5, 11.5, 2, 0 } },
+	Plaza_Arena = { { 26, 3.3, -0.7, 0 } },
+	Plaza_Formasi = { { 26, 1.1, -0.7, 0 }, { 24.6, 1.9, 0, 0 } },
+}
+
 -- {jari-jari, tebal, atas, bawah, sudut mulai, sudut selesai, jumlah ruas, sekali = true}, dua sisi (kiri + kanan) kecuali sekali
 local LENGKUNG = {
 	Kolam_Teratai = { { 20.9, 1.2, 0.75, -1.3, -78, 258, 26, true } }, -- kebuka di sisi tembok
 	Pelataran_Tepi = { { 26.55, 1.1, 0.75, -1.3, -67.5, 67.5, 16 }, { 34.95, 1.2, 0.75, -1.3, -73.5, 73.5, 20 } },
 	Pelataran_Pagar = { { 26.55, 0.7, 3.3, 0.7, -68, 68, 8 } },
+	Plaza_Kanal = { { 28.05, 1.1, 0.75, -1.3, -81.3, 81.3, 24, false, 56 }, { 32.15, 1.1, 0.75, -1.3, -77.4, 77.4, 26, false, 56 } }, -- angka terakhir: z pusat
+	Pot_Ginkgo = { { 2.92, 0.6, 1.5, 0, -90, 90, 6 } },
+	Plaza_Arena = { { 24.75, 0.7, 5.65, 3, 9, 171, 9 } }, -- pagar, kebuka di timur dan barat
 }
 
 for i = 0, 5 do
@@ -214,6 +281,14 @@ local function kotak(cf: CFrame, s: Vector3, induk: Instance)
 	p.CanTouch = false
 	p.Size = s
 	p.CFrame = cf
+	p.Parent = induk
+end
+
+local function silinder(cf: CFrame, r: number, tinggi: number, induk: Instance)
+	local p = Instance.new("Part")
+	p.Name, p.Shape, p.Anchored, p.CanTouch, p.CastShadow, p.Transparency = "Tabrakan", Enum.PartType.Cylinder, true, false, false, 1
+	p.Size = Vector3.new(tinggi, 2 * r, 2 * r)
+	p.CFrame = cf * CFrame.Angles(0, 0, math.pi / 2)
 	p.Parent = induk
 end
 
@@ -233,6 +308,17 @@ local NAGA = {
 	{ 0.90, 20.22, 35.90, 1.06 }, { 2.20, 21.89, 38.50, 1.05 }, { 0.90, 23.75, 41.20, 1.04 }, { -1.50, 25.29, 42.60, 1.03 }, { -2.75, 27.40, 44.40, 1.00 }, { -1.95, 29.70, 46.40, 0.97 },
 	{ 0.20, 31.30, 46.75, 0.94 }, { 1.75, 32.10, 45.20, 0.92 }, { 1.45, 32.00, 43.00, 0.92 }, { 0.55, 31.20, 41.30, 1.5 }, { 0.3, 30.4, 38.6, 1.2 },
 }
+-- Tangga kecil di plaza. cf = kaki tangga di lantai, naik ke +z, sama kayak tangga_lurus() di plaza.py
+local function tanggaKecil(cf: CFrame, w: number, n: number, naik: number, maju: number, induk: Instance)
+	local pj, tg = n * maju, n * naik
+	miring(cf, 0, w, { -maju, 0 }, { pj - maju, tg }, -0.3, 1.2, induk)
+	kotak(cf * CFrame.new(0, tg - 0.55, pj - maju / 2 - 0.05), Vector3.new(w, 1, maju + 0.1), induk)
+	for _, sx in { -1, 1 } do
+		local x = sx * (w / 2 + 0.475)
+		miring(cf, x, 0.95, { 0.55, 0.8 }, { pj - 0.5, tg + 0.42 }, 0, 2, induk)
+		kotak(cf * CFrame.new(x, 0.425, 0.1), Vector3.new(1.2, 1.65, 1.2), induk)
+	end
+end
 local function tabrakanTangga(g: string, cf: CFrame, induk: Instance)
 	if g == "Tangga_Lantai" then -- anak tangganya diganti lantai miring, biar kamera dan jalannya nggak kegeruduk tiap anak
 		for _, sx in { -26, 26 } do
@@ -268,6 +354,19 @@ local function tabrakanTangga(g: string, cf: CFrame, induk: Instance)
 			local A, B, t = Vector3.new(a[1], a[2], a[3]), Vector3.new(b[1], b[2], b[3]), a[4] + b[4]
 			kotak(cf * CFrame.lookAt((A + B) / 2, B), Vector3.new(t * 0.92, t * 0.92, (B - A).Magnitude + 0.2), induk)
 		end
+	elseif g == "Plaza_Cincin" then -- lubangnya selebar 25 stud di lantai
+		for i = 0, 23 do
+			local a = (i + 0.5) * math.pi / 12
+			if math.sin(a) > -0.85 then
+				kotak(cf * CFrame.new(0, 12.8, 0) * CFrame.Angles(0, 0, a) * CFrame.new(22.75, 0, 0), Vector3.new(8.5, 7.1, 4.9), induk)
+			end
+		end
+	elseif g == "Plaza_Arena" then
+		for _, sx in { -1, 1 } do
+			tanggaKecil(cf * CFrame.new(sx * 30.85, 0.27, 0) * CFrame.Angles(0, -sx * math.pi / 2, 0), 5.7, 4, 0.75, 1.3, induk)
+		end
+	elseif g == "Balai_Samping" then
+		tanggaKecil(cf * CFrame.new(0, 0.27, -23.4), 20, 5, 0.8, 1.35, induk)
 	elseif g == "Rumah_Air" then -- atap teritis
 		miring(cf, 0, 17, { -5.5, 22.9 }, { 0, 26.1 }, 0, 0.8, induk)
 	end
@@ -300,17 +399,27 @@ local L = { -- lokal grup: {x, y, z, jangkauan, terang, warna}
 	LampuBatu = { { 0, 7.1, 0, 18, 1.2 } },
 	Untaian_Lintang = { { 13, -5, 0, 26, 1 }, { -13, -5, 0, 26, 1 } },
 	Untaian_Samping = { { 0, -5, 14.5, 24, 0.9 } },
+	Plaza_Lampu = { { 0, 8, 0, 20, 1.1, Color3.fromRGB(255, 188, 120) } },
+	Balai_Samping = { { 16.2, 12.4, -15.6, 30, 1.4 }, { -16.2, 12.4, -15.6, 30, 1.4 } },
+	Plaza_Tungku = { { 0, 3.9, -3.3, 14, 1.1, Color3.fromRGB(255, 136, 66) } },
+	Plaza_Dupa = { { 0, 14, 0, 20, 0.8, Color3.fromRGB(255, 170, 110) } },
+	Plaza_Arena = { { 0, 10, 0, 42, 0.8, Color3.fromRGB(186, 208, 255) } }, -- cahaya bulan tipis, biar arenanya kebaca pas duel malam
+	Plaza_Formasi = { { 0, 4.2, 0, 34, 1.1, Color3.fromRGB(120, 246, 210) } }, -- garis formasinya sendiri Neon, ini cuma pantulannya ke batu
 	Gerbang = { { 0, 10, -14, 34, 0.6 }, { 0, 10, 14, 34, 0.6 } }, -- 1,6 bikin giok dan batu di terowongan jadi kuning rata pas malam
 }
 local TANPA_BAYANGAN = { Peti = true, Keranjang = true, Guci = true, Untaian_Samping = true, Untaian_Lintang = true, Air_Kanal = true, Lantai_Pasar = true, Air_Pelataran = true, Pelataran_Lantai = true, Semak = true,
-	Tangga_Undak = true, Tangga_Lantai = true, Tangga_Lereng = true, Air_Tangga = true, Air_Rumah = true, Air_Kolam = true, Kolam_Teratai = true }
+	Tangga_Undak = true, Tangga_Lantai = true, Tangga_Lereng = true, Air_Tangga = true, Air_Rumah = true, Air_Kolam = true, Kolam_Teratai = true,
+	Plaza_Lantai = true, Plaza_Kanal = true, Plaza_Air = true, Plaza_Altar = true, Plaza_Formasi = true }
 
 -- Grup yang memang punya kaca/lampion. Sisanya dicabut tekstur nyalanya, soalnya dari jauh petak tetangga di atlas bocor jadi titik-titik nyala.
-local NYALA = { Toko_A = true, Toko_B = true, Toko_C = true, Toko_D = true, Gerbang = true, Paviliun = true, Rumah_12 = true, Rumah_15 = true, LampuBatu = true, Untaian_Lintang = true, Untaian_Samping = true, Naga_Giok = true }
+local NYALA = { Toko_A = true, Toko_B = true, Toko_C = true, Toko_D = true, Gerbang = true, Paviliun = true, Rumah_12 = true, Rumah_15 = true, LampuBatu = true, Untaian_Lintang = true, Untaian_Samping = true, Naga_Giok = true, Balai_Samping = true, Plaza_Lampu = true, Plaza_Tungku = true }
+-- Kacanya lebar atau dekat pemain: setelan toko (1,8) di sini jadi kuning neon. {kuat, warna}
+local REDUP = { LampuBatu = { 1, Color3.fromRGB(255, 163, 80) }, Plaza_Lampu = { 0.75, Color3.fromRGB(226, 222, 255) }, Plaza_Tungku = { 1.4, Color3.fromRGB(255, 128, 56) } }
 
 local NS, NR, N = NumberSequence.new, NumberRange.new, NumberSequenceKeypoint.new
 local KILAU = "rbxasset://textures/particles/sparkles_main.dds"
 local putih = ColorSequence.new(Color3.fromRGB(226, 250, 246))
+local JADE = Color3.fromRGB(62, 191, 110) -- Neon ngangkat birunya kuat: di layar jadinya hijau giok
 local function titikAir(nama: string, cf: CFrame, ukuran: Vector3, induk: Instance): Part
 	local p = Instance.new("Part")
 	p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency = nama, true, false, false, false, false, 1
@@ -375,6 +484,56 @@ function P.airTangga(cf: CFrame, induk: Instance)
 				Transparency = NS({ N(0, 1), N(0.12, 0.1), N(0.7, 0.35), N(1, 1) }), Color = ColorSequence.new(Color3.fromRGB(176, 255, 236)),
 			})
 		end
+	end
+end
+
+-- Parit plaza: lurus dari tangga, pecah ngelilingin altar, nyatu lagi ke arah balai utama. Plus tetes yang naik di empat sudut parit bundarnya.
+function P.airPlaza(cf: CFrame, induk: Instance)
+	local p = titikAir("AirGerak", cf, Vector3.one, induk)
+	local atas, y, R = cf:VectorToWorldSpace(Vector3.yAxis), -0.28, 30.1
+	local a0 = math.asin(5.6 / R)
+	local n = 6
+	local st = (math.pi - 2 * a0) / n
+	local lengan = 4 / 3 * math.tan(st / 4) * R
+	local function pita(A: Vector3, B: Vector3, dA: Vector3, dB: Vector3, lebar: number, ulang: number, ruas: number, muncul: boolean, hilang: boolean)
+		arus(p, cf * A, cf * B, cf:VectorToWorldSpace(dA), cf:VectorToWorldSpace(dB), atas, lebar, lebar, ulang, 0.2, {
+			Segments = ruas, Color = ColorSequence.new(Color3.fromRGB(196, 240, 232)),
+			Transparency = NS({ N(0, if muncul then 1 else 0.6), N(0.12, 0.6), N(0.88, 0.6), N(1, if hilang then 1 else 0.6) }),
+		})
+	end
+	for _, sx in { -1, 1 } do
+		local x = sx * 5.6
+		for _, b in { { -19.9, 25.6, 6, false, true }, { 86.4, 96.9, 2, true, false } } do
+			local A, B = Vector3.new(x, y, b[1]), Vector3.new(x, y, b[2])
+			pita(A, B, (B - A) / 3, (B - A) / 3, 2.6, b[3], 1, b[4], b[5])
+		end
+		for i = 0, n - 1 do
+			local a, b = a0 + st * i, a0 + st * (i + 1)
+			local titik = function(q) return Vector3.new(sx * R * math.sin(q), y, 56 - R * math.cos(q)) end
+			local arah = function(q) return Vector3.new(sx * math.cos(q), 0, math.sin(q)) * lengan end
+			pita(titik(a), titik(b), arah(a), arah(b), 3, 2, 8, i == 0, i == n - 1)
+		end
+		for _, q in { 0.25, 0.75 } do
+			local a = math.pi * q
+			emiter("Naik", titikAir("Tetes", cf * CFrame.new(sx * R * math.sin(a), -0.3, 56 - R * math.cos(a)) * CFrame.Angles(0, sx * (math.pi / 2 - a), 0), Vector3.new(2.6, 0.05, 14), p), {
+				Texture = KILAU, Orientation = Enum.ParticleOrientation.VelocityParallel, Speed = NR(0.4, 0.8), SpreadAngle = Vector2.new(4, 4), Acceleration = Vector3.new(0, 1.1, 0), Lifetime = NR(2.4, 3.6), Rate = 4,
+				Size = NS({ N(0, 0.08), N(0.3, 0.17), N(1, 0.06) }), Squash = NS(-0.3, -1), LightEmission = 0.5,
+				Transparency = NS({ N(0, 1), N(0.12, 0.1), N(0.7, 0.35), N(1, 1) }), Color = ColorSequence.new(Color3.fromRGB(176, 255, 236)),
+			})
+		end
+	end
+end
+
+-- Tiga batang dupa raksasa: ujungnya membara, asapnya tipis naik. Sekitar 50 partikel hidup sekaligus.
+function P.asapDupa(cf: CFrame, induk: Instance)
+	local p = titikAir("Asap", cf, Vector3.one, induk)
+	for i, t in { Vector3.new(0.9, 14.2, 0.3), Vector3.new(-0.1, 14.8, -0.5), Vector3.new(-1, 14.4, 0.4) } do
+		local u = titikAir("Ujung", cf * CFrame.new(t), Vector3.one * 0.1, p)
+		emiter("Asap", u, {
+			Speed = NR(1.4, 2), SpreadAngle = Vector2.new(5, 5), Acceleration = Vector3.new(0.16, 0.1, 0.08 * (i - 2)), Lifetime = NR(4.5, 6.5), Rate = 3, Rotation = NR(0, 360), RotSpeed = NR(-14, 14), LightInfluence = 0.8,
+			Size = NS({ N(0, 0.3), N(0.35, 1.1), N(1, 3.4) }), Transparency = NS({ N(0, 1), N(0.08, 0.62), N(0.5, 0.8), N(1, 1) }), Color = ColorSequence.new(Color3.fromRGB(222, 226, 230)),
+		})
+		emiter("Bara", u, { Texture = KILAU, Speed = NR(0, 0), Lifetime = NR(0.8, 1.2), Rate = 2, Size = NS(0.75, 0.55), Transparency = NS({ N(0, 1), N(0.3, 0.2), N(1, 1) }), LightEmission = 1, LightInfluence = 0, Brightness = 2, ZOffset = 0.2, Color = ColorSequence.new(Color3.fromRGB(255, 132, 60)) })
 	end
 end
 
@@ -469,7 +628,11 @@ function P.pasang(geser: Vector3?)
 				c.Color = Color3.fromRGB(28, 140, 128) -- Glass mantulin langit sampai toskanya ilang
 				c.Material = Enum.Material.SmoothPlastic
 				c.Reflectance = 0.08
-				c.Transparency = 0.12
+				c.Transparency = if g == "Plaza_Air" then 0 else 0.12 -- di bawah air plaza nggak ada apa-apa, jadi jangan tembus
+			elseif set == "cahaya" then -- garis formasi
+				c.Color = JADE
+				c.Material = Enum.Material.Neon
+				c.CastShadow = false
 			elseif set == "tirai" then -- air jatuh dari cincin sumber
 				c.Color = Color3.fromRGB(176, 226, 220)
 				c.Material = Enum.Material.SmoothPlastic
@@ -479,9 +642,8 @@ function P.pasang(geser: Vector3?)
 				local sa = bahan[set]:Clone()
 				if set == "atlas" and not NYALA[g] then
 					sa.EmissiveMaskContent = Content.none
-				elseif g == "LampuBatu" then -- kacanya lebar dan dekat pemain: setelan toko (1,8) jadi kuning neon di sini
-					sa.EmissiveStrength = 1
-					sa.EmissiveTint = Color3.fromRGB(255, 163, 80)
+				elseif set == "atlas" and REDUP[g] then
+					sa.EmissiveStrength, sa.EmissiveTint = REDUP[g][1], REDUP[g][2]
 				end
 				if set == "jeram" then -- lembar diamnya cuma jadi badan air, yang kebaca jalan itu Beam dari arus()
 					c.Transparency = if g == "Air_Tangga" then 0.7 else 0.3
@@ -506,27 +668,32 @@ function P.pasang(geser: Vector3?)
 			kotak(cf * CFrame.new(b[1] * s, b[2] * s, b[3] * s), Vector3.new(b[4], b[5], b[6]) * s, model)
 		end
 		for _, b in LENGKUNG[g] or {} do
-			local r, tebal, atas, bawah, a0, a1, n, sekali = table.unpack(b)
+			local r, tebal, atas, bawah, a0, a1, n, sekali = table.unpack(b, 1, 8)
+			local pusat = cf * CFrame.new(0, 0, (b[9] or 0) * s)
+			r, tebal, atas, bawah = r * s, tebal * s, atas * s, bawah * s
 			local st = math.rad(a1 - a0) / n
 			for sisi = 0, if sekali then 0 else 1 do
 				for i = 0, n - 1 do
 					local a = math.rad(a0) + st * (i + 0.5) + sisi * math.pi
-					kotak(cf * CFrame.Angles(0, a, 0) * CFrame.new(r * math.cos(st / 2), (atas + bawah) / 2, 0), Vector3.new(tebal, atas - bawah, 2 * r * math.sin(st / 2) + 0.15), model)
+					kotak(pusat * CFrame.Angles(0, a, 0) * CFrame.new(r * math.cos(st / 2), (atas + bawah) / 2, 0), Vector3.new(tebal, atas - bawah, 2 * r * math.sin(st / 2) + 0.15), model)
 				end
 			end
+		end
+		for _, b in SILINDER[g] or {} do
+			silinder(cf * CFrame.new(0, (b[2] + b[3]) / 2 * s, b[4] * s), b[1] * s, (b[2] - b[3]) * s, model)
 		end
 		tabrakanTangga(g, cf, model)
 		if g == "Air_Tangga" then
 			P.airTangga(cf, model)
 		elseif g == "Air_Rumah" then
 			P.airTerjun(cf, model)
+		elseif g == "Plaza_Air" then
+			P.airPlaza(cf, model)
+		elseif g == "Plaza_Dupa" then
+			P.asapDupa(cf, model)
 		end
 		if g == "Pelataran_Lantai" then
-			local p = Instance.new("Part") -- pulau bundar
-			p.Name, p.Shape, p.Anchored, p.CanTouch, p.CastShadow, p.Transparency = "Tabrakan", Enum.PartType.Cylinder, true, false, false, 1
-			p.Size = Vector3.new(2, 52.6, 52.6)
-			p.CFrame = cf * CFrame.new(0, -0.7, 0) * CFrame.Angles(0, 0, math.pi / 2)
-			p.Parent = model
+			silinder(cf * CFrame.new(0, -0.7, 0), 26.3, 2, model) -- pulau bundar
 			for _, sx in { -1, 1 } do -- alas tipis di bawah sambungan ke lantai pasar: celah setipis rambut antar mesh kelihatan jadi titik gelap
 				local q = Instance.new("Part")
 				q.Name, q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = "AlasSambungan", true, false, false, false, false
@@ -593,8 +760,8 @@ function P.tanah()
 	end
 	part("Tanah", Vector3.new(6.4, 6, 417), CFrame.new(0, -4, -541.5), hijau, Enum.Material.Grass)
 	part("Tanah", Vector3.new(6.4, 6, 224), CFrame.new(0, -4, 38), hijau, Enum.Material.Grass)
-	-- isi plaza sementara, sampai plaza versi game jadi: puncak tangga nyambung ke sini
-	part("PlazaSementara", Vector3.new(315.7, 27, 90), CFrame.new(0, 12.5, 24.5), Color3.fromRGB(176, 170, 158), Enum.Material.Slate)
+	-- pijakan sementara di ujung utara plaza, sampai teras balai utama jadi: kakinya di z 128
+	part("BalaiSementara", Vector3.new(298, 27, 22), CFrame.new(0, 12.5, 139), Color3.fromRGB(176, 170, 158), Enum.Material.Slate)
 	-- pelatarannya sekarang mesh sendiri (Pelataran_*). Di map asli tanah di bawah kolam cincin harus digali sampai -1, muka airnya -0,35
 	f.Parent = workspace
 	local sp = workspace:FindFirstChildOfClass("SpawnLocation") or Instance.new("SpawnLocation")
@@ -675,7 +842,7 @@ function P.cahaya(mode: string)
 	end
 	-- lampu gerbang + mata air rumah air dipisah: siang hampir mati biar gioknya tetap hijau, malam jadi pusat perhatian
 	local kuat = if mode == "desain" then { 0.12, 0.02 } elseif mode == "Lanyun" then { 0.15, 0.25 } else { 0.25, 0.7 }
-	local PISAH = { Gerbang = true, Rumah_Air = true, Naga_Giok = true }
+	local PISAH = { Gerbang = true, Rumah_Air = true, Naga_Giok = true, Plaza_Formasi = true, Plaza_Arena = true }
 	for _, d in workspace:GetDescendants() do
 		if d:IsA("PointLight") and d.Parent.Name == "TitikLampu" then
 			d.Brightness = (d:GetAttribute("Dasar") or 1.5) * kuat[if PISAH[d.Parent.Parent.Name] then 2 else 1]

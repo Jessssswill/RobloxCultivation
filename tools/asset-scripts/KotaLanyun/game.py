@@ -172,7 +172,7 @@ def balok(m, x, y, z, sx, sy, sz, c=.07, sisi="lis", atas="petak", bawah=False, 
             v0, v1 = BRS[s]; g = w * (v1 - v0) / sz if s == "lis" else min(w, tekstur.AWAN * 1.02) if s == "awan" else w; u = tekstur.AWAN * acb.randrange(7) - g / 2 if s == "awan" else acb.uniform(0, 18); tempel(m, q, [(u, v0), (u + g, v0), (u + g, v1), (u, v1)])
         aus(m, [R[1][i], R[1][j], R[2][j], R[2][i]], w if i % 2 == 0 else c)
     T_ = R[2]; mn, mx = [min(p[i] for p in T_) for i in (0, 1)], [max(p[i] for p in T_) for i in (0, 1)]; r = [((p[0] - mn[0]) / (mx[0] - mn[0]), (p[1] - mn[1]) / (mx[1] - mn[1])) for p in T_]
-    if atas.startswith("tapak"): u0, v0 = 9 * int(atas[5:]), BRS["tapak"][0] + .6; uv = [(u0 + 9 * q, v0 + 2 * p) for p, q in r]
+    if atas.startswith("tapak"): u0, v0 = 9 * int(atas[5:]), BRS["tapak"][0] + .6; uv = [(u0 + 9 * (p if sx > sy else q), v0 + 2 * (q if sx > sy else p)) for p, q in r]      # panjang gambarnya ngikutin sisi panjang batunya
     elif atas == "lis": v0, v1 = BRS["lis"]; g = max(sx, sy) * .6 / min(sx, sy); u = acb.uniform(0, 18); uv = [(u + g * (p if sx > sy else q), v0 + .6 * (q if sx > sy else p)) for p, q in r]
     else: x0, x1, t = SEL["petak"]; uv = [(x0 + (x1 - x0) * p, BRS["sel"][0] + t * q) for p, q in r]
     tempel(m, T_, uv); (polos(m, R[0][::-1], 0, 1) if bawah else 0)

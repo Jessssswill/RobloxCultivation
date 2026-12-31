@@ -8,7 +8,7 @@
       "LanyunAlat": {
         "$className": "Folder",
         "Pasang": { "$path": "Pasang.lua" },
-        "Data": { "$path": "../../../../../Map/KotaLanyun_v1/game_v4/pasang_data.lua" }
+        "Data": { "$path": "../../../../../Map/KotaLanyun_v1/game_v5/pasang_data.lua" }
       }
     }
   }
