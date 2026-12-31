@@ -227,12 +227,60 @@ local L = { -- lokal grup: {x, y, z, jangkauan, terang}
 	LampuBatu = { { 0, 7.1, 0, 18, 1.2 } },
 	Untaian_Lintang = { { 13, -5, 0, 26, 1 }, { -13, -5, 0, 26, 1 } },
 	Untaian_Samping = { { 0, -5, 14.5, 24, 0.9 } },
-	Gerbang = { { 0, 10, -14, 34, 1.6 }, { 0, 10, 14, 34, 1.4 } },
+	Gerbang = { { 0, 10, -14, 34, 0.6 }, { 0, 10, 14, 34, 0.6 } }, -- 1,6 bikin giok dan batu di terowongan jadi kuning rata pas malam
 }
 local TANPA_BAYANGAN = { Peti = true, Keranjang = true, Guci = true, Untaian_Samping = true, Untaian_Lintang = true, Air_Kanal = true, Lantai_Pasar = true, Air_Pelataran = true, Pelataran_Lantai = true, Semak = true }
 
 -- Grup yang memang punya kaca/lampion. Sisanya dicabut tekstur nyalanya, soalnya dari jauh petak tetangga di atlas bocor jadi titik-titik nyala.
 local NYALA = { Toko_A = true, Toko_B = true, Toko_C = true, Toko_D = true, Gerbang = true, Paviliun = true, Rumah_12 = true, Rumah_15 = true, LampuBatu = true, Untaian_Lintang = true, Untaian_Samping = true }
+
+-- Air di sumber kanal biar gerak: garis jatuh, percikan, kabut, riak, plus tetes yang malah NAIK (petunjuk kecil soal air terbalik di Cincin Langit).
+-- Semua pakai gambar bawaan Roblox (nggak ada upload), sekitar 60 partikel hidup sekaligus.
+function P.air(cf: CFrame, induk: Instance)
+	local lama = induk:FindFirstChild("AirGerak")
+	if lama then
+		lama:Destroy()
+	end
+	local f = Instance.new("Folder")
+	f.Name = "AirGerak"
+	local function sumber(nama: string, pos: Vector3, ukuran: Vector3)
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency = nama, true, false, false, false, false, 1
+		p.Size, p.CFrame, p.Parent = ukuran, cf * CFrame.new(pos), f
+		return p
+	end
+	local NS, NR, N = NumberSequence.new, NumberRange.new, NumberSequenceKeypoint.new
+	local function emiter(nama: string, p: Instance, props)
+		local e = Instance.new("ParticleEmitter") :: any
+		e.Name = nama
+		e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		e.LightInfluence = 0.55 -- kalau 1, malam-malam airnya ikut kuning kena lampu gerbang
+		for k, v in props do
+			e[k] = v
+		end
+		e.Parent = p
+	end
+	local KILAU = "rbxasset://textures/particles/sparkles_main.dds"
+	local putih = ColorSequence.new(Color3.fromRGB(226, 250, 246))
+	-- bibir lubang cincin di z -3,35, jatuh 2,3 stud sampai muka air di z -2,42
+	emiter("Garis", sumber("Bibir", Vector3.new(0, 1.98, -3.3), Vector3.new(1.05, 0.05, 0.05)), {
+		EmissionDirection = Enum.NormalId.Back, Speed = NR(1.8, 2.2), SpreadAngle = Vector2.new(4, 2), Acceleration = Vector3.new(0, -25, 0), Lifetime = NR(0.33, 0.38), Rate = 55, LightEmission = 0.1, Brightness = 1.1, ZOffset = 0.12,
+		Orientation = Enum.ParticleOrientation.VelocityParallel, Size = NS(0.5, 0.65), Squash = NS(-1.4, -2.2), Transparency = NS({ N(0, 0.6), N(0.25, 0), N(1, 0.2) }), Color = putih, -- VelocityParallel: minus = memanjang searah jatuh
+	})
+	local kaki = sumber("Kaki", Vector3.new(0, -0.3, -2.4), Vector3.new(1.1, 0.05, 0.2))
+	emiter("Percik", kaki, { Texture = KILAU, Speed = NR(3, 5.5), SpreadAngle = Vector2.new(38, 38), Acceleration = Vector3.new(0, -25, 0), Lifetime = NR(0.22, 0.36), Rate = 32, Size = NS(0.2, 0.08), Transparency = NS(0, 0.3), LightEmission = 0.4, ZOffset = 0.3, Color = putih })
+	emiter("Kabut", kaki, { Speed = NR(0.2, 0.5), SpreadAngle = Vector2.new(50, 50), Lifetime = NR(1, 1.6), Rate = 7, Rotation = NR(0, 360), Size = NS(0.7, 1.7), Transparency = NS({ N(0, 1), N(0.25, 0.45), N(1, 1) }), Brightness = 1.1, ZOffset = 0.2, Color = putih })
+	emiter("Riak", kaki, {
+		Texture = "rbxasset://textures/particles/explosion01_shockwave_main.dds", Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+		Speed = NR(0.05, 0.05), SpreadAngle = Vector2.zero, Lifetime = NR(1.5, 1.9), Rate = 2, Size = NS(0.9, 4.8), Transparency = NS({ N(0, 0), N(0.5, 0.35), N(1, 1) }), LightEmission = 1, Brightness = 1.6, Color = putih,
+	})
+	emiter("Naik", sumber("MukaAir", Vector3.new(0, -0.3, 1.2), Vector3.new(4.6, 0.05, 6.5)), {
+		Texture = KILAU, Orientation = Enum.ParticleOrientation.VelocityParallel, Speed = NR(0.5, 0.9), SpreadAngle = Vector2.new(3, 3), Acceleration = Vector3.new(0, 1.1, 0), Lifetime = NR(3, 4.4), Rate = 5,
+		Size = NS({ N(0, 0.08), N(0.3, 0.16), N(1, 0.06) }), Squash = NS(-0.3, -1), LightEmission = 0.5,
+		Transparency = NS({ N(0, 1), N(0.12, 0.1), N(0.7, 0.35), N(1, 1) }), Color = ColorSequence.new(Color3.fromRGB(176, 255, 236)),
+	})
+	f.Parent = induk
+end
 
 function P.pasang(geser: Vector3?)
 	local g0 = geser or Vector3.zero
@@ -274,7 +322,7 @@ function P.pasang(geser: Vector3?)
 				c.Color = Color3.fromRGB(176, 226, 220)
 				c.Material = Enum.Material.SmoothPlastic
 				c.Reflectance = 0.05
-				c.Transparency = 0.5
+				c.Transparency = 0.74 -- yang kebaca airnya partikel dari P.air
 			elseif bahan and bahan:FindFirstChild(set) then
 				local sa = bahan[set]:Clone()
 				if set == "atlas" and not NYALA[g] then
@@ -322,6 +370,7 @@ function P.pasang(geser: Vector3?)
 				q.Parent = model
 			end
 		elseif g == "Kepala_Kanal" then
+			P.air(cf, model)
 			for i = 0, 7 do
 				local a = math.pi * (i + 0.5) / 8
 				kotak(cf * CFrame.Angles(0, a, 0) * CFrame.new(3.5, -0.75, 0), Vector3.new(1.1, 3, 1.5), model)

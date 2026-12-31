@@ -290,7 +290,10 @@ Rumput di gambar `pelataran_*.jpg` cuma pengganti dari Blender. Buat map asli: t
 |---|---|
 | Nyala lampu batu jadi kuning neon | Beres di `Pasang.lua` (setelan nyala sendiri, lebih hangat) |
 | Titik gelap di sambungan lantai pelataran dan pasar | Beres: dikasih alas tipis di bawah sambungannya |
-| Garis tegak di langit suasana "Lanyun" | Gambar langit kiri dan kanan ketuker. **Map asli juga gitu** (`Lighting.Sky`, dibaca 28 Des): tuker isi `SkyboxLf` sama `SkyboxRt`. Di place tes udah dibetulin, map asli belum disentuh |
+| Garis tegak di langit suasana "Lanyun" | Gambar langit kiri dan kanan ketuker. Asalnya dari map asli, di `ReplicatedStorage.ZoneSkies.LanyunSky` (dipasang `ZonaLookV3`). **Beres di dua-duanya**: place tes 29 Des, map asli 31 Des atas izin will (versi 941, cuma dua gambar itu). Foto: `gambar/langit_lanyun_sebelum_sesudah.jpg` |
+| `ShiqiaoSky` di map asli juga patah di sudutnya | **Belum diubah, wilayah temen will.** Penyebabnya sama: dicoba tuker `SkyboxLf` sama `SkyboxRt` di sesi Play, garis tegaknya hilang. Sisa satu sambungan miring di gambar atas (`SkyboxUp`). `HeavenSky` dan `IronSky` dilihat di satu sudut, aman |
+| Air di sumber kanal diam | Beres 31 Des di `Pasang.lua` (`P.air`), tanpa upload: garis jatuh, percikan, kabut, riak, sekitar 60 partikel hidup. Beberapa tetes malah naik ke langit, petunjuk kecil soal air terbalik di Cincin Langit. Terukur 84 draw call dan 2,3 ms GPU di depan sumber (laptop will) |
+| Malam: giok dan batu di terowongan gerbang jadi kuning rata | Beres 31 Des: lampu gerbang 1,6 dan 1,4 jadi 0,6 |
 | Pinus lebih gelap dan kebiruan dari Blender, dari jauh kebaca kayak daun lebar | Baru ditolong pakai pewarna hangat. Beresnya butuh tekstur `daun_hijau` yang lebih terang di upload berikutnya |
 | Pagar dan batu tepi jadi tembus pandang pas kamera skill | Itu kerjaan `SkillCameraGuard` (aturan kamera skill), bukan bug. Tapi pagarnya satu mesh, jadi yang pudar sekeliling pulau. Kalau pelataran bakal dipakai berantem, pagarnya perlu dipecah |
 
