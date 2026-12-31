@@ -61,6 +61,9 @@
 				"swordAura": {
 					"$path": "out/client/swordAura"
 				},
+				"TestModeClient": {
+					"$path": "out/client/testMode.client.luau"
+				},
 				"BeastPlayer": {
 					"$path": "out/client/beastPlayer.client.luau"
 				},
@@ -86,6 +89,9 @@
 			},
 			"Beast": {
 				"$path": "out/server/beast"
+			},
+			"TestMode": {
+				"$path": "out/server/testMode.server.luau"
 			}
 		}
 	}

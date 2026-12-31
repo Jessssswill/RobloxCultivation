@@ -79,9 +79,10 @@ end
 -- true = data siap dipakai. false = pemain keburu keluar atau dikeluarin karena datanya gagal dimuat.
 function Core.load(plr)
 	local studio = RunS:IsStudio()
+	local test = workspace:GetAttribute("TestMode") == true -- tes langkah 5: semua mulai dari nol, data nggak dibaca dan nggak disimpan
 	local d
 	local ok, res = false, nil
-	if store then
+	if store and not test then
 		ok, res = tryStore(studio and 1 or 4, "load " .. plr.Name, function() return store:GetAsync(dataKey(plr)) end)
 	end
 	if not plr:IsDescendantOf(Players) then return false end
@@ -92,6 +93,9 @@ function Core.load(plr)
 	if ok then
 		d = res -- nil = pemain baru
 		canSave[plr] = true
+	elseif test then
+		d = defaults()
+		d.Race = "Mortal" -- layar pilih origin dilewatin
 	elseif studio then
 		warn("[QiSword] Studio: playing with starter data, nothing will be saved (needs publish + API access)")
 	else
