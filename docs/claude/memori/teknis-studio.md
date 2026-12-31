@@ -62,3 +62,9 @@ Popup palsu "Roblox Studio Disconnected / Recovery required, Error 0x89AF2" nyur
 - Jendela Studio di belakang: `screen_capture` tetap dapet gambar, tapi partikel nggak jalan karena Studio cuma ngegambar satu bingkai. `video_capture` di Play maksa ngegambar terus, jadi partikel dan Beam kelihatan gerak. Bingkainya diambil pakai Blender headless (laptop ini nggak punya ffmpeg).
 - Ganti isi ModuleScript di file `.rbxl` yang lagi ketutup: `tools/asset-scripts/KotaLanyun/studio/rbx_sumber.py`. Cadangin dulu filenya.
 - Plugin Rojo bisa nyambung sendiri ke place mana pun yang kebuka selama ada `rojo serve`. Place tes kota jadi kebawa skrip pedang dan serigala.
+
+## Tabrakan tak terlihat (31 Des 2026)
+- Kamera bawaan (Popper) cuma berhenti di part dengan Transparency di bawah 0,25. Kotak tabrakan tak terlihat ketembus kamera. Obatnya: Transparency 0 + `SpecialMesh` Brick skala nol (tetap nabrak, nahan kamera, nggak kegambar). Contoh: `tahanKamera()` di `tools/asset-scripts/KotaLanyun/studio/Pasang.lua`.
+- Karakter otomatis naik ke benda yang tingginya di bawah 2,5-an stud. Tabrakan pagar minimal 3,2 stud di atas lantai.
+- Sinar ke bentuk mesh asli: `AssetService:CreateEditableMeshAsync` + `EditableMesh:RaycastLocal`. Kuota memorinya kira-kira cukup buat 100-130 mesh kota sekali jalan, sisanya balik nil. `Destroy()` dulu, baru muat sisanya.
+- Gerakin karakter lewat skrip di Play pakai `Humanoid:MoveTo`. `Humanoid:Move` ketimpa kontrol bawaan tiap bingkai.

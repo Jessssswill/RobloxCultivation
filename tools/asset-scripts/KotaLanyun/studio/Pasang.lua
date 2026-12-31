@@ -134,15 +134,15 @@ end
 local function toko(W, dalam, tinggi)
 	return {
 		{ 0, 0.75, 0, 2 * W + 3, 1.5, 2 * dalam + 3 },
-		{ 0, 1.5 + tinggi / 2, 0, 2 * W, tinggi, 2 * dalam },
+		{ 0, 1.5 + tinggi / 2, 0, 2 * W + 1.8, tinggi, 2 * dalam + 1.8 }, -- + 0,9 tiap sisi: pilarnya nonjol dari dinding
 		{ W - 1.5, 7, -dalam - 6.6, 0.6, 14, 0.6 },
 		{ 1.5 - W, 7, -dalam - 6.6, 0.6, 14, 0.6 },
 	}
 end
 local K = {
 	Toko_A = toko(14, 11, 32), Toko_B = toko(12, 11, 44), Toko_C = toko(17, 11, 31), Toko_D = toko(13, 10, 32),
-	Rumah_12 = { { 0, 6, 0, 24, 12, 18 } },
-	Rumah_15 = { { 0, 6, 0, 30, 12, 18 } },
+	Rumah_12 = { { 0, 6, 0, 25.8, 12, 19.8 } },
+	Rumah_15 = { { 0, 6, 0, 31.8, 12, 19.8 } },
 	Tembok_Kota = { { 0, 12, 0.5, 32, 28, 11.5 } },
 	Gerbang = { { 25.3, 15, 0, 17.8, 36, 16.6 }, { -25.3, 15, 0, 17.8, 36, 16.6 }, { 0, 31.4, 0, 33, 3.6, 16.6 }, { 0, 48, 0, 52, 30, 13 } },
 	Jembatan_Kanal = { { 0, 1.6, 4.3, 10.8, 5, 0.6 }, { 0, 1.6, -4.3, 10.8, 5, 0.6 } },
@@ -231,7 +231,7 @@ for _, sx in { -19.6, 19.6 } do
 	end
 end
 K.Balai_Samping = {
-	{ 0, 2.05, 0, 67.1, 4.5, 34.1 }, { 21.7, 5.7, -15.7, 21.9, 3, 0.8 }, { -21.7, 5.7, -15.7, 21.9, 3, 0.8 }, -- alas + pagar teras
+	{ 0, 2.05, 0, 67.1, 4.5, 34.1 }, { 21.7, 5.9, -15.7, 21.9, 3.4, 0.8 }, { -21.7, 5.9, -15.7, 21.9, 3.4, 0.8 }, -- alas + pagar teras
 	{ 0, 10.3, 0, 56.2, 12, 24.4 }, { 0, 26, 0, 44, 19.4, 17 },
 }
 K.Plaza_Tiang_Formasi = { { 0, 0.2, 0, 2.1, 0.7, 2.1 }, { 0, 3.5, 0, 1.25, 6.4, 1.25 } }
@@ -246,8 +246,9 @@ K.Plaza_Taman = {
 	{ 0, 0.35, 0, 26, 0.8, 14 }, { 13, 0.55, 0, 1, 1.1, 15 }, { -13, 0.55, 0, 1, 1.1, 15 }, { 0, 0.55, 7, 27, 1.1, 1 }, { 0, 0.55, -7, 27, 1.1, 1 }, -- tanah + bibir batunya
 	{ 4.5, 0.9, 1, 6, 1, 4.6 }, { -5.2, 2.2, 1.6, 2.8, 3.6, 2.8 }, { -7.4, 1.6, 0.2, 2, 2, 2 }, { -3.6, 1.4, 2.9, 1.8, 1.4, 1.8 },
  }
-K.Plaza_Tembok = { { 0, 12.7, 0.5, 16.4, 27.4, 1.1 }, { 0, 27.3, 0.4, 16.4, 2.9, 0.9 }, { 0, 0, -0.5, 16.4, 2.8, 1.1 } }
-K.Plaza_Tembok_Ujung = { { 0, 12.7, 0.5, 6.4, 27.4, 1.1 }, { 0, 27.3, 0.4, 7.8, 2.9, 0.9 }, { 0, 0, -0.5, 6.4, 2.8, 1.1 } }
+-- Pagar minimal 3,2 stud di atas lantai: di bawah 2,5-an karakter otomatis ngelangkahin, walau mesh-nya lebih pendek
+K.Plaza_Tembok = { { 0, 12.7, 0.5, 16.4, 27.4, 1.1 }, { 0, 27.6, 0.4, 16.4, 3.4, 0.9 }, { 0, 0, -0.5, 16.4, 2.8, 1.1 } }
+K.Plaza_Tembok_Ujung = { { 0, 12.7, 0.5, 6.4, 27.4, 1.1 }, { 0, 27.6, 0.4, 7.8, 3.4, 0.9 }, { 0, 0, -0.5, 6.4, 2.8, 1.1 } }
 K.Plaza_Pilar = { { 0, 14, 0, 4.7, 31, 4.7 }, { 0, 0.2, 0, 6, 3, 6 } }
 local SILINDER = { -- lantai bundar: {jari-jari, atas, bawah, z pusat}
 	Plaza_Lantai = { { 28.6, 0.3, -1.7, 56 } },
@@ -265,7 +266,7 @@ local LENGKUNG = {
 	Pelataran_Pagar = { { 26.55, 0.7, 3.3, 0.7, -68, 68, 8 } },
 	Plaza_Kanal = { { 28.05, 1.1, 0.75, -1.3, -81.3, 81.3, 24, false, 56 }, { 32.15, 1.1, 0.75, -1.3, -77.4, 77.4, 26, false, 56 } }, -- angka terakhir: z pusat
 	Pot_Ginkgo = { { 2.92, 0.6, 1.5, 0, -90, 90, 6 } },
-	Plaza_Arena = { { 24.75, 0.7, 5.65, 3, 9, 171, 9 } }, -- pagar, kebuka di timur dan barat
+	Plaza_Arena = { { 24.75, 0.7, 6.6, 3, 9, 171, 9 } }, -- pagar, kebuka di timur dan barat
 }
 
 for i = 0, 5 do
@@ -319,6 +320,7 @@ local function tanggaKecil(cf: CFrame, w: number, n: number, naik: number, maju:
 		kotak(cf * CFrame.new(x, 0.425, 0.1), Vector3.new(1.2, 1.65, 1.2), induk)
 	end
 end
+local TOKO = { Toko_A = { 14, 11 }, Toko_B = { 12, 11 }, Toko_C = { 17, 11 }, Toko_D = { 13, 10 } } -- sama kayak toko() di atas
 local function tabrakanTangga(g: string, cf: CFrame, induk: Instance)
 	if g == "Tangga_Lantai" then -- anak tangganya diganti lantai miring, biar kamera dan jalannya nggak kegeruduk tiap anak
 		for _, sx in { -26, 26 } do
@@ -354,6 +356,7 @@ local function tabrakanTangga(g: string, cf: CFrame, induk: Instance)
 			local A, B, t = Vector3.new(a[1], a[2], a[3]), Vector3.new(b[1], b[2], b[3]), a[4] + b[4]
 			kotak(cf * CFrame.lookAt((A + B) / 2, B), Vector3.new(t * 0.92, t * 0.92, (B - A).Magnitude + 0.2), induk)
 		end
+		kotak(cf * CFrame.new(0.9, 31.6, 42.7), Vector3.new(6, 9, 10.6), induk) -- kepala + surai + lekuk leher
 	elseif g == "Plaza_Cincin" then -- lubangnya selebar 25 stud di lantai
 		for i = 0, 23 do
 			local a = (i + 0.5) * math.pi / 12
@@ -367,6 +370,17 @@ local function tabrakanTangga(g: string, cf: CFrame, induk: Instance)
 		end
 	elseif g == "Balai_Samping" then
 		tanggaKecil(cf * CFrame.new(0, 0.27, -23.4), 20, 5, 0.8, 1.35, induk)
+		kotak(cf * CFrame.new(0, 18.6, 0.8), Vector3.new(67, 1, 35), induk) -- tritisan
+	elseif g == "Rumah_12" or g == "Rumah_15" then -- atap pelana, biar kamera nggak masuk ke genteng
+		local w = if g == "Rumah_12" then 34 else 40
+		for _, sz in { -1, 1 } do
+			miring(cf, 0, w, { sz * 12.6, 10.6 }, { sz * 4, 15.3 }, 0, 0.9, induk)
+			miring(cf, 0, w, { sz * 4, 15.3 }, { 0, 18.8 }, 0, 0.9, induk)
+		end
+	elseif TOKO[g] then -- tritisan lantai satu + kanopi depan
+		local W, d = TOKO[g][1], TOKO[g][2]
+		kotak(cf * CFrame.new(0, 14.5, 0), Vector3.new(2 * W + 10, 1, 2 * d + 10), induk)
+		miring(cf, 0, 2 * W, { -d - 7, 9.3 }, { -d, 12 }, 0, 0.9, induk)
 	elseif g == "Rumah_Air" then -- atap teritis
 		miring(cf, 0, 17, { -5.5, 22.9 }, { 0, 26.1 }, 0, 0.8, induk)
 	end
@@ -590,6 +604,25 @@ function P.air(cf: CFrame, induk: Instance)
 	f.Parent = induk
 end
 
+-- Kamera bawaan Roblox (Popper) cuma berhenti di part yang Transparency-nya di bawah 0,25, jadi kotak tabrakan tak terlihat ketembus kamera.
+-- Yang besar dibikin padat (Transparency 0) dengan SpecialMesh berskala nol: kamera ketahan, gambarnya tetap nggak ada. Yang kecil (pagar, tiang, batang) dibiarin biar kameranya nggak loncat-loncat.
+local KAMERA_SEMUA = { Lantai_Pasar = true, Pelataran_Lantai = true, Tangga_Lantai = true, Tangga_Lereng = true, Tangga_Sisi = true, Cincin_1 = true, Plaza_Lantai = true, Naga_Giok = true }
+local function tahanKamera(g: string, model: Instance)
+	for _, p in model:GetChildren() do
+		if p.Name == "Tabrakan" and p:IsA("Part") then
+			local u = { p.Size.X, p.Size.Y, p.Size.Z }
+			table.sort(u)
+			if KAMERA_SEMUA[g] or (u[1] >= 0.8 and u[2] >= 5.5) or (u[1] >= 1.5 and u[2] >= 4) then
+				local m = Instance.new("SpecialMesh")
+				m.MeshType = Enum.MeshType.Brick
+				m.Scale = Vector3.zero
+				m.Parent = p
+				p.Transparency = 0
+			end
+		end
+	end
+end
+
 function P.pasang(geser: Vector3?)
 	local g0 = geser or Vector3.zero
 	local bahan, mesh = alat:FindFirstChild("Bahan"), alat.Mesh
@@ -728,6 +761,7 @@ function P.pasang(geser: Vector3?)
 		for _, b in L[g] or {} do
 			lampu(cf * CFrame.new(b[1], b[2], b[3]), b[4], b[5], model, b[6])
 		end
+		tahanKamera(g, model)
 		model.WorldPivot = cf
 		model.Parent = kota
 	end

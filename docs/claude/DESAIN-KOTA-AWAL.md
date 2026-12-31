@@ -422,9 +422,32 @@ Will ngizinin upload + pasang set ini di place tes. 1 model + 8 gambar, semuanya
 | Sudut plaza, lihat semuanya | 212 | 578 ribu |
 | Altar ke gerbang | 139 | 476 ribu |
 
-Bayangan nggak kehitung di tabel ini (jendela Studio-nya di-minimize karena will lagi nyoba game), jadi angka aslinya lebih tinggi. **FPS, waktu GPU, dan HP belum keukur.** Dari titik mulai sisa sekitar 214 ribu segitiga ke batas 800 ribu, dan balai utama + Cincin Langit pasti kelihatan dari sana: dua-duanya harus punya versi ringan buat jarak jauh. Jalan pakai karakter beneran (Play) juga belum, baru dites pakai sinar dan kotak.
+Tabel di atas belum ngitung bayangan (jendela Studio-nya di-minimize waktu itu). Angka yang bener ada di tes Play di bawah. Dari titik mulai sisa sekitar 200 ribu segitiga ke batas 800 ribu, dan balai utama + Cincin Langit pasti kelihatan dari sana: dua-duanya harus punya versi ringan buat jarak jauh.
 
 Gambar: `gambar/studio_plaza_*.jpg`.
+
+### Tes Play pakai karakter (31 Des malam)
+
+| Laptop will, kualitas 21, jendela 1542x718, siang | Draw call (+ bayangan) | Segitiga (+ bayangan) | GPU | FPS |
+|---|---|---|---|---|
+| Titik mulai | 252 (+8) | 592 ribu (+12) | 3,2 ms | 142 |
+| Tengah pasar | 223 (+16) | 401 ribu (+25) | 3,0 ms | 142 |
+| Puncak tangga ke plaza | 126 (+24) | 170 ribu (+37) | 2,7 ms | 143 |
+| Altar | 87 (+32) | 84 ribu (+50) | 2,5 ms | 144 |
+| Sudut plaza, lihat semuanya | 243 (+16) | 612 ribu (+25) | 3,0 ms | 143 |
+| Utara ke gerbang | 234 (+24) | 628 ribu (+37) | 2,8 ms | 144 |
+
+Bingkai terlama 11 ms. Malam (78 lampu) 137-144 FPS. Tekstur 69 MB. Ini kota kosong: belum ada NPC, monster, atau efek pedang. **HP belum dites.**
+
+| Bug yang cuma ketahuan pas dimainin | Status |
+|---|---|
+| Pemain bisa ngelangkahin pagar plaza (jatuh dari kota) dan pagar arena | Beres. Karakter Roblox otomatis naik ke apa pun yang tingginya di bawah 2,5-an stud. **Aturan: tabrakan pagar minimal 3,2 stud di atas lantai**, walau mesh-nya lebih pendek. 44 titik pagar dites, nggak ada yang tembus |
+| Kamera masuk ke tembok, lantai, atap, dan kepala naga | Beres. Kamera bawaan cuma berhenti di part yang Transparency-nya di bawah 0,25, jadi kotak tabrakan tak terlihat ketembus. Sekarang 378 dari 1.266 kotak nahan kamera (`tahanKamera()`: Transparency 0 + `SpecialMesh` skala nol, tetap nggak kelihatan). Ditambah penahan di atap rumah, tritisan toko dan balai, kepala naga |
+| Pemain bisa masuk setengah badan ke pilar toko dan rumah | Beres. Pilarnya nonjol 0,9 stud dari dinding, kotaknya sekarang ikut |
+
+Kamera dicek di 2.450 titik yang bisa diinjak x 48 arah (117.600), pakai segitiga mesh asli: yang nembus benda tebal turun dari 2.742 jadi 434 arah (0,4%). Sisanya tiang lampu, batang pohon, dan pagar, sengaja dibiarin biar kamera nggak loncat tiap lewat benda ramping. Penahan kepala naga dipanjangin lagi sesudah hitungan itu dan dicek dari puncak tangga. Tujuh rute di plaza, dua sisi tangga, lorong belakang toko lancar; kecebur parit bisa lompat keluar.
+
+Gambar: `gambar/studio_plaza_pemain.jpg`, `gambar/kamera_naga_sebelum_sesudah.jpg`.
 
 Ngulang: `blender -b --factory-startup -P game.py -- <folder game>` (2-4 menit). Kalau cuma ganti bentuk yang nggak dipanggang, tambahin `2048 rakit` (10-30 detik). Lihat satu mesh dari dekat: `lihat.py`.
 
