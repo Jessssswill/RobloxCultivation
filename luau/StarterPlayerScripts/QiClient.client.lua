@@ -380,6 +380,9 @@ local function onChar(c)
 	root = c:WaitForChild("HumanoidRootPart")
 	animator = hum:WaitForChild("Animator")
 	mouse.TargetFilter = c
+	-- bawaan Roblox: nubruk keras = tersandung, kebaring 3 detik. Di tengah tarung jangan sampai kejadian.
+	hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+	hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 	tracks = {}
 	for _, n in {"Crescent", "SwordRain", "SkySword", "QiPalm", "HeavenPalm", "Parry", "Block", "Dash", "Meditate", "Fly"} do
 		tracks[n] = loadTrack(n)
@@ -538,7 +541,7 @@ local function dash()
 	dir = Vector3.new(dir.X, 0, dir.Z).Unit
 	local lv = Instance.new("LinearVelocity")
 	lv.Attachment0 = root:FindFirstChild("RootAttachment")
-	lv.MaxForce = 1e6
+	lv.MaxForce = 60000 -- sama dengan combo. Dulu 1e6: dash nubruk batang pohon atau serigala bikin badan mental
 	lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 	lv.PrimaryTangentAxis = Vector3.new(1, 0, 0)
 	lv.SecondaryTangentAxis = Vector3.new(0, 0, 1)

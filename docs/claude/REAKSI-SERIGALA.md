@@ -53,6 +53,21 @@ Karakter berdiri diam di tengah 4 serigala, F ditekan tiap sekitar 0,7 detik lew
 - **Tanda buat mencet F itu mata nyala** (arah terkunci, 0,22 detik sebelum lompat). Dari situ ke kena sekitar 0,36-0,41 detik buat terkaman dekat. Pencet pas garis merah baru muncul = kecepetan.
 - Hitungan, belum dites: reaksi 0,25-0,3 detik + ping 0,1 detik ke atas (HP) udah mepet atau telat. Kalau will ngerasa parry kesusahan, naikin `TUNE.lock` di `brain.ts` dari 0,22 ke sekitar 0,3.
 
+## Pemain mental terus kebaring (dibenerin 31 Des 2026)
+
+Laporan will: kadang kelempar terus kebaring. Sebabnya bukan serangan serigala, tapi **dash (Q) yang nubruk benda padat**: serigala atau batang pohon. Dash didorong gaya 1 juta, jadi badan kejungkal, mental sampai 212 stud per detik, dan Roblox masuk status tersandung 3 detik.
+
+Obatnya di `QiClient`: gaya dash jadi 60.000 (sama dengan combo), dan status `FallingDown` + `Ragdoll` pemain dimatiin.
+
+| Tes | Sebelum | Sesudah |
+|---|---|---|
+| Dash ke batang pohon (15 dash, 14 nubruk) | 8 jatuh | 0 |
+| Dash di tengah serigala (40 dash) | 7 jatuh dari 16 nubruk | 0 dari 32 nubruk |
+| Kecepatan paling tinggi | 212 | 98 |
+| Jarak dash di tempat kosong (rata-rata) | 21,9 stud | 21,0 stud |
+
+Skill V dan respawn dicek ulang, normal. Nggak perlu bikin pemain nembus monster: itu sempat dicoba, serigala beres tapi batang pohon tetap bikin jatuh.
+
 ## Penanda serangan melayang (dibenerin 27 Des)
 
 `Core.ground` dulu nembak raycast dari 25 stud di atas, jadi atap atau rantai dikira tanah. Sekarang tingginya bisa diatur (`Core.ground(pos, up)`), dan serangan musuh mulai dari dekat badannya. Dipasang di ElderWolf, StoneBoar, MistSerpent, ThunderApe, StormApeKing, DragonGuardian. Dicek di Play buat tiga: Elder Wolf 0,1 stud dari tanah, Stone Boar -0,1 sampai 0,4, Dragon Guardian kebanyakan 0,2 (satu kali -1,1).
